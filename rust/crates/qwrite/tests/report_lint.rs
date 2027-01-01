@@ -148,6 +148,75 @@ fn test_long_sentence() {
 }
 
 #[test]
+fn test_long_heading() {
+    for (good, long, short) in [
+        (VI_GOOD, "Chi phí nước uống có thể giảm khoảng 20 triệu đồng một tháng", "Chi phí: có thể giảm khoảng 20 triệu/tháng"),
+        (JA_GOOD, "倉庫の在庫差異は新しい手順の導入後に大幅に減少したことが確認できた", "在庫差異：4.4%に減少"),
+    ] {
+        assert!(has(&format!("{good}\n## {long}\n"), "R11"), "{long}");
+        assert!(!has(&format!("{good}\n## {short}\n"), "R11"), "{short}");
+    }
+    // a section number is not counted
+    assert!(!has(&format!("{VI_GOOD}\n## 9. Một hai ba bốn năm sáu bảy tám chín mười\n"), "R11"));
+    let title = format!("# {}\n\n## Tóm tắt\n\nĐạt.\n", ["từ"; 14].join(" "));
+    assert!(!has(&title, "R11"), "the title of the file is not a section");
+    let section = format!("Bản nháp.\n\n## {}\n\nĐạt.\n", ["từ"; 14].join(" "));
+    assert!(has(&section, "R11"), "a first heading of level 2 is a section");
+    let link = format!("{JA_GOOD}\n## [在庫差異：4.4%に減少](https://example.com/a/long/address/of/a/page)\n");
+    assert!(!has(&link, "R11"), "the address of a link is not read");
+}
+
+#[test]
+fn test_brief_opens_with_the_finding() {
+    let brief = |first: &str| {
+        let text = format!("# Đề nghị lắp máy lọc nước\n\n{first}## Chi phí: thấp hơn nước bình\n\nTiền nước giảm.\n");
+        run(&text, &["--lang", "vi", "--type", "brief"]).1
+    };
+    assert!(!brief("Đề nghị duyệt 65 triệu đồng để lắp máy lọc nước trong tháng 1.\n\n").contains("R02"));
+    assert!(brief("").contains("R02"));
+    assert!(brief("Ngày 5/1/2027\n\n").contains("R02"), "a date is no finding");
+}
+
+#[test]
+fn test_enumeration_in_a_sentence() {
+    for bad in [
+        "Còn ba việc: (1) đặt phòng, (2) in tài liệu, (3) gọi khách.",
+        "Còn ba việc: a) đặt phòng, b) in tài liệu, c) gọi khách.",
+        "Kho A lệch 12 mã; kho B lệch 7 mã; kho C không lệch.",
+        "Cần 1) thuê kho, 2) thêm tài xế, 3) duyệt ngân sách.",
+        "Còn đ) thuê kho, e) thêm xe, g) duyệt tiền.",
+        "Cần (i) thuê kho, (ii) thêm xe và (iii) duyệt tiền.",
+        "Khảo sát có 80 người trả lời, trong đó 52 người đồng ý, 17 người lo về nước và 11 người không có ý kiến.",
+        "Of 80 people asked, 52 agreed, 17 worried about the water and 11 had no view.",
+    ] {
+        assert!(has(&format!("{VI_GOOD}\n{bad}\n"), "R12"), "{bad}");
+    }
+    for bad in [
+        "残りは①予約、②印刷、③連絡です。",
+        "必要なものは1）倉庫、2）運転手、3）予算です。",
+        "80人のうち、賛成は52人、水質が心配は17人、未回答は11人でした。",
+    ] {
+        assert!(has(&format!("{JA_GOOD}\n{bad}\n"), "R12"), "{bad}");
+    }
+    assert!(!has(&format!("{JA_GOOD}\n図1の①、②、③は同じ部品です。\n"), "R12"));
+    for ok in [
+        "- Kho A: lệch 12 mã; đã đếm lại; đã sửa.",
+        "| a; b; c; d |",
+        "Kho A lệch 12 mã; kho B không lệch.",
+        "Mẫu thử của phòng (A) và phòng (B) đều đạt.",
+        "Còn hai việc: (1) đặt phòng, (2) in tài liệu.",
+        "Sections 3(a), 3(b) and 4(c) of the lease stay in force.",
+        "Theo điểm a) khoản 1, điểm b) khoản 2 và điểm c) khoản 3 thì được miễn.",
+        "This was seen before (Smith 2019; Tran 2020; Lee 2021).",
+        "A&nbsp;1, B&nbsp;2 and C&nbsp;3 are the same.",
+        "Điện dùng giảm từ 5.480 xuống 3.120 kWh, tức 43%, sau 6 tháng.",
+        "The trial ran from 5 October 2026 to 27 November 2026 with 14 of 40 agents, two sites and one tool.",
+    ] {
+        assert!(!has(&format!("{VI_GOOD}\n{ok}\n"), "R12"), "{ok}");
+    }
+}
+
+#[test]
 fn test_table_without_caption() {
     assert!(has(&VI_GOOD.replace("Bảng 1. Kết quả theo nhóm ca\n", ""), "R08"));
 }

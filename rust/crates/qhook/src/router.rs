@@ -5,14 +5,16 @@
 //! 4 figure, 5 review, 6 writing-file, 7 code-check, 8 kb-fresh, 9 context, 10 plugin-hint (module `hint`; its project
 //! switch is in `.qkit.json`), 11 lang-rules (module `lang`; at session start or after a tool call).
 //! 12 skill-hint (module `skills`) is no reminder: the first file of a kind brings the whole text of the typed skill
-//! for it, next to the line of the event and in sub-agents too.
+//! for it, next to the line of the event and in sub-agents too. 13 kb-code (module `kb_code`): a code file was opened that
+//! the KB warns about or that many files use; it goes before lang-rules, which can wait for the next file.
 //! Switches: `~/.claude/qkit.auto.json` and `<project>/.claude/qkit.auto.json` (old name `ai-skills.auto.json` read while
 //! the new file is missing); an item runs only when no scope says false ("off wins").
-//! State: `<claude home>/qkit/state/<hash>.json`, last 50 sessions: item keys, times, session ids, plugin names and turn
-//! counters, never a prompt. A lock file per event keeps a second process for the same event silent.
+//! State: `<claude home>/qkit/state/<hash>.json`, last 50 sessions: item keys, times, session ids, plugin names, turn
+//! counters and the code files that item 13 named, never a prompt. A lock file per event keeps a second process for the same event silent.
 //! Never blocks a tool, never calls the network, never prints or stores the prompt; any error = no output, exit 0.
 
 mod hint;
+mod kb_code;
 mod lang;
 mod skills;
 mod typed;
@@ -72,7 +74,7 @@ const fn item(n: i64, key: &'static str, plugin: &'static str, needs_kb: bool) -
     Item { n, key, plugin, needs_kb }
 }
 
-const ITEMS: [Item; 12] = [
+const ITEMS: [Item; 13] = [
     item(1, "kb-first", "q-kb", true),
     item(2, "debug", "q-code", false),
     item(3, "writing-prompt", "q-write", false),
@@ -85,6 +87,7 @@ const ITEMS: [Item; 12] = [
     item(10, hint::KEY, "", false), // belongs to no plugin: the router itself
     item(11, lang::KEY, "q-code", false),
     item(12, skills::KEY, "", false),
+    item(13, kb_code::KEY, "q-kb", false), // the index itself is the sign of a KB
 ];
 
 /// Items that run only when a switch file turns them on: on requests that nobody had seen, fewer than 90 % of their lines
@@ -105,9 +108,9 @@ re_static!(WORD_CHAR, r"\w");
 re_static!(EXIT_CODE, r"exit code\s+(\d+)", flags::I);
 
 /// Static patterns of this module, for the `force_all` test (R-3).
-pub fn statics() -> [&'static qlib::re::StaticRe; 4] {
-    let [name, runs] = skills::statics();
-    [&WORD_CHAR, &EXIT_CODE, name, runs]
+pub fn statics() -> [&'static qlib::re::StaticRe; 8] {
+    let ([name, runs, remark, write, written], [risk]) = (skills::statics(), kb_code::statics());
+    [&WORD_CHAR, &EXIT_CODE, name, runs, remark, write, written, risk]
 }
 
 // ---------------------------------------------------------------- small helpers
@@ -262,34 +265,37 @@ fn match_parts(s: &str, parts: &[&str]) -> Option<usize> {
 /// One keyword in a normalised text: whole words (CJK: as text). Same result as the pattern `keyword_pattern` of
 /// auto.py builds, without compiling about 150 patterns per prompt.
 fn has_keyword(low: &str, keyword: &str, edge: Edge) -> bool {
-    let k = norm(keyword);
-    let k = text::strip(&k);
+    find_keyword(low, 0, &norm(keyword), edge, edge == Edge::Style).is_some()
+}
+
+/// Start and end of the first match at or after `from`. `plural`: an ASCII keyword may end in `s` or `es`.
+fn find_keyword(low: &str, mut from: usize, k: &str, edge: Edge, plural: bool) -> Option<(usize, usize)> {
+    let k = text::strip(k);
     if k.is_empty() {
-        return false;
+        return None;
     }
     if is_cjk(k) {
-        return low.contains(k);
+        return low.get(from..)?.find(k).map(|i| (from + i, from + i + k.len()));
     }
     let parts = text::split_ws(k);
-    let Some(first) = parts.first() else { return false };
+    let first = parts.first()?;
     let latin = k.len() > 1 && !k.ends_with(' ') && k.chars().all(|c| c.is_ascii_lowercase() || c == ' ');
-    let tails: &[&str] = if edge == Edge::Style && latin { &["s", "es", ""] } else { &[""] };
+    let tails: &[&str] = if plural && latin { &["s", "es", ""] } else { &[""] };
     let free = |rest: &str| {
-        let after = |t: &&str| rest.strip_prefix(*t).is_some_and(|r| !r.chars().next().is_some_and(|c| edge.blocks(c, k.chars().next_back())));
-        tails.iter().any(after)
+        let after = |t: &&&str| rest.strip_prefix(**t).is_some_and(|r| !r.chars().next().is_some_and(|c| edge.blocks(c, k.chars().next_back())));
+        tails.iter().find(after).map(|t| t.len())
     };
-    let mut from = 0;
     while let Some(at) = low.get(from..).and_then(|s| s.find(first)).map(|i| i + from) {
         let (head, tail) = low.split_at(at);
         if !head.chars().next_back().is_some_and(|c| edge.blocks(c, k.chars().next()))
             && let Some(len) = match_parts(tail, &parts)
-            && tail.get(len..).is_some_and(free)
+            && let Some(more) = tail.get(len..).and_then(free)
         {
-            return true;
+            return Some((at, at + len + more));
         }
         from = at + tail.chars().next().map_or(1, char::len_utf8);
     }
-    false
+    None
 }
 
 pub fn has_word(s: &str, words: &[&str]) -> bool {
@@ -614,7 +620,22 @@ const MAX_ASK: isize = 2000;
 /// The text of a prompt that the rules look at: normalised, without the phrases that only look like a keyword.
 fn asked(prompt: &str, drop: &[&str]) -> String {
     let low = norm(text::slice(prompt, 0, Some(MAX_ASK)));
-    drop.iter().fold(low, |t, w| t.replace(&norm(w), " "))
+    drop.iter().fold(low, |t, w| without(&t, &norm(w)))
+}
+
+/// `low` without a phrase, as whole words. At the start of a file name it stays: "test user_service.py" is no test user.
+fn without(low: &str, phrase: &str) -> String {
+    let (mut out, mut done, mut from) = (String::new(), 0, 0);
+    while let Some((start, end)) = find_keyword(low, from, phrase, Edge::Router, true) {
+        from = end;
+        let mut rest = low.get(end..).unwrap_or("").chars();
+        if !(matches!(rest.next(), Some('.' | '/' | '\\')) && rest.next().is_some_and(is_word)) {
+            out.push_str(low.get(done..start).unwrap_or(""));
+            out.push(' ');
+            done = end;
+        }
+    }
+    out + low.get(done..).unwrap_or("")
 }
 
 /// A rule of `auto.rules.json` against the text of `asked`: a word of `any`, one of `with` when the rule has that list,
@@ -670,6 +691,13 @@ fn match_writing(prompt: &str, style: &Style, present: &BTreeSet<String>) -> Str
         }
     }
     String::new()
+}
+
+/// Is a short passage asked for, by a skill that writes one, without a wish for running text? Then the line also says how items
+/// stand: Claude often writes a short text without opening the skill, and takes "one paragraph" for one block of prose.
+fn asks_passage(prompt: &str, skill: &str) -> bool {
+    matches!(skill, "/q-write:edit" | "/q-write:digest")
+        && rule_fits(&asked(prompt, &[]), jget(rules(), &["keywords", "passage"]), &[])
 }
 
 /// Do the words talk about a program (its report table, its translation file)? Then no skill for documents is named.
@@ -809,15 +837,28 @@ pub enum IndexState {
     Current,
 }
 
-/// Time of the last index run: None = unsure (unreadable index), Some(None) = no index.
-pub fn index_stamp(project: &Path) -> Option<Option<f64>> {
-    let db = project.join(".qkb").join("cache").join("index.sqlite3");
+fn index_file(project: &Path) -> PathBuf {
+    project.join(".qkb").join("cache").join("index.sqlite3")
+}
+
+/// The index of `q kb`, for reading only.
+fn open_index(project: &Path) -> Option<rusqlite::Connection> {
+    let db = index_file(project);
     if !db.is_file() {
-        return Some(None);
+        return None;
     }
     let ro = rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX;
     let con = rusqlite::Connection::open_with_flags(&db, ro).ok()?;
     con.busy_timeout(Duration::from_millis(500)).ok()?;
+    Some(con)
+}
+
+/// Time of the last index run: None = unsure (unreadable index), Some(None) = no index.
+pub fn index_stamp(project: &Path) -> Option<Option<f64>> {
+    if !index_file(project).is_file() {
+        return Some(None);
+    }
+    let con = open_index(project)?;
     let stamp: String = con.query_row("SELECT value FROM meta WHERE key='last_indexed'", [], |r| r.get(0)).ok()?;
     Some(Some(qlib::time::parse_at(&stamp)?.timestamp()))
 }
@@ -918,12 +959,20 @@ struct Candidate {
     hinted: Option<&'static str>,
     /// Language named by the lang-rules line.
     lang: Option<&'static str>,
+    /// Code file named by the kb-code line.
+    code: Option<String>,
 }
 
 impl Candidate {
     fn new(key: &'static str, line: &'static str, fields: Vec<(&'static str, String)>) -> Candidate {
         let n = ITEMS.iter().find(|i| i.key == key).map_or(0, |i| i.n);
-        Candidate { key, n, line, fields, swap: String::new(), once: None, hinted: None, lang: None }
+        Candidate { key, n, line, fields, swap: String::new(), once: None, hinted: None, lang: None, code: None }
+    }
+
+    /// The smallest goes out. `lang-rules` comes back with the next file of the language, so it gives way to the line
+    /// about this one file.
+    fn order(&self) -> i64 {
+        if self.lang.is_some() { i64::MAX } else { self.n }
     }
 
     fn text(&self, lang: &str) -> String {
@@ -1032,7 +1081,7 @@ fn file_extensions(style: &Style) -> Vec<&str> {
 }
 
 /// All items that match this event (the caller keeps the smallest number).
-fn candidates(ctx: &Ctx<'_>, eff: &Effective, entry: &Obj) -> Vec<Candidate> {
+fn candidates(ctx: &Ctx<'_>, eff: &Effective, entry: &Obj, lang: &str) -> Vec<Candidate> {
     let mut out = Vec::new();
     let (data, project) = (ctx.data, ctx.project);
     let turn = int_of(entry.get("turn"));
@@ -1052,19 +1101,21 @@ fn candidates(ctx: &Ctx<'_>, eff: &Effective, entry: &Obj) -> Vec<Candidate> {
         if ready("kb-first") && match_kb_first(prompt, project) {
             out.push(Candidate::new("kb-first", "kb-first", vec![]));
         }
-        let mut add = |key: &'static str, skill: String| {
+        let mut add = |key: &'static str, line: &'static str, skill: String| {
             if !skill.is_empty() {
-                out.push(Candidate::new(key, key, vec![("skill", skill)]));
+                out.push(Candidate::new(key, line, vec![("skill", skill)]));
             }
         };
         if ready("writing-prompt") && style().prompt {
-            add("writing-prompt", match_writing(prompt, style(), ctx.present));
+            let skill = match_writing(prompt, style(), ctx.present);
+            let line = if asks_passage(prompt, &skill) { "writing-passage" } else { "writing-prompt" };
+            add("writing-prompt", line, skill);
         }
         if ready("figure") {
-            add("figure", match_figure(prompt));
+            add("figure", "figure", match_figure(prompt));
         }
         if ready("review") {
-            add("review", match_review_prompt(prompt).to_owned());
+            add("review", "review", match_review_prompt(prompt).to_owned());
         }
         // K-7: writing-file and code-check are said once per write; the next prompt does not repeat them
         if ready("context")
@@ -1132,6 +1183,13 @@ fn candidates(ctx: &Ctx<'_>, eff: &Effective, entry: &Obj) -> Vec<Candidate> {
             out.push(Candidate::new("code-check", "code-check", vec![]));
         }
     }
+    if after
+        && (tool == "Read" || EDIT_TOOLS.contains(&tool))
+        && ready(kb_code::KEY)
+        && let Some(c) = kb_code::candidate(project, &rel_inside(project, tool_path(data), None), entry, lang)
+    {
+        out.push(c);
+    }
     // once per session and language, so the "once per turn" rule of `ready` does not hold a second language back
     if after
         && (tool == "Read" || EDIT_TOOLS.contains(&tool))
@@ -1192,6 +1250,8 @@ struct Effect {
     hinted: Option<&'static str>,
     /// Language named by the line that is printed.
     lang: Option<&'static str>,
+    /// Code file named by the line that is printed.
+    code: Option<String>,
     clear: Vec<&'static str>,
     chain: Option<chain::ChainFx>,
     turn: i64,
@@ -1218,6 +1278,9 @@ impl Effect {
         }
         if let Some(lang) = self.lang {
             lang::record(e, lang);
+        }
+        if let Some(rel) = &self.code {
+            kb_code::record(e, rel);
         }
         if let Some(p) = e.get_mut("pending").and_then(Value::as_object_mut) {
             for key in &self.clear {
@@ -1278,7 +1341,7 @@ fn decide(data: &Obj, event: &str, caller: &str, project: &Path, store: &Store, 
             let c = lang::candidate(l);
             let turn = int_of(entry.get("turn"));
             let best = Some((c.key, None));
-            let fx = Effect { best, hinted: None, lang: c.lang, clear: vec![], chain: None, turn, stamp };
+            let fx = Effect { best, hinted: None, lang: c.lang, code: None, clear: vec![], chain: None, turn, stamp };
             return (fit(&c.text(&lang)), Some(fx));
         }
         return (line, None);
@@ -1304,27 +1367,28 @@ fn decide(data: &Obj, event: &str, caller: &str, project: &Path, store: &Store, 
     } else if !eff.enabled {
         return silent;
     }
-    let found = candidates(&ctx, eff, &entry);
+    let found = candidates(&ctx, eff, &entry, &lang);
     let clear = cleared(&ctx);
-    let best = found.iter().min_by_key(|c| c.n);
+    let best = found.iter().min_by_key(|c| c.order());
     let turn = int_of(entry.get("turn"));
     // the hints never hold a design-chain line back
-    let best_n = best.filter(|b| b.hinted.is_none() && b.lang.is_none()).map_or(0, |b| b.n);
+    let best_n = best.filter(|b| b.hinted.is_none() && b.lang.is_none() && b.code.is_none()).map_or(0, |b| b.n);
     let (chain_line, chain) = chain::turn(&ctx, &entry, eff, &lang, best_n, turn);
     if entry.get(QUIET).is_some_and(pyjson::truthy) {
         // nobody typed this turn: keep the records right, say nothing
         let chain = chain.map(chain::ChainFx::unsaid);
-        return (String::new(), Some(Effect { best: None, hinted: None, lang: None, clear, chain, turn, stamp }));
+        return (String::new(), Some(Effect { best: None, hinted: None, lang: None, code: None, clear, chain, turn, stamp }));
     }
     if best.is_none() && chain.is_none() {
-        let fx = (!clear.is_empty()).then_some(Effect { best: None, hinted: None, lang: None, clear, chain: None, turn, stamp });
+        let fx = (!clear.is_empty()).then_some(Effect { best: None, hinted: None, lang: None, code: None, clear, chain: None, turn, stamp });
         return (String::new(), fx);
     }
     // a chain line takes the place of the reminder: the plugin or the language was not named then
     let named = best.filter(|_| chain_line.is_none());
     let (hinted, spoken) = (named.and_then(|b| b.hinted), named.and_then(|b| b.lang));
+    let code = named.and_then(|b| b.code.clone());
     let line = chain_line.unwrap_or_else(|| best.map_or_else(String::new, |b| fit(&b.text(&lang))));
-    (line, Some(Effect { best: best.map(|b| (b.key, b.once)), hinted, lang: spoken, clear, chain, turn, stamp }))
+    (line, Some(Effect { best: best.map(|b| (b.key, b.once)), hinted, lang: spoken, code, clear, chain, turn, stamp }))
 }
 
 /// The line to print (or '') for one hook input; the line is already recorded in the state file.
@@ -1361,7 +1425,7 @@ fn answer(data: &Obj, caller: &str, root_arg: &str, register_only: bool, folder:
                 e.insert("from_settings".into(), Value::from(derived));
             }
             if source == "clear" || source == "compact" {
-                for name in ["fired", "pending", "once"] {
+                for name in ["fired", "pending", "once", kb_code::SAID] {
                     e.insert(name.into(), Value::Object(Map::new()));
                 }
                 e.insert("turn".into(), Value::from(0));

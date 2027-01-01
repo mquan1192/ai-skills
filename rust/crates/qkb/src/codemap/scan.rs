@@ -132,7 +132,7 @@ impl Tok<'_> {
     }
 
     pub fn is_word(&self) -> bool {
-        self.text.chars().next().is_some_and(is_word)
+        self.text.chars().next().is_some_and(|c| is_word(c) || c == '$' && self.text.len() > 1)
     }
 
     /// A word that can be a name.
@@ -154,10 +154,15 @@ const END: Tok<'static> = Tok { text: "", at: 0, line: 0 };
 
 impl<'a> Cursor<'a> {
     pub fn new(code: &'a str) -> Cursor<'a> {
+        Cursor::with_signs(code, "")
+    }
+
+    /// `signs`: characters that belong to a word as well, such as `$` in JavaScript.
+    pub fn with_signs(code: &'a str, signs: &str) -> Cursor<'a> {
         let mut toks = Vec::new();
         let (mut line, mut start) = (1, None);
         for (at, c) in code.char_indices() {
-            if is_word(c) {
+            if is_word(c) || signs.contains(c) {
                 start.get_or_insert(at);
                 continue;
             }
@@ -174,6 +179,10 @@ impl<'a> Cursor<'a> {
             toks.push(Tok { text: rest(code, a), at: a, line });
         }
         Cursor { code, toks, i: 0, partial: false }
+    }
+
+    pub fn tokens(&self) -> &[Tok<'a>] {
+        &self.toks
     }
 
     /// The token `k` places ahead; an empty one after the end.

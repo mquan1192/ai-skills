@@ -21,7 +21,7 @@ Every type is an SVG. A chart type that is not in the table (scatter, map, histo
 - Pie: parts of one whole, at most 6 slices, no negative value, total above zero. More slices: use a bar chart; `--many-slices` only when the user insists. The command computes the percentages from the file and the note says so. `--donut` draws a ring with the total in the middle.
 - Gantt: one bar per task on a calendar axis from the earliest start; the end date counts as a full day. Dates as `2026-04-01`, `20260401`, `2026/4/1` or `2026年4月1日`; `01/06/2026` is refused because day and month cannot be told apart. The height grows with the number of tasks, up to 240 mm: split a longer plan into phases.
 - kpi: the target is a column of the file, drawn as a second, dashed line. No target column: ask; never type a target.
-- **One accent per chart.** Colour the one series, bar or point that carries the message; draw everything else in a neutral grey. More colours only when the series themselves are the message (a stacked chart or several lines), and then as few as the series count.
+- **One accent per chart.** Colour the one series, bar or point that carries the message (`--highlight NAME`, the label or the column as written in the file); the rest is drawn in a neutral grey. More colours only when the series themselves are the message (a stacked chart or several lines), and then as few as the series count.
 - **A stat tile holds the number only**: the value, its label, the unit and, if the file has it, the change against a stated reference. No chart, icon, explanation or second number inside the tile. Context goes in the note below it.
 - Exact values matter more than the shape: use a table in the report instead.
 - Percent against absolute: plot what the file holds. A percent the file does not hold is a derived value, allowed for pie only.
@@ -32,11 +32,13 @@ Every type is an SVG. A chart type that is not in the table (scatter, map, histo
 - A one-series bar chart shows the value above each bar, a line chart names each series at the end of its line, and a legend appears for bar and stacked charts with more than one series. More than 6 series is refused (exit 1): split the chart.
 - The SVG carries a `<title>` and a `<desc>` with the plotted numbers, and ids of its own, so several charts can stand inline on one page.
 - On a slide of the `deck` skill use the default size (`word`): the slide scales it to labels of about 15 px. `--size ppt` keeps the same label size on a picture twice as wide, so its text ends up too small there.
-- `--horizontal` has no effect on an SVG (a `NOTE` says so); shorten long labels in a copy of the file.
+  Under a slide title that already says the message: `--hide-title`.
+- Long names wrap between words. Bars whose names or values still do not fit run to the right (`NOTE`; `--horizontal` asks for it: bar, stacked, compare). Dates are thinned out, all points are drawn (`NOTE`). What still overlaps gets a `CHECK:` line.
+- Bars to the right keep the order of the file: for a ranking, sort a copy of the file by value. With one series each bar has its value, so there is no scale; an empty cell says "no data" on its row.
 
 ## Data rules of the command
 
 - The first row is the header. Blank rows are skipped. Category labels appear exactly as written in the file.
-- **In the file** numbers use a point as the decimal mark and no thousands separator. **On the chart** they follow `--lang`; `<desc>` keeps the values as they are in the file.
-- An empty or text cell stops the command with the row number (`--allow-gaps` for empty cells only).
-- Large numbers: divide the column into one large unit in a copy of the file, put it in `--unit` and write the whole note with `--source "Source: orders.csv · values ÷ 1,000,000"`. Units per language, and the 億 / tỷ trap: [tables and numbers](../../print/references/tables-numbers.md) § Large units and dates.
+- **In the file** `1.240,5` and `1,240.5` are clear; for `1.240` or `1,240` a `NOTE` says what was assumed, whatever the other cells are (`--decimal-comma`: the comma is the decimal mark). **On the chart** numbers follow `--lang`; `<desc>` holds them as plain digits.
+- Empty and text cells stop the command, all listed with their rows (`--allow-gaps` for empty cells only).
+- Large numbers: divide the column into one large unit in a copy of the file, put it in `--unit` and say so with `--source "Source: order system · values ÷ 1,000,000"`. Units per language, and the 億 / tỷ trap: [tables and numbers](../../print/references/tables-numbers.md) § Large units and dates.

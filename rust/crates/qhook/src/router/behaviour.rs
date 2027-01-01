@@ -148,6 +148,39 @@ fn a_latin_word_beside_a_kana() {
     assert!(!apart("サイズをKBで表示") && apart("KB を検索") && !apart("500KB"));
 }
 
+/// "One paragraph" with three tasks came back as one block of prose: the line says how the items stand.
+#[test]
+fn a_short_passage_gets_the_rule_for_items() {
+    let notes = "Chị Hà đặt rau, xong trước 15/1. Anh Minh hỏi giá nồi. Bạn Thu mượn loa.";
+    let form = |l: &str| l.contains("một gạch đầu dòng") || l.contains("one per bullet") || l.contains("箇条書きにします");
+    for ask in [
+        "Tóm tắt giúp mình trong một đoạn: Họp tổ thư viện.",
+        "Gom các ý này thành 1 đoạn cho gọn nhé:",
+        "Nhờ bạn cô đọng lại còn đúng một đoạn:",
+        "Viết đoạn kết luận cho báo cáo từ ghi chú:",
+        "Please summarize these notes in one short paragraph:",
+        "Mình cần một đoạn duy nhất báo cho cả nhóm:",
+        "I need a one-paragraph write-up for the trustees:",
+        "次のメモを一段落でまとめてください。",
+        "段落ひとつで、百字以内にしてもらえますか。",
+    ] {
+        let line = Lab::new(ON).say(&format!("{ask} {notes}"));
+        assert!(form(&line) && !line.contains('…'), "{ask}: {line}");
+    }
+    for ask in [
+        "Viết đoạn kết luận cho báo cáo, viết liền, không gạch đầu dòng:",
+        "Please summarize these notes in one paragraph, no bullets:",
+        "次のメモを箇条書きにせず一段落でまとめてください。",
+        "Viết báo cáo tuần này:",
+    ] {
+        let line = Lab::new(ON).say(&format!("{ask} {notes}"));
+        assert!(line.contains("/q-write:") && !form(&line), "{ask}: {line}");
+    }
+    for ask in ["Tóm tắt hàm parse() này trong một đoạn", "Summarize this function in one paragraph", "Sửa component để chữ nằm trong một đoạn"] {
+        assert!(!Lab::new(ON).say(ask).contains("/q-write:"), "{ask}");
+    }
+}
+
 #[test]
 fn work_in_the_github_folder_counts() {
     let p = Path::new("/w");
@@ -341,6 +374,7 @@ fn the_skill_that_a_request_names() {
         ("Viết báo cáo tuần cho dự án", "/q-write:report"),
         ("Viết mail xin lùi hạn nộp tài liệu", "/q-write:mail"),
         ("Viết hàm gửi mail trong module notify", ""),
+        ("Viết test cho humanize/time.py", ""),
         ("Dựng bộ slide 16:9 rồi xuất PDF", "/q-design:deck"),
         ("Viết nội dung thuyết trình cho buổi họp", "/q-write:present"),
         ("Tóm tắt cuộc họp này thành 5 ý", "/q-write:digest"),
@@ -405,6 +439,36 @@ fn the_skill_that_a_request_names() {
         ("このアプリの紹介文を校正して", "/q-write:edit"),
         ("アドレス変更のお知らせを校正してください", "/q-write:edit"),
         ("この文書を英語に翻訳してくれませんか", "/q-write:translate"),
+        // spoken reports, questions, short passages
+        ("Viết giúp mình lời báo cáo miệng khoảng 1 phút cho họp sáng mai", "/q-write:present"),
+        ("Họ sẽ hỏi khó gì? Chuẩn bị giúp mình câu trả lời", "/q-write:present"),
+        ("来週の会議で口頭報告します。話す原稿を書いてください。チャットで回答してください。", "/q-write:present"),
+        ("Give me at most 4 slides and what I say on each", "/q-write:present"),
+        ("Write an opening of about 30 seconds and a closing for my talk to the warehouse staff.", "/q-write:present"),
+        ("Mình trình bày đề nghị này thứ Sáu. Giám đốc sẽ hỏi gì, và mình trả lời thế nào?", "/q-write:present"),
+        ("この提案を来週部長に説明します。想定される質問と回答を用意してください。", "/q-write:present"),
+        ("口頭で合意した内容を議事録にまとめて", "/q-write:digest"),
+        ("口頭で依頼された作業を一覧にまとめてください", ""),
+        ("Lên lịch họp, mọi người có thể hỏi Lan nếu cần", ""),
+        ("Viết hướng dẫn sử dụng, người dùng có thể hỏi trợ lý ảo", ""),
+        ("Prepare the list of guests; will they ask for parking?", ""),
+        ("Give me a list of what I say too often in my essays", ""),
+        ("お客様からの質問にチャットで回答する文章を書いてください", "/q-write:mail"),
+        ("チャットで返答する文案を作成して", "/q-write:mail"),
+        ("報告書の「まとめ」に入れる文章を、下のメモから書いてください", "/q-write:edit"),
+        ("会議で配るA4一枚の報告書を書いてください", "/q-write:report"),
+        ("Draft talking points for the budget meeting", "/q-write:present"),
+        ("I present plan.md to the regional manager on Friday. What will she ask, and what do I say?", "/q-write:present"),
+        ("Chuẩn bị giúp mình những câu họ có thể hỏi về đề nghị này", "/q-write:present"),
+        ("Write a short passage of about 70 words for the staff magazine", "/q-write:edit"),
+        ("Viết đoạn tóm tắt mở đầu báo cáo khảo sát, khoảng 80 chữ", "/q-write:edit"),
+        ("Write a short blurb for the staff newsletter", "/q-write:edit"),
+        ("報告書に載せるまとめの段落を150字で書いてください。チャットで回答してください。", "/q-write:edit"),
+        ("Tóm tắt đoạn ngắn này", "/q-write:digest"),
+        ("Viết đoạn ngắn code đọc file CSV", ""),
+        ("段落のコンポーネントを作成して", ""),
+        ("Write what to say in the error message of the login function", ""),
+        ("Viết mail gồm một đoạn mở đầu và lịch họp", "/q-write:mail"),
     ] {
         assert_eq!(match_writing(prompt, &Style::default(), &present), skill, "{prompt}");
     }
@@ -589,12 +653,15 @@ fn every_line_fits_in_200_characters() {
         ("what", "sfdx-project.json"),
         ("ext", ".pptx"),
         ("k", "1200"),
+        ("n", "1200"),
         ("name", "Rust"),
         ("lang", "rust"),
         ("groups", "OWN|API|ERR|ASYNC|UNSAFE|PERF|PROJ|TEST"),
         ("names", "kb-first, debug"),
         ("on", "10"),
-        ("total", "12"),
+        ("total", "13"),
+        ("file", "…ong_name_of_a_file_of_project.rs"),
+        ("why", "at least 1200 files use it, 12 KB page(s) hold a decision or risk"),
         ("off", ""),
     ];
     for name in jget(rules(), &["lines"]).as_object().unwrap().keys().filter(|n| !n.starts_with("plugin-")) {

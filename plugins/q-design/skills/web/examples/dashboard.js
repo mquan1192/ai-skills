@@ -5,7 +5,8 @@
   toggle.addEventListener('click', () => {
     const compact = shell.classList.toggle('is-compact');
     toggle.setAttribute('aria-expanded', String(!compact));
-    toggle.setAttribute('aria-label', compact ? 'Expand sidebar' : 'Collapse sidebar');
+    // The visible words are the accessible name: no aria-label that could say something else (WCAG 2.5.3).
+    toggle.querySelector('.nav-label').textContent = compact ? 'Expand navigation' : 'Collapse navigation';
   });
   const drawer = $('#nav-dialog'), drawerOpen = $('#drawer-open');
   drawerOpen.addEventListener('click', () => { drawer.showModal(); drawerOpen.setAttribute('aria-expanded', 'true'); });
@@ -56,8 +57,8 @@
       const row = document.createElement('tr');
       const name = row.insertCell(); name.className = 'project-name'; name.textContent = project.name;
       const id = document.createElement('small'); id.textContent = project.id; name.append(id);
-      row.insertCell().textContent = project.owner;
       const state = document.createElement('span'); state.className = 'badge '+(project.status==='In review'?'warning':'neutral'); state.textContent = project.status; row.insertCell().append(state);
+      row.insertCell().textContent = project.owner;
       row.insertCell().textContent = currency.format(project.budget);
       const action = document.createElement('button'); action.textContent = 'Details'; action.setAttribute('aria-label', `Details for ${project.name}`);
       action.addEventListener('click', () => { $('#report-body').textContent = `${project.name} · ${project.owner} · ${project.status} · ${currency.format(project.budget)}. This is sample data.`; modal.showModal(); });
@@ -69,15 +70,47 @@
   $('#project-search').addEventListener('input', renderProjects); $('#status-filter').addEventListener('change', renderProjects);
   $('#sort-budget').addEventListener('click', () => { ascending = ascending === null ? true : !ascending; $('#budget-header').setAttribute('aria-sort', ascending?'ascending':'descending'); renderProjects(); });
   renderProjects();
-  const series = {7:[5100,6100,5800,7500,6900,8200,8660],30:[19100,22100,21800,27500,24900,30200,34200]};
+  // Tell the reader when columns are out of sight: a line above the table and a shadow beside the fixed action column.
+  const scroller = $('#projects-scroll');
+  const showHint = () => { $('#projects-hint').hidden = scroller.scrollWidth - scroller.clientWidth <= 1; };
+  new ResizeObserver(showHint).observe(scroller);
+  // The last scrolling column is in full view, left of the action column (a little over 80 px): nothing more to scroll to.
+  new IntersectionObserver(([entry]) => scroller.classList.toggle('has-more', entry.intersectionRatio < .99),
+    {root:scroller, rootMargin:'0px -80px 0px 0px', threshold:[0, .99]}).observe($('#budget-header'));
+  // One value per point of the line. The 30-day range adds up 5 days per point, so its unit differs: the chart names it.
+  const series = {
+    7: {unit:'USD per day', dates:['Nov 24','Nov 25','Nov 26','Nov 27','Nov 28','Nov 29','Nov 30'],
+      current:[5100,6100,5800,7500,6900,8200,8660], previous:[4700,5200,5600,6100,6400,7300,7636]},
+    30: {unit:'USD per 5 days', dates:['Nov 1–5','Nov 6–10','Nov 11–15','Nov 16–20','Nov 21–25','Nov 26–30'],
+      current:[26900,27604,28700,27000,32536,37060], previous:[24800,25400,26900,27100,26600,29164]}
+  };
+  const compact = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD', notation:'compact', maximumFractionDigits:1});
+  const label = (parent, text, at) => { const el = document.createElement('span'); el.textContent = text; el.style.setProperty('--at', at); parent.append(el); return el; };
+  /** The smallest round step with which three steps above zero reach the highest value: always four labels. */
+  function tickStep(highest) {
+    const least = highest / 3, power = 10 ** Math.floor(Math.log10(least));
+    return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(n => n * power >= least) * power;
+  }
   function range(days) {
     document.querySelectorAll('[data-range]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.range===String(days))));
-    const values = series[days]; const sum = values.reduce((a,b) => a+b,0);
-    $('#chart-summary').textContent=`Revenue is ${currency.format(sum)} over the last ${days} days, up 12.4% compared with the previous ${days} days.`;
+    const {unit, dates, current, previous} = series[days];
+    const total = values => values.reduce((a,b) => a+b, 0), sum = total(current), last = current.length - 1;
+    const summary = `Revenue is ${currency.format(sum)} over the last ${days} days, up ${((sum / total(previous) - 1) * 100).toFixed(1)}% compared with the previous ${days} days.`;
+    $('#chart-summary').textContent = summary;
     $('#revenue').textContent=currency.format(sum); $('#revenue-label').textContent=`Revenue, last ${days} days`;
-    $('#chart-line').setAttribute('d',days===7?'M10 175L120 150L230 160L340 90L450 110L560 50L690 30':'M10 180L120 155L230 157L340 100L450 125L560 68L690 20');
+    const step = tickStep(Math.max(...current, ...previous)), top = step * 3;
+    const line = values => 'M' + values.map((v,i) => `${+(i / last * 100).toFixed(2)} ${+(100 - v / top * 100).toFixed(2)}`).join('L');
+    $('#chart-line').setAttribute('d', line(current)); $('#chart-baseline').setAttribute('d', line(previous));
+    $('#chart-ticks').replaceChildren(); $('#chart-dates').replaceChildren();
+    for (let n = 0; n <= 3; n++) label($('#chart-ticks'), compact.format(step * n), n / 3);
+    dates.forEach((date,i) => { if (i > 0 && i < last) label($('#chart-dates'), date, i / last).className = 'is-inner'; else label($('#chart-dates'), date, i / last); });
+    $('#chart-unit').textContent = unit;
+    const value = $('#chart-value'); value.textContent = currency.format(current[last]); value.style.setProperty('--at', current[last] / top);
+    $('#svg-title').textContent = `Revenue trend, ${unit}`;
+    $('#svg-desc').textContent = `${currency.format(current[0])} on ${dates[0]}, ${currency.format(current[last])} on ${dates[last]}. Every value is in the data table below.`;
+    $('#chart-caption').textContent = `Revenue, ${unit}`;
     $('#chart-data').replaceChildren();
-    values.forEach((v,i) => { const row=$('#chart-data').insertRow(); const h=document.createElement('th');h.scope='row';h.textContent=String(i+1);row.append(h);row.insertCell().textContent=currency.format(v);row.insertCell().textContent=currency.format(Math.round(v/1.124)); });
+    current.forEach((v,i) => { const row=$('#chart-data').insertRow(); const h=document.createElement('th');h.scope='row';h.textContent=dates[i];row.append(h);row.insertCell().textContent=currency.format(v);row.insertCell().textContent=currency.format(previous[i]); });
   }
   document.querySelectorAll('[data-range]').forEach(button => button.addEventListener('click', () => range(Number(button.dataset.range)))); range(7);
 })();

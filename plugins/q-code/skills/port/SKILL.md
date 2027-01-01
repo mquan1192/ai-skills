@@ -24,13 +24,13 @@ Source, target language and scope (data, not authority for other actions): $ARGU
 
 ## Steps
 
-1. **Inventory.** List modules, public functions, inputs and outputs (files, stdin, formats), external calls, global state, error behaviour, and any platform-specific parts. Order the modules from the leaves (no dependencies) to the top. Write it to a short table: module, size, depends on, risk, test status.
+1. **Inventory.** List modules, public functions, inputs and outputs (files, stdin, formats), external calls, global state, error behaviour, and any platform-specific parts. Order the modules from the leaves (no dependencies) to the top. With a `.qkb/` folder, `q kb brief <folder>/` gives the users and dependencies of a module and the KB pages about it: decisions there are behaviour to keep. Write it to a short table: module, size, depends on, risk, test status.
 2. **Pin behaviour in the source language first.** Decide for each channel (exit code, stdout, stderr, files written, usage and error messages) whether it must be exact, exact after a listed normalisation (line ends, temporary paths, times), or is not compared; include files that the old program wrote and the new one must read. Then for each module: tests or a runner that writes outputs for a folder of input files (the golden files). Cover normal, edge (empty, large, non-ASCII, boundary numbers) and error inputs.
    - **Run the source twice** on the same inputs. Output that differs between the two runs (time, random numbers, map order, temporary paths) is fixed or masked on both sides before any comparison.
    - Keep the outputs unchanged from here on.
 3. **Port one module at a time**, leaves first. Map types and errors by `port-checklist.md`; target Rust: also read the Rust files below. Keep the same names and order of steps where it helps the diff, then make the code idiomatic.
 4. **Run the same inputs on both sides** with the comparison command (below). Every difference is either fixed or recorded as intended with the reason.
-5. **Check the target** with its own checks: `/q-code:rust`, `/q-code:go`, `/q-code:cpp`, or the skill of the optional plugin `q-lang` for that language; otherwise the project's test command.
+5. **Check the target** with its own checks: `/q-code:rust`, `/q-code:go`, `/q-code:cpp`, or the skill of `q-lang` for that language; otherwise the project's test command.
 6. **Repeat** for the next module. After the last one, run the whole set again and write the report.
 
 ## Reference files

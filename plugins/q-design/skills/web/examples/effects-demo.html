@@ -69,6 +69,8 @@ html[data-rm] [class*="q-fx-"],html[data-rm] [class*="q-fx-"]::before,html[data-
 @media (hover:hover){html[data-rm] .q-fx-card-lift:hover{transform:none}}
 html[data-rm] .q-fx-btn-sheen::before,html[data-rm] .q-fx-skeleton::after,html[data-rm] .q-fx-live-ping::after{display:none}
 html[data-rm] .q-fx-stamp{opacity:.82;transform:rotate(-12deg)}
+/* touch: 44 px for every control; the switch gets its 44 px from effects.css */
+@media (pointer:coarse){.tabs button,.row-actions button{min-height:44px;min-width:44px}}
 </style>
 </head>
 <body>
@@ -98,7 +100,7 @@ html[data-rm] .q-fx-stamp{opacity:.82;transform:rotate(-12deg)}
       </div>
     </header>
     <main>
-      <div class="row demo-tools"><button type="button" id="rm" aria-pressed="false">Simulate reduced motion</button></div>
+      <div class="row demo-tools"><button type="button" id="rm" aria-pressed="false">Simulate reduced motion</button><a href="micro-demo.html" style="display:inline-flex;align-items:center;min-height:44px;color:var(--q-primary)">Small interactions for actions, forms and status</a></div>
       <section id="glass">
         <h2>Glass tiers (references/glass.md)</h2>
         <p>Topbar and sidebar use frosted. Clear is used only on the dialog and one tile, over a controlled background. Every tier falls back to solid.</p>
@@ -157,7 +159,7 @@ html[data-rm] .q-fx-stamp{opacity:.82;transform:rotate(-12deg)}
 
       <section id="overlays">
         <h2>Overlays</h2>
-        <p>E-MOD-1/2/3 (clear glass dialog), E-TIP-1 tooltip, E-TST-1 toast, E-STAMP-1.</p>
+        <p>E-MOD-1/2/3 (clear glass dialog, 280 ms), E-TIP-1 tooltip, E-TST-1 toast, E-STAMP-1.</p>
         <div class="row">
           <button type="button" id="open">Open dialog</button>
           <span class="tip-wrap"><button type="button" id="tip-btn" aria-describedby="tip">Hover or focus me</button><span role="tooltip" id="tip" class="q-fx-tooltip">Tooltip after 400 ms</span></span>
@@ -173,7 +175,7 @@ html[data-rm] .q-fx-stamp{opacity:.82;transform:rotate(-12deg)}
 
       <section id="charts">
         <h2>Charts and live state</h2>
-        <p>E-CH-2 bars grow once (6 bars, 35 ms apart), E-CH-3 live bar, E-LIVE-1 ping paused when the tab is hidden, E-SK-1 skeleton.</p>
+        <p>E-CH-2 bars grow once (6 bars, 40 ms apart), E-CH-3 live bar, E-LIVE-1 ping paused when the tab is hidden, E-SK-1 skeleton.</p>
         <div class="chart" aria-label="Six bars">
           <span class="q-fx-bar" style="height:40%"></span><span class="q-fx-bar" style="height:65%"></span><span class="q-fx-bar" style="height:50%"></span>
           <span class="q-fx-bar" style="height:80%"></span><span class="q-fx-bar" style="height:58%"></span><span class="q-fx-live-bar" id="live-bar" style="height:70%;flex:1;background:var(--q-chart-2);border-radius:6px 6px 0 0"></span>

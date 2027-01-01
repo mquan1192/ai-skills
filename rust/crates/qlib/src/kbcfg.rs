@@ -19,6 +19,10 @@ pub const MAX_PATTERNS: usize = 50;
 /// Characters of the prompt the patterns look at.
 pub const MAX_MATCH_TEXT: usize = 4000;
 
+/// Headings of a KB section that warns about something; for a pattern that ignores case.
+pub const RISK_HEADING: &str = "risk|warning|caution|pitfall|gotcha|constraint|limitation|^limits?$|do not|must not|rủi ro|lưu ý|cảnh báo|chú ý|\
+                                ràng buộc|hạn chế|giới hạn|リスク|注意|警告|制約|制限";
+
 // T-2: matched on a stripped line, which cannot end with "\n".
 crate::re_static!(VERSION_RE, r"^[\w.+-]{1,32}$");
 crate::re_static!(DRIVE, r"^[A-Za-z]:");

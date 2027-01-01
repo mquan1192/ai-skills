@@ -2,7 +2,7 @@
 
 # kb-update: write to the KB with checks, publish a new version
 
-A skill of the `q-kb` plugin, version 4.2.0. Paths in this README are relative to the plugin folder (`plugins/q-kb/`) unless they are said to be in the project.
+A skill of the `q-kb` plugin, version 4.3.0. Paths in this README are relative to the plugin folder (`plugins/q-kb/`) unless they are said to be in the project.
 
 ## 1. What it does, when to use it
 
@@ -22,6 +22,7 @@ The skill **runs only when you type it** (`disable-model-invocation: true`), bec
 | `/q-kb:update add demo/main The default port is 8080 (agreed 30/11)` | Writes it to that part's `notes.md`, with the source |
 | `/q-kb:update publish [request IDs]` | Publishes what is staged and reviewed |
 | `/q-kb:update codemap demo/main` | Generates code index pages (classes, functions, `path:line`) |
+| `/q-kb:update asks demo/main` | Adds hidden example questions to old pages, so that search finds them; the text of the page stays |
 | `/q-kb:update` (no argument) | Open requests, then new / changed sources of each part, then one publish |
 
 Folder install: type `/kb-update …` (skill in `.claude/skills/kb-update/`).
@@ -30,7 +31,7 @@ Folder install: type `/kb-update …` (skill in `.claude/skills/kb-update/`).
 
 ### Before anything (`skills/update/SKILL.md` § 0)
 1. Reads `kb.config.json`. Version 1 keys still count: `languages.reply` = `language`, `manager.solo` = `mode`.
-2. No `kb.config.json` or no `.qkb/engine/` → dry-runs `q setup plugin kb --target . --init-data` and shows the plan; only after you agree does it run again with `--apply`.
+2. No `kb.config.json` or no `.qkb/engine/` → dry-runs `q setup plugin kb --target . --init-data` and shows the plan; when the project has documents already, it asks how to use them ([`--docs`](../../docs/details.en.md#documents-the-project-has)); only after you agree does it run again with `--apply`.
 3. `team` mode: writes only when `.qkb/local/kb-manager.json` exists (the KB manager's machine marker); otherwise it stops and points to `/q-kb:request` (folder install: `/kb-request`).
 4. A project that came from a data pack (`.qkb/packs/<project>/PACK.json`) is read-only.
 5. A new `<project>/<part>` → creates the empty KB with `q kb scaffold` (dry run, then `--apply`).
@@ -56,8 +57,9 @@ kb/VERSION = YYYY.MM.DD-NN · new line at the top of kb/CHANGELOG.md · lock get
 |---|---|---|
 | `ingest` | `references/ingest.md` | Scans `<projects_root>/<project>/<part>/docs/` and `src/` (or the path you name) against `_sources.md`: only new / changed sources are read. Writes pages from templates, updates `INDEX.md` and `_sources.md`. A replaced source makes its page historical, never deleted |
 | `add` | `references/add.md` | Writes the fact to `notes.md` (newest first: `- YYYY-MM-DD · <ref> · <fact> → <page updated>`) and the related page. A decision gets its own page in `decisions/`, with `status`, `date`, `owner` and, when it replaces an older one, `supersedes`. Issue lines as `**<ID>** · Status: … · Affects: … · Source: …` |
-| `publish` | `references/publish.md` | 11 steps: list, check, count links, save live state, copy, index, link gate, version, update `INDEX.md`, release locks, report |
+| `publish` | `references/publish.md` | 12 steps: list, check, count links, save live state, copy, index, link gate, version, update `INDEX.md`, stamp the sources (`q kb stamp`), release locks, report |
 | `codemap` | `references/codemap.md` | `q kb codemap build` into staging; `code-map/` and `symbols.json` are published like normal pages; `_index/` stays outside the KB |
+| `asks` | `references/asks.md` | Takes the sections without an example question from `q kb pending --asks`, reads each one whole and writes a hidden `kb-ask` line; adds lines only, the text of the page stays |
 
 Before the first write of a session the skill reads `references/conventions.md` (how to write paths, current / historical, issue lines, markers). Page shapes: `references/page-templates.md`, templates in `templates/pages/`. Pages carry front matter (`type`, `owner`, `verified`, optional `review_by`), so `q kb verify` can say which page is due for a review.
 
@@ -69,7 +71,7 @@ Final report (in the `language` setting): new KB version · sources ingested / f
 
 | Part | Detail | Source |
 |---|---|---|
-| Engine | `q kb` (SQLite FTS5 inside): `status`, `changes`, `update`, `verify`, `query`, `read` | `SKILL.md` (`allowed-tools`) |
+| Engine | `q kb` (SQLite FTS5 inside): `status`, `changes`, `update`, `verify`, `query`, `read`, `brief`, `pending`, `stamp` | `SKILL.md` (`allowed-tools`) |
 | Empty KB | `q kb scaffold`: creates `VERSION`, `CHANGELOG.md`, the project `README.md`, `INDEX.md`, `_sources.md`, `notes.md`; never overwrites; dry run without `--apply` | `rust/crates/qkb` |
 | Code index | `q kb codemap`: no compiler, no network, source trees read-only | `rust/crates/qkb` |
 | First-use setup | `q setup plugin kb --target . --init-data` | `rust/crates/qsetup` |
@@ -87,7 +89,7 @@ Final report (in the `language` setting): new KB version · sources ingested / f
 - **Bounded questions**: the skill asks first only in the `ask_first` cases (policy finding, conflict or reversed user decision, deletion or loosened rule, permissions or settings, unclear source, very large change). More than about 10 documents or 20 modules new / changed → it shows the list and order and asks before going on.
 - **Glossary**: the skill never edits it; new terms are listed in the report for you to decide.
 - **Paths**: the engine resolves a written path in 5 steps (from the writing page, from the project root, from each parent up to the KB root, from each source root, a unique file name in the same project); no absolute paths, no drive letters, no `..` above the root (`references/conventions.md` § 1).
-- **Code index**: `build` gives the same bytes for the same sources (sorted, no time stamps), so a re-run shows only real changes. Links point at `#` headings with the anchor the engine computes (`slug`, a repeated one gets `-1`, `-2`), so `q kb verify --links` finds no broken link. It reads C / C++ / Qt, C#, Rust, Go, Python, TypeScript / JavaScript and PowerShell; other languages are listed as not read. String literal contents never reach the output. `check` confirms that each symbol name is on its line.
+- **Code index**: `build` gives the same bytes for the same sources (sorted, no time stamps), so a re-run shows only real changes. Links point at `#` headings with the anchor the engine computes (`slug`, a repeated one gets `-1`, `-2`), so `q kb verify --links` finds no broken link. It reads C / C++ / Qt, C#, Rust, Go, Java, Kotlin, PHP, Python, TypeScript / JavaScript and PowerShell; other languages are listed as not read. String literal contents never reach the output. `check` confirms that each symbol name is on its line.
 - **Hook `q hook kb-session`** (session start: `startup` / `clear` / `compact` / `fork`): one line of at most 200 characters, only when there is something to do: index stale or missing, new sources not ingested (up to 3 parts named), open requests. Nothing to report → no output. It reads only paths, the path cells of `_sources.md` and the `Status` line of request files; no page content; writes nothing.
 - **Hook `q hook kb-guard`** (off by default; on with `q setup plugin kb --target . --init-data --guard`): a note when Grep / Glob searches the whole KB, and when `q kb` output shows stale sources or more broken links; each kind once per session, ≤ 160 characters. It never blocks or changes a call.
 
@@ -106,9 +108,7 @@ What the setup writes in the project: `.qkb/engine/` (page templates, default po
 
 **Team mode**: `q setup plugin kb --target . --init-data --mode team --apply`; on the KB manager's machine add `--manager`. Everyone else uses `/q-kb:request`. `--no-manager` drops the manager mark. Folder install: `kb-update` is copied only on the manager's machine; `--manager-folder <folder>` (key `manager_folder`) puts it into a subfolder of the project.
 
-**With the other plugins**: only `q-core` is needed, for the `q` command; installing others does not change how this skill writes.
-
-**From version 1** (`shared/rename-map.json`): the old skills (update, ingest, add, publish) became `kb-update` with the modes `ingest`, `add` and `publish`. Version 1 cannot go straight to 4.0: upgrade to ai-skills 2.3.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
+**From version 1** (`shared/rename-map.json`): the old skills (update, ingest, add, publish) became `kb-update` with the modes `ingest`, `add` and `publish`. Version 1 cannot go straight to 4.x: upgrade to ai-skills 2.3.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
 
 ## 6. Configuration, limits, troubleshooting, tests
 
@@ -124,7 +124,7 @@ What the setup writes in the project: `.qkb/engine/` (page templates, default po
 | `issue_id_patterns` | `["OPEN-\\d+", "OP-\\d+"]` | Issue ID patterns |
 | `source_labels` | `true` | Request lines need `[USER]` / `[CODE]` / `[DOC]` / `[INFER]` |
 | `ask_first` | 6 cases (section 4) | When to ask first |
-| `languages.kb_content` · `glossary_files` · `policy_file` | `en` · empty · empty | Page language · term tables · project rules |
+| `languages.kb_content` · `glossary_files` · `policy_file` | the language of the setup · empty · empty | Page language · term tables · project rules |
 | `manager_folder` · `skip_skills` | empty | Folder install: where `kb-update` goes (team mode) · [skills not copied](../../docs/details.en.md#settings) |
 | `codemap` | empty | Source trees for mode `codemap` (`references/codemap.md` § 2) |
 | `hooks.mode` · `hooks.guard` | `on` · `false` | `on` / `observe` / `off` · tool-use reminders |
@@ -132,7 +132,7 @@ What the setup writes in the project: `.qkb/engine/` (page templates, default po
 ### Limits
 - Solo mode has no barrier between sessions: two sessions writing at once can overwrite each other. With more writers, switch to team mode.
 - The code index is a static scan: names and lines are candidates, the source stays the evidence. A file marked partial (unbalanced braces or preprocessor branches) may miss symbols.
-- `q kb codemap` does not read `.pyc`, `.bat`, `.sh`, `.java` …: they are listed as not read.
+- `q kb codemap` does not read `.pyc`, `.bat`, `.sh` …: they are listed as not read.
 - Clean-up (released locks, published drafts, old `_rollback/` folders): once a week, with your confirmation (`references/publish.md`).
 
 ### Troubleshooting

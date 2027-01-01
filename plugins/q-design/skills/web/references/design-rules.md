@@ -82,7 +82,7 @@ Priority when rules compete: accessibility and touch → state feedback → layo
 | ID | Rule | Source |
 |---|---|---|
 | R-MO1 | Enter: ease-out. Exit: ease-in and shorter than the entrance. Move within the screen: ease-in-out. No bounce / elastic in business UI (two measured exceptions: E-SW-1, E-STAMP-1) | Material 3 [K]; Carbon [S]; Emil Kowalski [S] |
-| R-MO2 | Most animations 100–500 ms; large changes such as opening a modal 200–300 ms | NN/g [S] |
+| R-MO2 | Most animations 100–500 ms; large changes such as opening a modal or drawer 200–300 ms (ours: 280). One named exception: the new-row flash E-ROW-3, 1.8 s, because it must be noticed. Loops and clocks that follow the user are not state changes | NN/g [S] |
 | R-MO3 | Never animate from `scale(0)`; start at 0.9–0.98 with opacity. Popovers set `transform-origin` towards their trigger | Emil Kowalski [S] |
 | R-MO4 | Interactions stay interruptible: prefer `transition` (reverses itself) over `@keyframes` | Vercel WIG [K] |
 | R-MO5 | Never `transition: all`; list the properties | Vercel WIG [K] |

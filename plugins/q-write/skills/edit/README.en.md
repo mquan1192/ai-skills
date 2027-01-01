@@ -2,7 +2,7 @@
 
 # edit: write and edit Vietnamese, English and Japanese text
 
-Plugin `q-write` · version 4.2.0 (old names: `writing-style`, then `check`) · skill invoked by the model or typed by the user · works the same in `solo` and `multi`
+Plugin `q-write` · version 4.3.0 (old names: `writing-style`, then `check`) · skill invoked by the model or typed by the user · works the same in `solo` and `multi`
 
 ## 1. What the skill does, when to use it
 
@@ -49,6 +49,7 @@ Request ──> Step 0: text type, reader, target language, register, form of ad
 | Restructure | Group, reorder, make the logic visible |
 | Summarize | Much shorter; keep every topic, decision, open point and number; no inference |
 | Rewrite | Write anew in a structure fit for the purpose; no unsourced information. A post, newsletter piece, notice, proposal opening or customer message: read `craft-*.md` before writing |
+| Short | Write a new passage of about 30 to 200 words from notes or data: a summary paragraph, an opening, a conclusion, an observation under a table, a description. The first sentence says the finding; `q write length-check` checks the length |
 | Translate | Moved to the `translate` skill (3.0.0); this skill still polishes the wording of a translation when asked |
 | Humanize | Remove AI tells; touch only sentences that show one; keep the outline |
 | Plain | Plain language; strict STE only when the user names STE / ASD-STE100 |
@@ -66,19 +67,23 @@ lines, for changes that touch meaning, a number, a name or a term; Proofread lis
 "To confirm" notes go at the end, addressed to the approver (key `approver`). Editing a file: read the whole file first,
 change prose only, keep code, commands, paths, YAML, data and URLs.
 
-**Reference files** (32 files in `skills/edit/references/`, each at most 8 KB, read only when needed): general
+**Reference files** (34 files in `skills/edit/references/`, each at most 8 KB, read only when needed): general
 principles, guides for Vietnamese (§ 1.1 Vietnamese report / document frame), Japanese and English, layouts by document
 type, AI tells (groups A to F and exceptions), plain language, Vietnamese address and terms, flow (opening, connectives, paragraph turns), two voices (internal, for a reader),
 voice profile, empty words per language, hard examples.
 
 Four files, `craft-general.md`, `craft-vi.md`, `craft-en.md` and `craft-ja.md`, show how to write a piece people read to the
 end: choosing facts, telling a story, the last sentence, rhythm. Rewrite and Voice read them for a post, newsletter piece,
-notice, proposal opening or customer message. Polish reads only the sentence sections of the file of its language (§ 1–6;
+notice, proposal opening or customer message. A short passage (Short) reads `short-passage.md` instead. Polish reads only the sentence sections of the file of its language (§ 1–6;
 English § 1, 2, 4, 6).
+
+**Form on the page** (`page-form.md`, for new or restructured text): three or more things of one kind become a lead-in and
+bullets; a heading is the gist of its part in about 8 words; a line may open with ➞ (conclusion, inference) or ※ (note,
+limit). Reasoning ("so", "but") stays in sentences. Speech, formal documents and company forms do not use the two marks.
 
 ## 3. Technologies used
 
-- **Skill**: Markdown (`skills/edit/SKILL.md`, body in English) and 32 reference files.
+- **Skill**: Markdown (`skills/edit/SKILL.md`, body in English) and 34 reference files.
 - **Check commands** `q write lint-text`, `q write pptx-check`, `q write fact-check`: one program written in Rust that runs on
   your machine; no Python needed. `pptx-check` reads the XML inside the `.pptx` directly, without PowerPoint; with `--text` it checks one deck without a source. `fact-check`
   compares the numbers, dates, times and IDs of a source file with its edited, translated or summarized version; text files only.
@@ -101,7 +106,7 @@ English § 1, 2, 4, 6).
 
 **The `q-write` plugin alone.**
 
-1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v4.2.0.zip`; from GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <bundle folder>` (the unzipped `qkit-v4.3.0.zip`; from GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
 3. Open a new session. Type `/q-write:edit audit` and paste a sentence: Claude returns a list of style findings (or "no findings").
 
@@ -115,7 +120,7 @@ keys `mode`, `language`, `approver` can live in `.qkit.json` at the project root
 **From version 1.** `writing-style-bundle` became the plugin `writing-style`; skill `q-writing-style` became
 `writing-style`; hook `stylewatch.py` became `style_remind.py`; the `CLAUDE.md` markers `writing-style-bundle` became
 `qkit:writing-style` (`shared/rename-map.json`). `style-guide.md` was split into `style-guide-principles.md`,
-`style-guide-vi.md`, `style-guide-ja-en.md`, `style-guide-general.md`. Version 1 cannot go straight to 4.0: upgrade to
+`style-guide-vi.md`, `style-guide-ja-en.md`, `style-guide-general.md`. Version 1 cannot go straight to 4.x: upgrade to
 ai-skills 2.3.1 first, with the installer of 2.3.1 (`UPGRADING.en.md` of the set). The plugin has no folder install: you install
 it in Claude Code. v1 settings files are read unchanged; an old `skill_name` value (`q-writing-style`, `q-doc-edit`) is
 replaced by `q-write:edit`.
@@ -135,9 +140,9 @@ replaced by `q-write:edit`.
 | `prompt_reminder.enabled`, `keywords` | `true`, empty | Reminder on request; keywords here are added to the built-in list |
 | `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .pptx`, every folder | Reminder after a file write, once per write; with `output_dirs` only for files in those folders. The router does not read the key `repeat` |
 
-**Context cost** (plugin README): the skill description always loaded is 254 characters; `SKILL.md` is 14,746 bytes when
-used. Two paths (`SKILL.md` + references, measured on 22/12/2026): Vietnamese report 43,954 bytes (`style-guide-principles`,
-`style-guide-vi`, `flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); Vietnamese post 55,179 (`craft-general` and `craft-vi`
+**Context cost** (plugin README): the skill description always loaded is 254 characters; `SKILL.md` is 15,638 bytes when
+used. Two paths (`SKILL.md` + references, measured on 30/12/2026): Vietnamese report 44,846 bytes (`style-guide-principles`,
+`style-guide-vi`, `flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); Vietnamese post 56,071 (`craft-general` and `craft-vi`
 instead of `flow-open-lists`). Both exceed the common 24 KB ceiling.
 Real token counts are not measured.
 
@@ -158,7 +163,7 @@ trigger tests in `evals/` run only with Claude Code.
 **Tests**
 
 ```bash
-cargo test --locked -p qwrite                       # in rust/: these three commands and the plugin's other five
+cargo test --locked -p qwrite                       # in rust/: these three commands and the plugin's other six
 ```
 
-On 22/12/2026 (Linux): 200 `qwrite` tests pass, among them `fact_check` 33, `lint_text` 23, `pptx_check` 30.
+On 31/12/2026 (Linux): 214 `qwrite` tests pass, among them `fact_check` 33, `lint_text` 23, `pptx_check` 30.

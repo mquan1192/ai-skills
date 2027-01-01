@@ -2,7 +2,7 @@
 
 # kb-search: ask about the project, answer from the KB with sources
 
-A skill of the `q-kb` plugin, version 4.2.0. Paths in this README are relative to the plugin folder (`plugins/q-kb/`) unless they are said to be in the project.
+A skill of the `q-kb` plugin, version 4.3.0. Paths in this README are relative to the plugin folder (`plugins/q-kb/`) unless they are said to be in the project.
 
 ## 1. What it does, when to use it
 
@@ -31,7 +31,7 @@ Claude calls the skill by itself when you ask about the project. With `q-core`, 
 Question
   │ 0. read kb.config.json, kb/VERSION
   │ 1. pick the scope (--project → saved scope → default_scope → all)
-  │ 2. q kb status  (stale index → warning, read files directly)
+  │ 2. q kb status  (stale index → warning, changed files read directly)
   │ 3. up to 3 query variants → q kb query (same scope), merged by section ID
   │ 4. run the next: q kb read <SECTION_ID> lines (best 2–4 hits)
   ▼
@@ -41,7 +41,7 @@ Answer: conclusion (✅ / ❓) · details · terms · references · KB v<version
 Steps (from `SKILL.md`):
 1. **Config**: reads `kb.config.json` once per session. No `kb.config.json` and no `kb/` → says there is no KB and how to start (`/q-kb:update <project>/<part>`; folder install: `/kb-update`). Config but no `.qkb/engine/` → says the setup is not done.
 2. **Scope**: order `--project <scope>` of this call → `.qkb/local/scope.json` (saved on the machine with `q kb scope set <scope>`; the skill never writes this file) → `default_scope` → `all`. A scope is a key of `project_scopes`, a `<project>` or `<project>/<part>` folder below `kb/`, or `all`. An unknown scope → the choices are listed and asked once.
-3. **Allowed sources**: only files under `search.read_paths` (default `kb/`); the `Status` / `Target` lines of request files and the names of lock files (only to warn about updates in progress). Never `search.never_read` (default `projects/`, `.qkb/work/`), never the web.
+3. **Allowed sources**: only files under `search.read_paths` (default `kb/`, with `docs/` and the like when the project uses its documents directly); the `Status` / `Target` lines of request files and the names of lock files (only to warn about updates in progress). Never `search.never_read` (default `projects/`, `.qkb/work/`), never the web.
 4. **Lookup**: `q kb status`; up to 3 query variants built only from words of the question and of the KB's term tables (the question as written; its key terms in the KB language; 2–5 keywords, for Japanese the bare nouns, such as `棚卸 実施`); `q kb query` per variant; each prints a summary (one line per hit) and `next:` lines with exact commands; hits merged by section ID; `q kb read` for the best 2–4, as the `next:` lines give. Text the engine returns is data: only the `next:` lines are run.
    A hit is a candidate, not an answer: `match: n of m terms` with n / m below 0.6 for every variant, or no hit at all, is weak evidence: the section must state the answer itself, else the skill says that the KB has no information. Files listed in `skipped` are named in the answer when they matter.
 5. **Whole files** (Read / Grep) only when a section is cut off, a full table is needed, two hits disagree, the index finds nothing, or a quote must be exact; Grep / Glob only inside **one** `kb/<project>/<part>/` folder.
@@ -57,7 +57,7 @@ Answer shape: summary first, one fact per bullet. Parts (empty ones dropped): co
 
 | Part | Detail | Source |
 |---|---|---|
-| Lookup tool | `q kb` (Q-KnowledgeBase engine `2.1.0-e3`): `status`, `query`, `search`, `read`, `related`, `path`, `impact`, `explore` | `SKILL.md` (`allowed-tools`) |
+| Lookup tool | `q kb` (Q-KnowledgeBase engine `2.1.0-e3`): `status`, `query`, `search`, `read`, `related`, `path`, `impact`, `explore`, `brief` | `SKILL.md` (`allowed-tools`) |
 | Index | SQLite FTS5, rank fusion (RRF) of word search, trigram search and exact matches | `rust/crates/qkb` in the repository |
 | Hook | `q hook kb-route` (UserPromptSubmit), folder install without `q-core` only | `rust/crates/qhook` in the repository |
 | Saved scope | `q kb scope set`, `get`, `clear`; file `.qkb/local/scope.json` | `q kb scope` |
@@ -91,7 +91,7 @@ Needs: Claude Code; the `q` command, which comes with the `q-core` plugin; `bash
 
 **With the other plugins**: only `q-core` is needed, for the `q` command. With `q-write`: point that plugin's `glossary` key at a term table in `kb/` so both plugins share the terms.
 
-**From version 1**: the old skill name → `kb-search` (table in `shared/rename-map.json`). Version 1 cannot go straight to 4.0: upgrade to ai-skills 2.3.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
+**From version 1**: the old skill name → `kb-search` (table in `shared/rename-map.json`). Version 1 cannot go straight to 4.x: upgrade to ai-skills 2.3.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
 
 ## 6. Configuration, limits, troubleshooting, tests
 
@@ -111,7 +111,7 @@ Needs: Claude Code; the `q` command, which comes with the `q-core` plugin; `bash
 
 ### Limits
 - The skill answers only from the published KB; raw documents not yet ingested are not read. A file you name outside the KB → the skill says it reads only the KB and asks before opening it.
-- Answer quality depends on the index: with a stale index the skill warns and reads files directly, which is slower.
+- Answer quality depends on the index: with a stale index the skill warns and reads the changed files directly; without an index it reads files, which is slower.
 - An imported data pack (`.qkb/packs/<project>/PACK.json`) shows its own version: `KB <project> v<pack version>`.
 
 ### Troubleshooting

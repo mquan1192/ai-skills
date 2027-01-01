@@ -32,4 +32,6 @@ Collect the undo steps in one list as they are created and run the whole list on
 | Vue | `onMounted` | `onBeforeUnmount` | API as documented; not run in a project |
 | Svelte | `onMount` | the function `onMount` returns | API as documented; not run in a project |
 
+The functions in `examples/micro-interactions.js` do this in `destroy()`: the markup returns to rest and what the user has done stays.
+
 Test: add and remove the part twice; nothing may run double and no timer may fire afterwards. React's development `StrictMode` does this by itself: it mounts a component twice, so a missing undo shows as doubled behaviour. In the report, list the effects used, what was changed in them and what could not be checked.

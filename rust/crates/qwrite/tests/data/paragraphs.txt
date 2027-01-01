@@ -1,0 +1,108 @@
+# garden vi
+Khu vườn chung sau tòa nhà có mười hai luống đất, mỗi luống do một gia đình chăm sóc. Luống trống được trao cho người đứng đầu danh sách chờ vào đầu mùa xuân.
+
+Nước tưới lấy từ bể chứa nước mưa. Khi bể cạn, mọi người được dùng vòi nước cạnh nhà để xe, nhưng chỉ trước tám giờ sáng.
+
+Dụng cụ để trong nhà kho nhỏ, chìa khóa treo ở phòng bảo vệ.
+
+Lá khô và cỏ được bỏ vào thùng ủ phân. Không bỏ thức ăn thừa vào đó, vì mùi sẽ thu hút chuột và làm phiền các hộ ở tầng trệt.
+
+Mỗi tháng một lần, vào sáng thứ Bảy đầu tiên, cả nhóm cùng dọn lối đi và sửa hàng rào.
+
+Câu hỏi xin gửi cho người quản lý vườn.
+# garden ja
+建物の裏にある共同菜園には12の区画があり、それぞれ一家族が世話をしています。空いた区画は、春の初めに順番待ちの先頭の人に渡されます。
+
+水やりには雨水タンクの水を使います。タンクが空のときは車庫の横の水道を使えますが、朝8時までに限ります。
+
+道具は小さな物置にあり、鍵は守衛室に掛けてあります。
+
+落ち葉や雑草は堆肥箱に入れます。においがネズミを呼び、1階の住民の迷惑になるため、食べ残しは入れないでください。
+
+月に一度、第一土曜日の朝に、全員で通路の掃除と柵の修理をします。
+
+質問は菜園の管理人までお寄せください。
+# garden en
+The shared garden behind the building has twelve beds, each looked after by one family. A free bed goes to the first person on the waiting list at the beginning of spring.
+
+Water comes from the rainwater tank. When the tank is empty, people may use the tap beside the garage, but only before eight in the morning.
+
+The tools are in the small shed; the key hangs in the guard's room.
+
+Dry leaves and weeds go into the compost bin. Do not put leftover food in it, because the smell attracts rats and bothers the people on the ground floor.
+
+Once a month, on the first Saturday morning, the whole group cleans the paths and mends the fence.
+
+Please send questions to the garden manager.
+# survey vi
+Chúng tôi đã hỏi 240 khách hàng về cách họ chọn cửa hàng. Cuộc khảo sát kéo dài hai tuần và được làm qua điện thoại.
+
+Giá cả không phải là lý do đầu tiên. Hơn một nửa số người trả lời nói rằng họ quay lại vì hàng luôn có sẵn trên kệ.
+
+Với khách dưới ba mươi tuổi, giao hàng nhanh quan trọng hơn mọi điều khác. Nhóm này đặt hàng bằng điện thoại vào buổi tối và muốn nhận hàng ngay ngày hôm sau, dù phải trả thêm phí.
+
+Khách lớn tuổi thích được tư vấn trực tiếp.
+
+Kết quả này có một giới hạn: chúng tôi chỉ gọi vào giờ hành chính, nên người đi làm cả ngày ít có mặt trong mẫu.
+
+Lần khảo sát sau sẽ gọi cả vào buổi tối. Chúng tôi cũng sẽ hỏi thêm về việc đổi trả hàng, một điểm mà nhiều khách tự nhắc đến.
+# survey ja
+240人のお客様に、店の選び方についてうかがいました。調査は電話で2週間かけて行いました。
+
+価格は一番の理由ではありませんでした。回答者の半数以上が、商品がいつも棚にそろっているから再び来店すると答えました。
+
+30歳未満のお客様には、配送の速さが何よりも重要です。この層は夜にスマートフォンで注文し、追加料金を払ってでも翌日に受け取りたいと考えています。
+
+年配のお客様は、対面での相談を好みます。
+
+この結果には限界があります。電話をかけたのは平日の日中だけなので、一日中働いている人は回答者に少ししか含まれていません。
+
+次回の調査では夜間にも電話をかけます。また、多くのお客様が自ら話題にした返品と交換についても質問します。
+# survey en
+We asked 240 customers how they choose a shop. The survey took two weeks and was done by phone.
+
+Price was not the first reason. More than half of those who answered said they come back because the goods are always on the shelf.
+
+For customers under thirty, fast delivery matters more than anything else. This group orders by phone in the evening and wants the goods the next day, even at an extra charge.
+
+Older customers prefer advice in person.
+
+The result has one limit: we called during office hours only, so people who work all day are hardly present in the sample.
+
+The next survey will also call in the evening. We will ask about returns and exchanges too, a point that many customers raised themselves.
+# move vi
+Văn phòng sẽ chuyển sang tòa nhà mới vào cuối tuần thứ ba của tháng 5. Từ sáng thứ Hai sau đó, mọi người làm việc tại địa chỉ mới.
+
+Mỗi người nhận bốn thùng giấy và nhãn dán. Hãy ghi tên và số bàn mới lên từng nhãn.
+
+Máy tính và màn hình do bộ phận kỹ thuật đóng gói. Bạn chỉ cần tắt máy trước năm giờ chiều thứ Sáu và để dây nguồn trên bàn.
+
+Đồ dùng cá nhân có giá trị nên mang về nhà. Công ty chuyển nhà không chịu trách nhiệm về những thứ để trong ngăn kéo.
+
+Chỗ đậu xe ở tòa nhà mới ít hơn hiện nay. Vì vậy, ai có thể đi tàu điện thì nên đi tàu trong những tuần đầu, và công ty sẽ trả tiền vé tháng đến hết tháng 7.
+
+Sơ đồ chỗ ngồi được gửi kèm thư này.
+# move ja
+オフィスは5月の第3週末に新しい建物へ移転します。翌週の月曜日の朝から、全員が新しい住所で勤務します。
+
+一人につき段ボール箱4つとラベルを配ります。ラベルには名前と新しい席の番号を書いてください。
+
+パソコンとモニターは技術部が梱包します。金曜日の午後5時までに電源を切り、電源コードを机の上に置いておくだけで結構です。
+
+貴重な私物は自宅に持ち帰ってください。引っ越し業者は、引き出しに残された物について責任を負いません。
+
+新しい建物の駐車場は今より少なくなります。そのため、電車で通える人は最初の数週間は電車を利用してください。7月末までの定期代は会社が負担します。
+
+座席表はこのメールに添付しています。
+# move en
+The office moves to the new building on the third weekend of May. From the following Monday morning, everyone works at the new address.
+
+Each person gets four cardboard boxes and labels. Write your name and your new desk number on every label.
+
+The technical team packs the computers and monitors. You only need to switch yours off before five on Friday afternoon and leave the power cable on the desk.
+
+Please take valuable personal items home. The moving company is not liable for things left in the drawers.
+
+The new building has fewer parking spaces than we have now. Anyone who can come by train should therefore do so in the first weeks, and the company will pay for monthly tickets until the end of July.
+
+The seating plan is attached to this message.

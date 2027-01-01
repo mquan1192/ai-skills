@@ -1,15 +1,15 @@
 ---
 name: present
-description: "Lên mạch bài thuyết trình, nội dung từng slide, lời nói. File slide: q-design:deck. | Use to plan a talk: storyline, slide content, conclusion headlines, speaker notes. Slide file: q-design:deck. | プレゼン構成, 発表原稿"
-argument-hint: "[outline | slides | notes | audit] [file or topic] [--minutes N]"
-allowed-tools: Bash(q write storyline-check *), Bash(q write fact-check *)
+description: "Viết bài nói, báo cáo miệng, có hoặc không slide: mạch bài, từng slide, lời nói, mở đầu, lời kết, câu hỏi phản biện. File slide: q-design:deck. | Use to write a talk or spoken report, with or without slides: storyline, script, opening, closing, likely questions. Slide file: q-design:deck. | プレゼン構成, 発表原稿, 口頭報告, 想定問答"
+argument-hint: "[outline | slides | notes | talk | questions | audit] [file or topic] [--minutes N]"
+allowed-tools: Bash(q write storyline-check *), Bash(q write length-check *), Bash(q write fact-check *)
 metadata:
   tier: listed
 ---
 
-# present: storyline · slides · speaker notes
+# present: storyline · slides · speaker notes · talk · questions
 
-Turn sources into a talk the audience can follow: one main message, a headline per slide that states a conclusion, the slide text, and what the speaker says. This skill writes the words and the order. Rendering the slides (HTML 16:9, PDF) belongs to the deck skill (`/q-design:deck`) when it is installed; it reads the storyline file this skill writes.
+Turn sources into a talk the audience can follow: one main message, a headline per slide that states a conclusion, the slide text, and what the speaker says. The talk may also have no slides at all. This skill writes the words and the order. Rendering the slides (HTML 16:9, PDF) belongs to the deck skill (`/q-design:deck`) when it is installed; it reads the storyline file this skill writes.
 
 ## Choose the mode
 
@@ -18,12 +18,16 @@ Turn sources into a talk the audience can follow: one main message, a headline p
 | the structure of a talk, a "ghost deck", the order of slides | `outline` | `references/storyline.md`, `references/headlines.md` |
 | the full content of each slide | `slides` | the two above + `references/storyline-file.md` |
 | what to say on each slide, a script, timing | `notes` | `references/speaker-notes.md` |
+| a talk without slides: an oral report, a briefing, the words that go with a handed-out report, an opening or a closing | `talk` | `references/talk.md`, `references/speaker-notes.md` § 2 |
+| the questions the audience will ask, with answers | `questions` | `references/questions.md` |
 | a review of an existing deck or outline, without rewriting | `audit` | `references/audit.md` |
 | not clear | ask one question; do not guess | — |
 
-Read only the files of the chosen mode.
+Read only the files of the chosen mode. `talk` and `questions` have their own order of work and form in their file; of this page they use step 1, the rules and the checks. A script of a few sentences is answered in the chat, without a file.
 
-## Workflow
+"A report and what I say about it" is two texts: the report by `/q-write:report brief`, then `talk`.
+
+## Workflow (outline, slides, notes)
 
 1. **Frame.** Ask only what is missing: audience (what they know, what they decide), goal (inform, decide, approve), length in minutes, language, sources. A fixed company template wins over this skill's patterns.
 2. **Main message.** Write the governing thought: one sentence the audience could agree or disagree with. "Status of X" is a topic, not a message. If the sources do not support a message, say so and ask.
@@ -51,10 +55,11 @@ Read only the files of the chosen mode.
 `q` is the command of the kit; it runs on this machine and sends nothing.
 
 - `q write storyline-check FILE.md [--lang vi|en|ja] [--minutes N] [--no-notes] [--json]` prints a summary line, then `FAIL|CHECK S<nn> slide <n>: <message>`. Exit 1 = at least one FAIL. Fix every FAIL; look at every CHECK and fix it or say why it stays.
+- `talk`, an opening, a closing: `q write length-check FILE.md --lang vi|en|ja --minutes N` (or `--seconds N`) gives the speaking time and names what cannot be said as written. A text that stays in the chat goes in by stdin, as one command with nothing before or after it, so that it needs no approval: `q write length-check - --lang vi --seconds 30 <<'EOF'`, the text, `EOF`. Opening and closing: one call each. Fix every FAIL; look at every CHECK.
 - Numbers against the sources: `q write fact-check <source> FILE.md --mode summary`.
 - Self-check by eye: read only the headlines in order; do they tell the argument? Does each body prove its headline? Is anything important of the sources missing?
 - If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
-- Without q: check that each slide has a headline that states a conclusion, a body and notes; add up the minutes; compare every number with its source.
+- Without q: check that each slide has a headline that states a conclusion, a body and notes; add up the minutes; count the words of a script (VI 150, EN 130 words a minute, JA 300 characters) and call the time an estimate; compare every number with its source.
 
 ## Hand-over
 

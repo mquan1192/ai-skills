@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # kb-request: gửi yêu cầu cập nhật KB cho người quản lý KB
 
-Skill của gói `q-kb`, phiên bản 4.2.0. Đường dẫn trong README này tính từ thư mục gói (`plugins/q-kb/`), trừ khi ghi rõ là trong dự án.
+Skill của gói `q-kb`, phiên bản 4.3.0. Đường dẫn trong README này tính từ thư mục gói (`plugins/q-kb/`), trừ khi ghi rõ là trong dự án.
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -104,7 +104,7 @@ Với `--init-data`, lệnh cài không chép skill vào `.claude/skills/` vì p
 
 **Cùng các gói khác**: ngoài `q-core` (Claude Code cài kèm `q-kb`), skill này không cần gói nào.
 
-**Chuyển từ bản 1**: tên cũ của skill → `kb-request` (bảng ở `shared/rename-map.json`). Nhãn nguồn cũ `[U]`, `[C]`, `[D]`, `[I]` vẫn được người quản lý hiểu như nhãn mới. Bản 1 không lên thẳng 4.0 được: lên ai-skills 2.3.1 trước ([chi tiết](../../docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ)).
+**Chuyển từ bản 1**: tên cũ của skill → `kb-request` (bảng ở `shared/rename-map.json`). Nhãn nguồn cũ `[U]`, `[C]`, `[D]`, `[I]` vẫn được người quản lý hiểu như nhãn mới. Bản 1 không lên thẳng 4.x được: lên ai-skills 2.3.1 trước ([chi tiết](../../docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ)).
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
 

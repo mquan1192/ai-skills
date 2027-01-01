@@ -73,7 +73,7 @@ bash tools/release/build.sh <folder outside the repository>
 ```
 
    It uses the Rust version of `.github/workflows/rust.yml`, keeps your folder names out of the program, and links the C runtime into `q-windows-x64.exe`. A plain `cargo build` does none of this. Without a machine for one of the systems, take the program from CI: section "Programs from CI".
-3. Look into the two programs before anything else depends on them (private words, machine paths), and try them like a user (new install, upgrade from 3.1.0, 4.0.0 and 4.1.0, rollback, blocked network, wrong SHA-256):
+3. Look into the two programs before anything else depends on them (private words, machine paths), and try them like a user (new install, upgrade from 3.1.0, 4.0.0, 4.1.0 and 4.2.0, rollback, blocked network, wrong SHA-256):
 
 ```bash
 cargo run --release --manifest-path rust/Cargo.toml -p qdev -- program-check <folder>/q-linux-x64 <folder>/q-windows-x64.exe

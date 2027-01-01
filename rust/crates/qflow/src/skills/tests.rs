@@ -32,6 +32,12 @@ fn a_plan_is_checked() {
     r.has("NOTE plan2.md:2: q-code:port is opened by the user only (/q-code:port)");
     t.write("plan3.md", "Use the skill q-cod:rust.\n");
     t.cmd("skills plan3.md", &[]).has("FAIL plan3.md:1: q-cod:rust does not exist; there is q-code:rust");
+    t.write("plan4.md", "Then q-review:independent.\n");
+    t.cmd("skills plan4.md", &[]).has("q-review:independent does not exist; it is now q-review:code (/q-review:code light)");
+    t.write("plan5.md", "Skill: q-research:docs\nSkill: q-research:brief\n");
+    t.cmd("skills plan5.md", &[])
+        .has("q-research:docs does not exist; it is now q-research:web (/q-research:web docs)")
+        .has("q-research:brief does not exist; it is now q-research:compare (/q-research:compare brief)");
     let r = t.cmd("skills plan2.md --json", &[]);
     let doc = pyjson::loads(&r.out).expect("json");
     assert_eq!((r.exit, &doc["count"], &doc["unknown"]), (1, &Value::from(4), &Value::from(2)));

@@ -207,7 +207,7 @@ The pack of JavaScript is this table plus the groups `ASYNC` and `CORE` of types
 | Short name | Source | Licence | Version |
 |---|---|---|---|
 | HTML | [HTML Standard](https://github.com/whatwg/html) | CC BY 4.0, code parts BSD-3-Clause | main, opened 2026-12-24 |
-| MDN | [MDN Web Docs, ARIA status role, CSP, img, input number, preload, Subresource Integrity, viewport](https://github.com/mdn/content) | CC BY-SA 2.5 (share-alike) | main, opened 2026-12-24 |
+| MDN | [MDN Web Docs, ARIA status role, color-scheme, CSP, img, input number, preload, Subresource Integrity, viewport](https://github.com/mdn/content) | CC BY-SA 2.5 (share-alike) | main, opened 2026-12-24 |
 | OWASP | [OWASP Cheat Sheet Series: Content Security Policy, Cross-Site Request Forgery Prevention, Cross Site Scripting Prevention](https://github.com/OWASP/CheatSheetSeries) | CC BY-SA 4.0 (share-alike) | main, opened 2026-12-24 |
 | WAI-ARIA APG | [ARIA Authoring Practices Guide, dialog (modal) pattern](https://github.com/w3c/aria-practices) | W3C Software and Document License | main, opened 2026-12-24 |
 | WCAG | [Web Content Accessibility Guidelines 2.2, success criteria](https://github.com/w3c/wcag/tree/main/guidelines/sc) | W3C Document License | main, opened 2026-12-24 |

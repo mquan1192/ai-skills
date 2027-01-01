@@ -5,8 +5,8 @@
 //! More than the Python reports (never less): a folder that cannot be listed is an error; `--git-staged` with a
 //! sub-folder scans the whole index, as the list of staged names is of the whole repository; `--git` also reads a
 //! blob that a ref points to directly; a git object that is missing or short is an error.
-//! Less in three places, on purpose: folder mode leaves out a cargo build folder that git ignores and tracks nothing of
-//! (`is_cargo_output`), the `bin/` that the start program built in a plugin, on the same terms (`is_plugin_bin`), and the `.git` file of a worktree (it holds a path of this machine, and git never stores it).
+//! Less in four places, on purpose: folder mode leaves out a cargo build folder that git ignores and tracks nothing of
+//! (`is_cargo_output`), the `bin/` that the start program built in a plugin, on the same terms (`is_plugin_bin`), the search index of this repository, on the same terms (`is_kb_cache`), and the `.git` file of a worktree (it holds a path of this machine, and git never stores it).
 
 mod archive;
 mod git;
@@ -499,6 +499,17 @@ fn is_plugin_bin(folder: &Path, name: &OsString) -> bool {
         && untracked(folder, "bin")
 }
 
+/// Is `folder/name` the `cache/` where `q kb` keeps its index (`.qkb/config.json` is next to it)? It is a database made from
+/// the files that this scan reads anyway; in its packed parts short words turn up by chance, and it holds the path of this
+/// machine. As above, only when git ignores it and tracks nothing below it.
+fn is_kb_cache(folder: &Path, name: &OsString) -> bool {
+    name == "cache"
+        && !folder.join(name).is_symlink()
+        && folder.file_name().is_some_and(|f| f == ".qkb")
+        && folder.join("config.json").is_file()
+        && untracked(folder, "cache")
+}
+
 /// Git ignores `folder/name` and tracks nothing below it.
 fn untracked(folder: &Path, name: &str) -> bool {
     let path = format!("./{name}"); // never read as pathspec magic
@@ -510,7 +521,7 @@ fn untracked(folder: &Path, name: &str) -> bool {
 }
 
 /// Folders (with "is a link") and files, both sorted by name, and the number of build folders left out. `.git` holds git's own data, not content (the git
-/// modes scan history); it, the `.git` file of a worktree, a cargo build folder and the `bin/` of a plugin are left out.
+/// modes scan history); it, the `.git` file of a worktree, a cargo build folder, the `bin/` of a plugin and the index of `q kb` are left out.
 type Listing = (Vec<(OsString, bool)>, Vec<OsString>, usize);
 
 fn list(folder: &Path) -> std::io::Result<Listing> {
@@ -525,7 +536,7 @@ fn list(folder: &Path) -> std::io::Result<Listing> {
                 files.push(name);
             }
         } else if name == ".git" {
-        } else if is_cargo_output(folder, &name) || is_plugin_bin(folder, &name) {
+        } else if is_cargo_output(folder, &name) || is_plugin_bin(folder, &name) || is_kb_cache(folder, &name) {
             builds += 1;
         } else {
             dirs.push((name, entry.file_type()?.is_symlink()));

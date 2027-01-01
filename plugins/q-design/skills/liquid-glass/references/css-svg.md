@@ -1,6 +1,6 @@
 # Path A: liquid glass with CSS and SVG
 
-Contents: 1. Files · 2. Steps · 3. How it works · 4. Values to change · 5. Limits
+Contents: 1. Files · 2. Steps, 2a. Themes · 3. How it works · 4. Values to change · 5. Limits
 
 Glass tiers, layering rules and the reasons behind the fallbacks are in the `web` skill, `references/glass.md`: they apply here and are not repeated. This page adds only what liquid glass has on top of the `clear` tier: an edge that bends what is behind it.
 
@@ -10,13 +10,13 @@ Glass tiers, layering rules and the reasons behind the fallbacks are in the `web
 |---|---|
 | `liquid-glass.css` | The look: solid base, frosted upgrade, all fallbacks, both themes |
 | `liquid-glass.js` | Optional: bends the backdrop at the edge, in Chromium only |
-| `demo.html` | Runs from disk: open it in a browser; button "Solid" shows the fallback |
+| `demo.html` | Runs from disk: open it in a browser; switch Auto / Light / Dark, button "Solid" shows the fallback |
 | `contrast.json` | Input of `q design contrast-gate` for the shipped colours |
 
 ## 2. Steps
 
 1. Copy `liquid-glass.css` into the project's styles; add `liquid-glass.js` only when the user wants the bend.
-2. Map the `--lg-*` variables to the project's tokens. Keep `--lg-solid` opaque.
+2. Map the `--lg-*` variables to the project's tokens, in a `:root` rule after this file. Each value must change with the theme: a token that does, or `light-dark(<light>, <dark>)`. Keep `--lg-solid` opaque.
 3. Mark the floating layer, with the lens as its first child:
 
 ```html
@@ -28,8 +28,22 @@ Glass tiers, layering rules and the reasons behind the fallbacks are in the `web
 ```
 
 4. With the script: `LiquidGlass.start()` after the elements exist. In a framework call it on mount and `LiquidGlass.stop()` on unmount. Options: `selector`, `scale` (bend, default 70), `blur` (px, default 3). It handles the first three matching elements.
-5. Themes follow the system; `data-theme="light"` or `"dark"` on `<html>` overrides. Other theme switches: copy the dark block under the project's own selector.
+5. Give the page its theme: § 2a.
 6. Run the checks of `SKILL.md`.
+
+### 2a. Themes
+
+The glass takes the `color-scheme` that is in force where it stands (through `light-dark()`), so glass and page cannot differ once the page says what it is. The file sets it only for `data-theme`; the rest is the host page's part:
+
+| Host page | What it must set |
+|---|---|
+| `data-theme="light"` or `"dark"` on `<html>` | Nothing for the glass: the file sets `color-scheme: only light` / `only dark` |
+| Another switch (class, other attribute) | `color-scheme: only light` / `only dark` in its own rules for each theme |
+| Follows the device through `prefers-color-scheme` | `color-scheme: only light` on `:root`, and `only dark` on `:root` inside `@media (prefers-color-scheme: dark)`. Without it the glass stays light on the dark page: CSS cannot see that the page went dark |
+| Light only | Nothing: the glass is light on a dark device too |
+| Browsers without `light-dark()` (before Chrome 123, Safari 17.5, Firefox 120) | `data-theme="dark"` is the only way to dark glass; otherwise light, still readable |
+
+The colour lock is the page's part too, a style sheet cannot set it alone: `<meta name="darkreader-lock">`, `<meta name="color-scheme">` with the same value, and a theme script in `<head>` that is not deferred. `demo.html` shows all three.
 
 ## 3. How it works
 

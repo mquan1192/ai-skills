@@ -9,7 +9,7 @@
    "label": "Spec JSON do Claude viết",
    "shape": "io",
    "items": [
-    "tối đa 9 nút, 12 cạnh"
+    "9 nút, 12 cạnh; flow 24, 36; er 16, 24"
    ]
   },
   {

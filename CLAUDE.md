@@ -1,6 +1,6 @@
 # ai-skills (maintainer rules)
 
-Public repository with 13 independent Claude Code plugins (Q Kit, marketplace `qkit`): `q-core`, `q-kb`, `q-flow`, `q-write`, `q-design`, `q-review`, `q-code`, and the optional `q-lab`, `q-lang`, `q-motion`, `q-research`, `q-stack`, `q-video`. Two Rust programs live in `rust/`: `q` (what users run) and `qdev` (the checks below). Everything you need is in this repository.
+Public repository with 13 independent Claude Code plugins (Q Kit, marketplace `qkit`): `q-core`, `q-kb`, `q-flow`, `q-write`, `q-design`, `q-review`, `q-code`, `q-lang`, `q-stack`, and the optional `q-lab`, `q-motion`, `q-research`, `q-video`. Two Rust programs live in `rust/`: `q` (what users run) and `qdev` (the checks below). Everything you need is in this repository.
 
 ## Never
 

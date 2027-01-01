@@ -27,11 +27,13 @@
   "blocked.block_foreign": "{path} のブロック {name} はインストール記録にありません",
   "undo.removed": "削除",
   "undo.kept": "保持（インストール後に変更あり）",
+  "undo.block": "インストーラーのブロックだけを戻し、後の変更は保持",
   "undo.saved": "インストール後の変更をコピーして保持",
   "undo.restored": "復元",
   "error.bad_path": "不正なパス: {path}",
   "error.outside": "プロジェクト外のパス: {path}",
   "error.link_broken": "{path} はリンク先のファイルがないシンボリックリンクです。何も書き込んでいません。リンク先を作成するか、リンクを削除してください。",
+  "error.block_folder": "{path} はファイルではなくフォルダーなので、ブロックを書き込めません。何も書き込んでいません。",
   "error.same_file": "{path} と {other} は同じファイル（シンボリックリンク）ですが、この処理は両方に書き込みます。何も書き込んでいません。どちらかを独立したファイルにしてください。",
   "error.record_json": "インストール記録が正しい JSON ではありません: {path}",
   "error.record_format": "不明なインストール記録の形式: {path}",
@@ -86,5 +88,9 @@
   "setup.cloud_market": "注意: この計画が .claude/settings.json で有効にするプラグインは、クラウドセッションでは読み込まれず、ローカルマシンでのみ読み込まれます。クラウドセッションでは q-kb、q-flow、q-design をフォルダーへのコピー (--way folder) でインストールし、その他のプラグインは claude.ai アカウントに追加してください。",
   "setup.run_bit": "Windows の Git は実行権限を記録しませんが、Linux では必要です。git add の後に、プロジェクトフォルダーで実行してください: git update-index --chmod=+x {path}",
   "setup.fetch_not_found": "停止: ダウンロード元に {url} がありません (HTTP 404 または 410)。何も変更していません。このファイルがまだ公開されていない可能性があります。bin/SOURCE、QKIT_BIN_SOURCE、--from のアドレスを確認してください。",
-  "setup.fetch_answer": "停止: ダウンロード元が {url} に対してエラーを返しました ({error})。何も変更していません。wget ではファイルがないのかアクセスが拒否されたのか区別できません。先にアドレスを、次にネットワークアクセスを確認してください。"
+  "setup.fetch_answer": "停止: ダウンロード元が {url} に対してエラーを返しました ({error})。何も変更していません。wget ではファイルがないのかアクセスが拒否されたのか区別できません。先にアドレスを、次にネットワークアクセスを確認してください。",
+  "setup.target_missing": "対象フォルダーがありません：{target}",
+  "setup.guide_none": "このプロジェクトでは q-code と q-design が有効でないため、{path} に Q Kit のブロックは不要です。有効なのに検出されない場合（claude.ai 経由のプラグイン）は名前を指定してください：--plugins q-code,q-design",
+  "setup.guide_bad": "停止：q-core の {path} がないか、MANIFEST.json と異なります。何も書き込んでいません。Q Kit を再ダウンロードしてやり直してください。",
+  "setup.guide_long": "停止：{path} のブロックは {count} 文字で、上限は {limit} です。何も書き込んでいません。"
 }

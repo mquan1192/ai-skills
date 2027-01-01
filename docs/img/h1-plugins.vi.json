@@ -23,20 +23,10 @@
    "label": "q-core",
    "items": [
     "router hook: 1 tiến trình",
-    "help, setup, doctor, status"
+    "help, setup, doctor, status, learn"
    ],
    "tone": "amber",
    "group": "core"
-  },
-  {
-   "id": "lab",
-   "label": "q-lab",
-   "items": [
-    "new, lint, eval",
-    "import, pack"
-   ],
-   "tone": "rose",
-   "group": "extra"
   },
   {
    "id": "kb",
@@ -73,7 +63,8 @@
    "label": "q-design",
    "items": [
     "web, deck, print",
-    "chart, diagram, extract"
+    "chart, diagram, extract",
+    "liquid-glass"
    ],
    "tone": "teal",
    "group": "work"
@@ -84,7 +75,7 @@
    "items": [
     "code, design, doc",
     "challenge, spec-mine",
-    "independent, security",
+    "security",
     "chỉ đọc"
    ],
    "tone": "blue",
@@ -94,21 +85,30 @@
    "id": "code",
    "label": "q-code",
    "items": [
-    "change, debug, rust, perf",
+    "change, debug, rust, test, perf",
     "script, go, cpp, port, rattle"
    ],
    "tone": "green",
    "group": "work"
   },
   {
-   "id": "extra",
-   "label": "research · motion · video · lang · stack",
+   "id": "lang",
+   "label": "q-lang · q-stack",
    "items": [
-    "research: docs, web, compare, brief",
-    "motion: gsap",
-    "video: script, cut, subtitle, render",
     "lang: 12 ngôn ngữ",
     "stack: 5 họ framework (beta)"
+   ],
+   "tone": "purple",
+   "group": "work"
+  },
+  {
+   "id": "extra",
+   "label": "lab · research · motion · video",
+   "items": [
+    "lab: new, lint, eval, import, pack",
+    "research: web, compare",
+    "motion: gsap",
+    "video: script, cut, subtitle, render"
    ],
    "tone": "rose",
    "group": "extra"

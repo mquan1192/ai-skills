@@ -2,7 +2,7 @@
 
 # q-lang: working rules for 12 languages besides Rust, Go and C++
 
-Version 4.2.0 · Apache License 2.0 · 11 skills checked with real tools, `zig` still beta · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.3.0 · Apache License 2.0 · 11 skills checked with real tools, `zig` still beta · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -30,7 +30,7 @@ The other nine skills (`javascript`, `html`, `css`, `csharp`, `java`, `kotlin`, 
 The plugin is text only: 12 `SKILL.md` files and 13 files in `references/`; no script, no hook, no network call.
 
 1. 📄 **One frame.** Each `SKILL.md` has the goal, "Before you start", rules and examples, the check order (with the commands that report success without checking anything), working rules, report content, boundaries.
-2. 🔎 **Ten wrong / right pairs for each language**, except `zig`. Every pair was compiled or run: the wrong version shows the fault, the right one does not. `sql` also has a table of differences between database engines.
+2. 🔎 **Ten wrong / right pairs for each language**, except `zig`. Every pair was compiled or run: the wrong version shows the fault, the right one does not. `sql` also has a table of differences between database engines; `typescript` also has a page on changes to a whole project (turning on `strict`, going up to 6.0, project references).
 3. 📜 **Rule pack and commands.** `q code rules <language>` prints the rules with their codes (for example `PY-ASYNC-02`); `q code lang-scan --lang <language> --files …` points at places to read again. These are candidates, not findings.
 4. 🔧 **The project's tools, not the plugin's.** The skill tells Claude to find the tools the project already declares and to ask before adding a new one.
 

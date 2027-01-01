@@ -1,10 +1,10 @@
 {
   "name": "q-core",
-  "version": "4.2.0",
-  "description": "Gói nền của Q Kit: một router nhắc việc và đưa skill vào đúng lúc cho mọi gói (một tiến trình mỗi sự kiện); help, setup, doctor, status. Chỉ gõ tay. | Q Kit base plugin: one router gives the reminder lines of every plugin and brings the skill that fits (one process per event); help, setup, doctor, status. Typed commands only.",
+  "version": "4.3.0",
+  "description": "Gói nền của Q Kit: một router nhắc việc và đưa skill vào đúng lúc cho mọi gói (một tiến trình mỗi sự kiện); help, setup, doctor, status, learn. Chỉ gõ tay. | Q Kit base plugin: one router gives the reminder lines of every plugin and brings the skill that fits (one process per event); help, setup, doctor, status, learn. Typed commands only.",
   "author": {"name": "mquan1192", "url": "https://github.com/mquan1192"},
   "homepage": "https://github.com/mquan1192/ai-skills",
   "repository": "https://github.com/mquan1192/ai-skills",
   "license": "Apache-2.0",
-  "keywords": ["router", "hooks", "help", "setup", "doctor", "status"]
+  "keywords": ["router", "hooks", "help", "setup", "doctor", "status", "learn"]
 }

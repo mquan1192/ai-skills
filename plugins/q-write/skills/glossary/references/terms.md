@@ -29,4 +29,4 @@ Write the reason in `note` when the choice is not obvious, and mark it `[confirm
 
 Order for a translation: extract the candidates, let the user confirm the terms, translate, then run `apply`. A glossary built after the translation only records its mistakes.
 
-`q write glossary-check extract` lists repeated katakana words (JA), acronyms, CamelCase words and runs of capitalised words (VI, EN) that the glossary lacks. It finds candidates, not terms: read each one in context and keep only names of things (§ 1).
+`q write glossary-check extract` lists repeated katakana words and kanji compounds (JA), repeated phrases of 2 to 4 syllables (VI), acronyms, CamelCase words and runs of capitalised words (VI, EN) that the glossary lacks, the most frequent first, 30 at most (`--limit 0`: all). It finds candidates, not terms: read each one in context and keep only names of things (§ 1).

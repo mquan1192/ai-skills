@@ -15,7 +15,7 @@ const SPEC: Spec = Spec::new(
     &[
         Opt::value("plugin"),
         Opt::value("dest"),
-        Opt::value("description").help("what the skill does and when to use it, as \"VI | EN | JA\""),
+        Opt::value("description").help("what the skill does and when to use it, in the words the user would type"),
         Opt::flag("manual"),
         Opt::flag("script"),
         Opt::flag("triggers"),
@@ -192,7 +192,7 @@ fn plan(a: &args::Args) -> Result<Plan, String> {
     let description = a
         .value("description")
         .filter(|s| !s.is_empty())
-        .unwrap_or("TODO skill làm gì. Dùng khi ... | TODO what the skill does. Use when ... | TODO 用途");
+        .unwrap_or("TODO what the skill does. Use when ... (words the user would type, in the language of the user)");
     if description.contains('<') || description.contains('>') {
         return Err("description must not contain < or >".to_owned());
     }
@@ -331,7 +331,9 @@ mod tests {
         assert!(o.contains("0 error(s), 0 warning(s)"), "{o}");
         assert_eq!(run(&["other", "--dest", &dest, "--apply"]).1, 0);
         let skill = std::fs::read_to_string(d.join("other").join("SKILL.md")).unwrap_or_default();
-        assert_eq!(skill.lines().find(|l| l.starts_with("description:")).map(|l| l.matches(" | ").count()), Some(2));
+        // one language: the one the user types in, not VI | EN | JA by habit
+        let line = skill.lines().find(|l| l.starts_with("description:")).unwrap_or("");
+        assert!(line.contains("words the user would type") && !line.contains(" | "), "{line}");
         std::fs::remove_dir_all(&d).unwrap_or_default();
     }
 

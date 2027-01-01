@@ -5,14 +5,14 @@
 use crate::context::{self, metadata};
 use crate::core::{
     CODE_EXT, Cfg, Edge, KErr, LookupFailed, Node, Res, Row, Store, TEXT_AT, UNREADABLE, config_text, digest, extract_code, extract_markdown, fold,
-    int, json_text, now, object, owned, s, safe_path, span, strs, texts, val,
+    int, is_link, json_text, link_mark, now, object, owned, s, safe_path, span, strs, texts, val,
 };
 use crate::retrieval::{self, mtime_ns, whole_or_float};
 use crate::rx::{self, bare, push_new, slashes};
-use crate::{gist, ident, kbchecks, packs, reports, secrets, semantic, vectors};
+use crate::{brief, code, gist, ident, kbchecks, notes, packs, reports, secrets, semantic, sources, vectors};
 use qlib::pyjson::{self, Map, Value};
 use qlib::re::StaticRe;
-use qlib::text::{casefold, len, py_str_f64, slice, splitlines, strip};
+use qlib::text::{casefold, code_lines, len, py_str_f64, slice, splitlines, strip};
 use qlib::{diff, num, obj, re_static};
 use rusqlite::params;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
@@ -27,6 +27,8 @@ const SLOW: &str = "FTS5 disabled/unavailable; local fallback may be slower";
 /// Without this, a key added by a new version would mark every index STALE and read every file again.
 pub const REPORT_ONLY: [&str; 1] = ["page_frontmatter"];
 const CANDIDATES: usize = 10;
+/// Code symbols beside the results of a search.
+const CODE_HITS: usize = 5;
 
 // KB -> code reference: "L", "L12", "L12-30". T-2: an anchor holds no line end.
 re_static!(CODE_ANCHOR, r"^L(?:(\d+)(?:-(\d+))?)?$");
@@ -177,6 +179,12 @@ fn set_resolution(store: &Store, id: &str, resolution: &str) -> Res<()> {
     store.run("UPDATE refs SET resolution=? WHERE id=?", params![resolution, id]).map(|_| ())
 }
 
+/// The reference was written as a link, not only named in backticks. Read from the line kept with it, so that the
+/// references of an older index are told apart as well.
+fn link_row(r: &Row) -> bool {
+    is_link(s(r, "evidence"), s(r, "path"), s(r, "written"), s(r, "anchor"))
+}
+
 /// The edge of one resolved reference.
 fn ref_edge(store: &Store, r: &Row, target: &str, heading: &str, state: &str, target_hash: Option<&str>) -> Res<()> {
     store.edge(&Edge {
@@ -229,6 +237,8 @@ pub fn resolve_refs(store: &Store) -> Res<()> {
             continue;
         }
         let code_ref = if relation == "REFERENCES" { code_anchor(s(first, "anchor")) } else { None };
+        // A path in backticks names a file and promises nothing: it gives an edge when the file is there, never a BROKEN one.
+        let mention = relation == "REFERENCES" && code_ref.is_none() && !link_row(first);
         if matches!(relation.as_str(), "REFERENCES" | "AFFECTS") && !s(first, "written").is_empty() {
             let found = resolver.resolve(s(first, "path"), s(first, "written"));
             let mut rule = found.rule;
@@ -242,7 +252,7 @@ pub fn resolve_refs(store: &Store) -> Res<()> {
                     first.insert("target_path".into(), Value::from(target));
                 }
                 // No edge for an ambiguous name either: verify --links lists it with its candidates.
-                None if rule != "NOT_FOUND" || code_ref.is_some() || relation == "AFFECTS" => continue,
+                None if rule != "NOT_FOUND" || code_ref.is_some() || mention || relation == "AFFECTS" => continue,
                 None => {}
             }
         }
@@ -262,7 +272,7 @@ pub fn resolve_refs(store: &Store) -> Res<()> {
             valid.extend(group.first());
         }
         for r in valid {
-            link_reference(store, r, code_ref, &mut anchors)?;
+            link_reference(store, r, code_ref, mention, &mut anchors)?;
         }
     }
     Ok(())
@@ -279,6 +289,7 @@ fn link_reference(
     store: &Store,
     r: &Row,
     code_ref: Option<Option<(i64, i64)>>,
+    mention: bool,
     anchors: &mut HashMap<String, HashMap<String, String>>,
 ) -> Res<()> {
     let path = s(r, "target_path");
@@ -316,7 +327,8 @@ fn link_reference(
         match anchors.get(path).and_then(|known| known.get(anchor)) {
             Some(section) => target.clone_from(section),
             None => {
-                state = "BROKEN";
+                // A mention still leads to the file.
+                state = if mention { "CURRENT" } else { "BROKEN" };
                 if matches!(s(r, "relation"), "REFERENCES" | "AFFECTS") {
                     set_resolution(store, s(r, "id"), "ANCHOR_NOT_FOUND")?;
                 }
@@ -409,6 +421,26 @@ pub fn update(store: &Store, force: bool) -> Res<Value> {
             let values = params![path, hash, crate::core::line_no(*size), category, json_text(&Value::Object(meta)), now()];
             store.run("INSERT INTO files VALUES (?,?,?,?,?,?)", values)?;
         }
+        if code::wanted(store) {
+            code::ensure(store)?;
+            let every = all || !code::ready(store)?;
+            if every {
+                code::clear(store)?;
+            } else {
+                for path in deleted.iter().chain(&changed) {
+                    code::remove(store, path)?;
+                }
+            }
+            let picked: Vec<&String> = if every { scan.keys().collect() } else { changed.clone() };
+            let picked = picked.into_iter().filter(|p| code::lang_of(p).is_some());
+            let texts: Vec<(&str, String)> = picked
+                .filter_map(|p| current.get(p.as_str()).map(|c| (p.as_str(), if masked { secrets::mask(&c.0).0 } else { c.0.clone() })))
+                .collect();
+            let jobs: Vec<code::Job<'_>> = texts.iter().map(|(path, text)| code::Job { path, text }).collect();
+            code::write(store, &jobs)?;
+        } else {
+            code::drop_all(store)?;
+        }
         // Unchanged content with a new modification time: refresh the stored time so that status --quick stays cheap.
         let touched: HashSet<&String> = changed.iter().copied().collect();
         for (path, row) in old.iter().filter(|(p, _)| scan.contains_key(*p) && !touched.contains(p)) {
@@ -442,6 +474,10 @@ pub fn update(store: &Store, force: bool) -> Res<Value> {
         store.setmeta("config_hash", &config_hash)?;
         let at = now();
         store.setmeta("last_indexed", &at)?;
+        store.setmeta("link_rules", &link_mark(&at))?;
+        if code::wanted(store) {
+            store.setmeta("code_format", &code::mark(&at))?;
+        }
         store.setmeta(TEXT_AT, &at)?; // an update by the Python engine changes only the first of the two
         store.setmeta("last_update_seconds", &py_str_f64(elapsed))?;
         if force || store.getmeta("last_build_seconds")?.is_none_or(|v| v.is_empty()) {
@@ -570,31 +606,55 @@ fn state_name(current: bool) -> &'static str {
     if current { "CURRENT" } else { "STALE" }
 }
 
-/// `status --quick`: no folder walk and no hashing of unchanged files. Each indexed file is hashed only when its size or
-/// modification time changed; added or removed files show up as a changed folder time. Meant for hooks (target: 1 s).
-pub fn quick_status(store: &Store) -> Res<Row> {
+/// What differs from the last update, without a folder walk: a file is hashed only when its size or time changed, and an
+/// added or removed file shows as a changed folder.
+pub struct Drift {
+    pub changed: Vec<String>,
+    pub deleted: Vec<String>,
+    pub folders: Vec<String>,
+    hashed: usize,
+}
+
+pub fn drift(store: &Store) -> Res<Drift> {
+    let rows = store.rows("SELECT path,hash,bytes,json_extract(metadata,'$.qkb_mtime') AS mtime FROM files ORDER BY path", [])?;
+    let root = store.root.as_path();
+    // asking the system about thousands of files is most of the work
+    let look = |row: &Row| match std::fs::metadata(root.join(s(row, "path"))) {
+        Err(_) => Some(true),
+        Ok(meta) if int(row, "bytes") == i64::try_from(meta.len()).ok() && row.get("mtime") == Some(&Value::from(mtime_ns(&meta))) => None,
+        Ok(_) => Some(false),
+    };
+    let size = rows.len().div_ceil(8).max(200);
+    let states: Vec<Option<bool>> = std::thread::scope(|scope| {
+        let parts: Vec<_> = rows.chunks(size).map(|part| scope.spawn(move || part.iter().map(look).collect::<Vec<_>>())).collect();
+        parts.into_iter().flat_map(|p| p.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    });
     let (mut changed, mut deleted, mut hashed) = (Vec::new(), Vec::new(), 0);
-    for row in store.rows("SELECT path,hash,bytes,metadata FROM files", [])? {
-        let path = s(&row, "path");
-        let Ok(meta) = std::fs::metadata(store.root.join(path)) else {
+    for (row, gone) in rows.iter().zip(states).filter_map(|(r, x)| Some((r, x?))) {
+        let path = s(row, "path");
+        if gone {
             deleted.push(path.to_owned());
-            continue;
-        };
-        if untouched(&row, &meta) {
             continue;
         }
         hashed += 1;
-        if store.source_status(path, s(&row, "hash")) != "CURRENT" {
+        if store.source_status(path, s(row, "hash")) != "CURRENT" {
             changed.push(path.to_owned());
         }
     }
-    let mut folders: Vec<String> = match store.getmeta("qkb_folder_mtimes")? {
+    let folders = match store.getmeta("qkb_folder_mtimes")? {
         None => vec!["(no folder record yet: run update once)".into()],
         Some(recorded) => {
             let moved = |(folder, mtime): &(String, Value)| mtime_of(&store.root.join(folder)) != *mtime;
             object(&recorded).into_iter().filter(moved).map(|f| f.0).collect()
         }
     };
+    Ok(Drift { changed, deleted, folders, hashed })
+}
+
+/// `status --quick`: no folder walk and no hashing of unchanged files. Each indexed file is hashed only when its size or
+/// modification time changed; added or removed files show up as a changed folder time. Meant for hooks (target: 1 s).
+pub fn quick_status(store: &Store) -> Res<Row> {
+    let Drift { mut changed, mut deleted, mut folders, hashed } = drift(store)?;
     let (skipped, retry) = still_skipped(store)?;
     changed.extend(retry);
     let old_text = store.old_text()?;
@@ -602,7 +662,9 @@ pub fn quick_status(store: &Store) -> Res<Row> {
     deleted.sort();
     folders.sort();
     let config_changed = store.getmeta("config_hash")?.as_deref() != Some(&config_digest(&store.cfg));
-    let current = changed.is_empty() && deleted.is_empty() && folders.is_empty() && !config_changed && !old_text;
+    let old_links = store.old_links()?;
+    let old_code = code::old(store)?;
+    let current = changed.is_empty() && deleted.is_empty() && folders.is_empty() && !config_changed && !old_text && !old_links && !old_code;
     folders.truncate(30);
     let mut result = as_row(obj! {"state" => state_name(current), "changed" => changed, "deleted" => deleted,
         "config_changed" => config_changed, "folders_changed" => folders, "fts5" => store.fts,
@@ -611,6 +673,12 @@ pub fn quick_status(store: &Store) -> Res<Row> {
         "note" => "Quick check: changed folders may hold added or removed files; run status or update to see them"});
     if old_text {
         result.insert("text_format_old".into(), Value::Bool(true));
+    }
+    if old_links {
+        result.insert("link_rules_old".into(), Value::Bool(true));
+    }
+    if old_code {
+        result.insert("code_index_old".into(), Value::Bool(true)); // no code symbols yet: run update once
     }
     show_skipped(&skipped, &mut result);
     table_counts(store, &mut result)?;
@@ -646,12 +714,20 @@ pub fn status(store: &Store, deep: bool) -> Res<Row> {
     let deleted: Vec<&str> = old.keys().copied().filter(|p| !scan.contains_key(*p)).collect();
     let config_changed = store.getmeta("config_hash")?.as_deref() != Some(&config_digest(&store.cfg));
     let old_text = store.old_text()?;
-    let current = changed.is_empty() && deleted.is_empty() && !config_changed && !old_text;
+    let old_links = store.old_links()?;
+    let old_code = code::old(store)?;
+    let current = changed.is_empty() && deleted.is_empty() && !config_changed && !old_text && !old_links && !old_code;
     let mut result = as_row(obj! {"state" => state_name(current), "changed" => changed, "deleted" => deleted,
         "config_changed" => config_changed, "fts5" => store.fts, "last_indexed" => store.getmeta("last_indexed")?,
         "database" => DATABASE});
     if old_text {
         result.insert("text_format_old".into(), Value::Bool(true)); // written by 3.x: run update once
+    }
+    if old_links {
+        result.insert("link_rules_old".into(), Value::Bool(true)); // written before 4.3: run update once
+    }
+    if old_code {
+        result.insert("code_index_old".into(), Value::Bool(true)); // no code symbols yet: run update once
     }
     show_skipped(&skipped, &mut result);
     table_counts(store, &mut result)?;
@@ -679,7 +755,7 @@ pub fn changes(store: &Store, deep: bool) -> Res<Value> {
     let mut out = as_row(obj! {"state" => val(&st, "state"), "new" => new, "changed" => changed, "deleted" => deleted,
         "config_changed" => val(&st, "config_changed"), "count" => count, "deep" => deep, "hashed" => val(&st, "hashed"),
         "last_indexed" => val(&st, "last_indexed")});
-    for key in ["text_format_old", "skipped"] {
+    for key in ["text_format_old", "link_rules_old", "code_index_old", "skipped"] {
         out.extend(st.get(key).map(|v| (key.to_owned(), v.clone())));
     }
     Ok(Value::Object(out))
@@ -696,7 +772,7 @@ pub fn section_result(store: &Store, sec: &Row, score: Value, snippet: bool) -> 
     let current = state == "CURRENT";
     let shown = |key: &str| if current { val(sec, key) } else { Value::Null };
     let field = |key: &str, default: &str| meta.get(key).cloned().unwrap_or_else(|| Value::from(default));
-    let snippet = (current && snippet).then(|| slice(s(sec, "content"), 0, Some(300)));
+    let snippet = (current && snippet).then(|| slice(&notes::visible(s(sec, "content")), 0, Some(300)).to_owned());
     let hierarchy = pyjson::loads(s(sec, "hierarchy"))?;
     Ok(as_row(obj! {"id" => val(sec, "id"), "section_id" => val(sec, "section_id"), "title" => field("title", rx::stem(path)),
         "module" => field("module", &rx::parent(path)), "domain" => field("domain", "unknown"), "path" => path,
@@ -856,13 +932,25 @@ pub fn search(store: &Store, question: &str, opts: Search<'_>) -> Res<Row> {
 }
 
 fn search_fused(store: &Store, question: &str, opts: Search<'_>) -> Res<Row> {
-    let Search { top, project, semantic } = opts;
     let analysis = retrieval::analyse(store, question)?;
     if analysis.groups.is_empty() {
         return Ok(no_terms());
     }
+    let probe = (code::wanted(store) && code::ready(store)?).then(|| code::find::Probe::new(question, &analysis));
+    // Code is looked up beside the sections, with a connection of its own: a search waits for the slower one only.
+    let index = store.path.as_path();
+    std::thread::scope(|scope| {
+        let probe = probe.map(|p| scope.spawn(move || p.run(&crate::core::connect_readonly(index)?)));
+        sections_and_code(store, question, opts, &analysis, probe)
+    })
+}
+
+type Beside<'a> = std::thread::ScopedJoinHandle<'a, Res<code::find::Probe>>;
+
+fn sections_and_code(store: &Store, question: &str, opts: Search<'_>, analysis: &retrieval::Analysis, probe: Option<Beside<'_>>) -> Res<Row> {
+    let Search { top, project, semantic } = opts;
     let history = history_files(store)?;
-    let ranking = retrieval::rank(store, question, &analysis, project, &history)?;
+    let ranking = retrieval::rank(store, question, analysis, project, &history)?;
     // Chunks of one section are merged into one result, so that the top places hold different sections.
     let mut sections = Vec::new();
     for r in ranking.ranked.iter().take(top * 4) {
@@ -893,14 +981,35 @@ fn search_fused(store: &Store, question: &str, opts: Search<'_>) -> Res<Row> {
     let mut out = as_row(obj! {"results" => results, "candidates" => ranking.candidates, "fts5" => store.fts,
         "match_mode" => ranking.mode,
         "ranking" => "concept groups matched > rank fusion of word FTS, trigram FTS and exact heading/path evidence; history last",
-        "ranking_mode" => "rrf", "trigram" => store.trigram.get(), "query_terms" => terms, "expanded" => analysis.expanded,
+        "ranking_mode" => "rrf", "trigram" => store.trigram.get(), "query_terms" => terms, "expanded" => analysis.expanded.clone(),
         "phrases" => phrases, "coverage" => obj! {"best" => best, "concepts" => analysis.groups.len()},
         "warning" => (!store.fts).then_some(SLOW)});
     if let Some(p) = project {
         out.insert("project".into(), Value::from(p));
     }
     vectors::apply(store, question, &mut out, top, semantic);
+    let probe = probe.map(|p| p.join().map_err(|_| KErr::q("The search of the code failed"))).transpose()?.transpose()?;
+    let found = probe.map(|p| code_hits(store, question, &p, top, project, &out)).transpose()?.unwrap_or_default();
+    if !found.is_empty() {
+        out.insert("code".into(), Value::from(found));
+    }
     Ok(out)
+}
+
+/// Functions and types that fit the question, beside the ranked sections: they never push a section down.
+fn code_hits(store: &Store, question: &str, probe: &code::find::Probe, top: usize, project: Option<&str>, out: &Row) -> Res<Vec<Row>> {
+    let shown = val(out, "results");
+    let known: HashSet<&str> = shown.as_array().into_iter().flatten().filter_map(|r| r.get("id").and_then(Value::as_str)).collect();
+    let mut rows = Vec::new();
+    for hit in code::find::find(store, question, probe, top.min(CODE_HITS), project)? {
+        if !known.contains(hit.symbol.uid.as_str()) {
+            let mut row = code::find::present(store, &hit.symbol)?;
+            row.insert("score".into(), Value::from(num::round_n(hit.score, 1)));
+            row.insert("exact".into(), Value::from(hit.exact));
+            rows.push(row);
+        }
+    }
+    Ok(rows)
 }
 
 pub fn read_section(store: &Store, id: &str) -> Res<Value> {
@@ -917,11 +1026,14 @@ pub fn read_section(store: &Store, id: &str) -> Res<Value> {
             return Err(KErr::q("Source changed during retrieval; update and retry"));
         }
         let content = span(&splitlines(&text, true), int(sec, "start").unwrap_or(1), int(sec, "end").unwrap_or(0), "");
-        result.insert("content".into(), Value::from(content));
+        result.insert("content".into(), Value::from(&*notes::visible(&content)));
         sections.push(result);
     }
     if sections.is_empty() {
         let Some(node) = store.node_row(id)? else {
+            if let Some(found) = read_symbol(store, id)? {
+                return Ok(obj! {"sections" => vec![found]});
+            }
             return Err(not_found(store, id, "Unknown section/chunk/node ID; search first")?);
         };
         let (text, hash, _) = store.scope.read(s(&node, "path"))?;
@@ -929,7 +1041,10 @@ pub fn read_section(store: &Store, id: &str) -> Res<Value> {
             return Err(KErr::q("Source is STALE; update before retrieving line spans"));
         }
         let content = match (int(&node, "start"), int(&node, "end")) {
-            (Some(start), Some(end)) if start > 0 => span(&splitlines(&text, true), start, end, ""),
+            (Some(start), Some(end)) if start > 0 => {
+                let lines = if s(&node, "type") == "CODE_SYMBOL" { code_lines(&text, true) } else { splitlines(&text, true) };
+                span(&lines, start, end, "")
+            }
             _ => String::new(),
         };
         let mut result = present_node(store, &node);
@@ -937,6 +1052,21 @@ pub fn read_section(store: &Store, id: &str) -> Res<Value> {
         sections.push(result);
     }
     Ok(obj! {"sections" => sections})
+}
+
+/// The code of a symbol of the code tables.
+fn read_symbol(store: &Store, id: &str) -> Res<Option<Row>> {
+    if !code::wanted(store) || !code::ready(store)? {
+        return Ok(None);
+    }
+    let Some(symbol) = code::resolve::Resolver::new(store).by_uid(id)? else { return Ok(None) };
+    let (text, hash, _) = store.scope.read(&symbol.file.path)?;
+    let mut row = code::find::present(store, &symbol)?;
+    if hash != s(&row, "hash") {
+        return Err(KErr::q("Source is STALE; update before retrieving line spans"));
+    }
+    row.insert("content".into(), Value::from(span(&code_lines(&text, true), symbol.start, symbol.end, "")));
+    Ok(Some(row))
 }
 
 // ---------------------------------------------------------------- nodes
@@ -976,7 +1106,10 @@ pub fn not_found(store: &Store, value: &str, message: &str) -> Res<KErr> {
     if rows.is_empty() && len(tail) >= 3 {
         rows = similar(store, &casefold(tail))?;
     }
-    Ok(lookup(store, "NOT_FOUND", message.to_owned(), value, &rows))
+    // functions of most languages are no nodes of the graph
+    let code = code::wanted(store) && code::ready(store)? && !code::find::by_name(&code::resolve::Resolver::new(store), strip(value))?.is_empty();
+    let hint = if code { format!("{message}. It is a function or type in the code: qkb brief \"{}\"", brief::text::clean(value, 80)) } else { message.to_owned() };
+    Ok(lookup(store, "NOT_FOUND", hint, value, &rows))
 }
 
 /// Nodes whose label or file name is spelled like `tail`.
@@ -1279,10 +1412,12 @@ pub fn explore(store: &Store, question: &str, opts: Search<'_>, depth: usize) ->
 
 // ---------------------------------------------------------------- verify
 
-/// `verify --links`: every extracted reference grouped by how it resolved at the last update, broken ones with file and
-/// line.
+const CAUSES: [&str; 3] = ["AMBIGUOUS", "NOT_FOUND", "ANCHOR_NOT_FOUND"];
+
+/// `verify --links`: every extracted reference grouped by how it resolved at the last update, broken links with file and
+/// line. A path in backticks that finds nothing is listed apart (`backtick_paths`): information, not a broken link.
 fn link_report(store: &Store, top: usize) -> Res<Value> {
-    let sql = "SELECT path,start,written,target_path,anchor,resolution,candidates FROM refs WHERE relation='REFERENCES' \
+    let sql = "SELECT path,start,evidence,written,anchor,resolution,candidates FROM refs WHERE relation='REFERENCES' \
                ORDER BY path,start";
     let mut rows = store.rows(sql, [])?;
     // KB -> code references are reported apart ("code"), so that the numbers of document links stay comparable.
@@ -1293,11 +1428,14 @@ fn link_report(store: &Store, top: usize) -> Res<Value> {
         reports::count(&mut by, if resolution.is_empty() { "same_file" } else { resolution });
     }
     let n = |rule: &str| by.get(rule).copied().unwrap_or(0);
-    let (mut groups, mut broken) = (Map::new(), 0);
+    let unresolved = rows.iter().filter(|r| CAUSES.contains(&s(r, "resolution")));
+    let (links, mentions): (Vec<&Row>, Vec<&Row>) = unresolved.partition(|r| link_row(r));
+    let mut groups = Map::new();
     let item = |r: &Row| obj! {"path" => val(r, "path"), "line" => val(r, "start"), "written" => val(r, "written")};
-    for cause in ["AMBIGUOUS", "NOT_FOUND", "ANCHOR_NOT_FOUND"] {
+    for cause in CAUSES {
         let mut items = Vec::new();
-        for r in rows.iter().filter(|r| s(r, "resolution") == cause).take(top) {
+        let found: Vec<&Row> = links.iter().copied().filter(|r| s(r, "resolution") == cause).collect();
+        for r in found.iter().take(top) {
             let mut entry = as_row(item(r));
             if !s(r, "candidates").is_empty() {
                 entry.insert("candidates".into(), pyjson::loads(s(r, "candidates"))?);
@@ -1307,9 +1445,15 @@ fn link_report(store: &Store, top: usize) -> Res<Value> {
             }
             items.push(entry);
         }
-        broken += n(cause);
-        groups.insert(cause.into(), obj! {"count" => n(cause), "items" => items});
+        groups.insert(cause.into(), obj! {"count" => found.len(), "items" => items});
     }
+    let mut mention_causes = BTreeMap::new();
+    mentions.iter().for_each(|r| reports::count(&mut mention_causes, s(r, "resolution")));
+    let mention_items: Vec<Value> = mentions.iter().take(top).map(|r| {
+        let mut entry = as_row(item(r));
+        entry.insert("cause".into(), val(r, "resolution"));
+        Value::Object(entry)
+    }).collect();
     let outside: Vec<Value> = rows.iter().filter(|r| s(r, "resolution") == "OUTSIDE_INDEX").take(top).map(item).collect();
     let files = store.rows("SELECT path,metadata FROM files", [])?;
     let (mut skipped, mut history) = (0, Vec::new());
@@ -1324,7 +1468,10 @@ fn link_report(store: &Store, top: usize) -> Res<Value> {
     history.truncate(top);
     let resolved = RESOLVED_RULES.iter().map(|r| n(r)).sum::<usize>() + n("same_file");
     Ok(obj! {"references" => rows.len(), "resolved" => resolved, "by_resolution" => reports::counts(&by),
-        "broken" => broken, "broken_by_cause" => groups,
+        "broken" => links.len(), "broken_by_cause" => groups,
+        "backtick_paths" => obj! {"count" => mentions.len(), "by_cause" => reports::counts(&mention_causes),
+            "note" => "file names in backticks that lead to no single file: no edge, not a broken link",
+            "items" => mention_items},
         "outside_index" => obj! {"count" => n("OUTSIDE_INDEX"),
             "note" => "existing files the index does not hold; no edge created", "items" => outside},
         "skipped_not_a_path" => skipped, "history_files_without_edges" => history,
@@ -1332,8 +1479,8 @@ fn link_report(store: &Store, top: usize) -> Res<Value> {
         "packs" => packs::summary(&store.cfg), "issues" => reports::issue_report(store, top)?,
         "parsers" => reports::parser_coverage(store)?,
         "note" => "AMBIGUOUS = several files of the same name in the project; write the path. NOT_FOUND = no indexed file \
-                   matches. code: KB references to code files (no edge when unresolved); line spans checked against the code \
-                   file hash of the last KB update (STALE) and its current length (LINE_OUT_OF_RANGE)."})
+                   matches. Only links count as broken. code: KB references to code files (no edge when unresolved); line \
+                   spans checked against the code file hash of the last KB update (STALE) and its current length (LINE_OUT_OF_RANGE)."})
 }
 
 /// `PRAGMA integrity_check`, first row.
@@ -1361,6 +1508,7 @@ pub fn verify(store: &Store, links: bool, top: usize) -> Res<Row> {
     if links {
         result.insert("links".into(), link_report(store, top)?);
     }
+    result.insert("sources".into(), sources::check(store, top)?); // a report as well: a page to look at again is no error
     result.extend(kbchecks::structure_warnings(store, top)?); // warnings only; "ok" above is unchanged
     Ok(result)
 }

@@ -4,7 +4,8 @@ For a deck that reads itself: each sentence is spoken, and the point it talks ab
 Read this file only when the user asks for narration. A deck without narration follows `slide-design.md` unchanged.
 
 A narrated deck is the one case where the HTML file holds a script. Everything else stays: one self-contained file,
-no CDN, no network address, audio and fonts embedded.
+no CDN, no network address, audio and fonts embedded. Keep the colour lock of `templates/deck.html` in the built file (no theme switch), also
+in the presenter window.
 
 ## Contents
 

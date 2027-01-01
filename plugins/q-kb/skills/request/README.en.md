@@ -2,7 +2,7 @@
 
 # kb-request: send a KB update request to the KB manager
 
-A skill of the `q-kb` plugin, version 4.2.0. Paths in this README are relative to the plugin folder (`plugins/q-kb/`) unless they are said to be in the project.
+A skill of the `q-kb` plugin, version 4.3.0. Paths in this README are relative to the plugin folder (`plugins/q-kb/`) unless they are said to be in the project.
 
 ## 1. What it does, when to use it
 
@@ -104,7 +104,7 @@ With `--init-data` no skill is copied into `.claude/skills/`, because the plugin
 
 **With the other plugins**: this skill needs none except `q-core`, which Claude Code installs with `q-kb`.
 
-**From version 1**: the old skill name → `kb-request` (table in `shared/rename-map.json`). The old labels `[U]`, `[C]`, `[D]`, `[I]` are still read by the manager as the new ones. Version 1 cannot go straight to 4.0: upgrade to ai-skills 2.3.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
+**From version 1**: the old skill name → `kb-request` (table in `shared/rename-map.json`). The old labels `[U]`, `[C]`, `[D]`, `[I]` are still read by the manager as the new ones. Version 1 cannot go straight to 4.x: upgrade to ai-skills 2.3.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
 
 ## 6. Configuration, limits, troubleshooting, tests
 

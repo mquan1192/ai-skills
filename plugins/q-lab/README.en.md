@@ -2,7 +2,7 @@
 
 # q-lab: the skill workshop, to create, check, test, import and pack a skill or a plugin
 
-Version 4.2.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 ## 🪪 Plugin card
 
@@ -20,16 +20,16 @@ Version 4.2.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | You type | Claude does | You see |
 |---|---|---|
 | `/q-lab:new invoice-check` | A dry run of building the skill folder from the template; nothing written | `new_skill: DRY RUN (nothing written), 1 file(s)` then the file list |
-| `/q-lab:lint plugins/q-lang` | A read-only check of the skills and the plugin | `skill_lint: OK (0 error(s), 0 warning(s) in 12 skill(s); descriptions the model may call: 0 characters)` |
+| `/q-lab:lint plugins/q-lang` | A read-only check of the skills and the plugin | `skill_lint: OK (0 error(s), 12 warning(s) in 12 skill(s); descriptions the model may call: 0 characters)` |
 | `/q-lab:eval plan plugins/q-lab --lang en --skill lint` | Lists the `claude -p` commands and the cost estimate; runs nothing | `plan: 8 case(s) x 3 run(s) = 24 claude run(s); about 600,000 input tokens at 25000 per run (estimate; measure one run first)` |
 | `/q-lab:import scan source.zip` | Scans an outside source for 5 kinds of risk and for its licence; extracts nothing, runs nothing | `import_source: REVIEW (source: 18 file(s); HIGH 0, MEDIUM 1, LOW 0; licence: Apache-2.0 = permissive)` |
-| `/q-lab:pack build plugins/q-lab` | Checks 5 conditions, then says which zip it would write; writes nothing | `pack_plugin: DRY RUN (nothing written) dist/q-lab-v4.2.0.zip (… file(s), … bytes, SHA-256 …, new)` |
+| `/q-lab:pack build plugins/q-lab` | Checks 5 conditions, then says which zip it would write; writes nothing | `pack_plugin: DRY RUN (nothing written) dist/q-lab-v4.3.0.zip (… file(s), … bytes, SHA-256 …, new)` |
 
 ## 🔬 How it works inside
 
 Technology: the `q lab …` commands of one Rust program; no extra packages, no network calls. The skill loop is `new` → `lint` → `eval` → `import` → `pack`; one command per skill.
 
-1. 🧱 **new** (`q lab new-skill`): checks the name (lower case, digits, hyphens), builds the file list, refuses if the folder or a file exists, writes only with `--apply`. 💡 The skeleton holds placeholder queries on purpose, so `eval validate` does not pass until you write real ones. What goes wrong without the skill is saved as a test case (`evals/<case>/`); a skill that keeps a discipline also gets pressure cases: no time, work half done, a person with authority says to skip it.
+1. 🧱 **new** (`q lab new-skill`): checks the name (lower case, digits, hyphens), builds the file list, refuses if the folder or a file exists, writes only with `--apply`. 💡 The skeleton holds placeholder queries on purpose, so `eval validate` does not pass until you write real ones. What goes wrong without the skill is saved as a test case (`evals/<case>/`); a skill that keeps a discipline also gets pressure cases: no time, work half done, a person with authority says to skip it. A personal skill in `.claude/skills` takes less: the skill folder and `lint`; test cases are optional. A step that cannot be undone (send, delete, publish) stands behind an OK in the same run, so Claude can still open the skill by itself.
 2. 🩺 **lint** (`q lab skill-lint`): reads SKILL.md (frontmatter, description, size), each file below it (do named files exist, secrets, line endings, Python script syntax) and plugin.json. 💡 Hard part: **one code per rule, from `QL01` to `QL34`**; serious findings first, each with its code and the fix (rule table: [lint-rules.md](skills/lint/references/lint-rules.md)). With the `claude` command it also runs `claude plugin validate`, the platform's own check.
 3. 🧪 **eval** (`q lab trigger-eval`): checks the test files (per language 5 should-trigger and 3 should-not cases), then scores. 💡 Hard parts:
    - **A stable 60 / 40 train / test split**: the group of a case comes from the SHA-256 hash of its id, with no random numbers, so splitting again gives the same result.
@@ -37,6 +37,7 @@ Technology: the `q lab …` commands of one Rust program; no extra packages, no 
    - Each run starts in a **new empty folder**; each case is written as soon as it is done, so `--resume` can continue.
 4. 📥 **import** (`q lab import-source`): reads a zip or folder in place; extracts nothing, runs nothing. 💡 Hard parts:
    - **5 code checks** (secrets, network and installs, dangerous commands, binaries and obfuscation, instructions aimed at the agent) plus **licence detection**; the result is **PASS** / **REVIEW** (a person reads, then decides) / **FAIL** (not used; exit 0 / 3 / 1).
+   - The report names the files read without a finding and the files not read; PASS means no known pattern, not "safe".
    - A zip path with `..` or a drive letter counts as unsafe; only the first 1 MiB of each file is read.
    - `copy` refuses on FAIL, on REVIEW without `--reviewed`, or on a copyleft or restricted licence (CC BY-NC, CC BY-ND, source-available: ideas only, no copy); it keeps every byte and adds a notice row with the commit or tag and the address of the source.
 5. 📦 **pack** (`q lab pack-plugin`): checks the plugin (P1–P5), then builds the zip. 💡 Hard parts:
@@ -64,7 +65,7 @@ Technology: the `q lab …` commands of one Rust program; no extra packages, no 
 
 ### ✅ Checks that were run
 
-- [x] In `rust/`: `cargo test --locked -p qopt` → 74 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 22/12/2026).
+- [x] In `rust/`: `cargo test --locked -p qopt` → 75 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 30/12/2026).
 - [x] `claude plugin validate plugins/q-lab --strict` exits 0 (22/12/2026).
 - [ ] `eval run` was not tried with a real Claude (it costs tokens and needs your agreement).
 
@@ -77,7 +78,7 @@ Technology: the `q lab …` commands of one Rust program; no extra packages, no 
 | Layer | Size | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 0 (all 5 skills set `disable-model-invocation: true`) | `q lab skill-lint plugins/q-lab` prints the characters of the descriptions the model may call |
-| When you type a command (`SKILL.md` body) | about 2,800 to 4,500 bytes per skill | `wc -c plugins/q-lab/skills/*/SKILL.md` |
+| When you type a command (`SKILL.md` body) | about 2,800 to 4,600 bytes per skill | `wc -c plugins/q-lab/skills/*/SKILL.md` |
 | Hook | No hook | |
 
 ## 🔒 Safety

@@ -2,7 +2,7 @@
 //! matched with a legend. Slices follow the order of the file, clockwise from the top.
 
 use super::number::{localize, marks, percent};
-use super::{Frame, InputError, Loaded, Params, Tokens, note_text, wrap_mm, xml_escape};
+use super::{Frame, InputError, Loaded, Paint, Params, Tokens, note_text, wrap_mm, xml_escape};
 use std::f64::consts::TAU;
 
 /// One label block beside the pie.
@@ -14,10 +14,29 @@ struct Tag {
     h: f64,
 }
 
-pub(super) fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, InputError> {
-    let f = Frame::new(p, tokens, &note_text(p, d))?;
+/// A text block that may move up or down: top edge and height.
+pub(super) trait Block {
+    fn y(&self) -> f64;
+    fn h(&self) -> f64;
+    fn move_to(&mut self, y: f64);
+}
+
+impl Block for Tag {
+    fn y(&self) -> f64 {
+        self.y
+    }
+    fn h(&self) -> f64 {
+        self.h
+    }
+    fn move_to(&mut self, y: f64) {
+        self.y = y;
+    }
+}
+
+pub(super) fn build(p: &Params, d: &Loaded, tokens: &Tokens, paint: &Paint) -> Result<String, InputError> {
+    let f = Frame::new(p, tokens, &note_text(p, d, false))?;
     let (size, lh) = (f.size, f.size * 1.25);
-    let m = marks(&p.lang, p.decimal_comma);
+    let m = marks(&p.lang);
     let values: Vec<Option<f64>> = d.series.first().cloned().unwrap_or_default();
     let texts = d.texts.first().cloned().unwrap_or_default();
     let total: f64 = values.iter().flatten().sum();
@@ -52,7 +71,7 @@ pub(super) fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, I
         if c == 0 && pos > 0 && pos + 1 == drawn.len() {
             c = 1; // the last slice touches the first one
         }
-        let fill = f.palette.get(c).map_or("", String::as_str);
+        let fill = if paint.highlights() { paint.fill(0, k) } else { f.palette.get(c).map_or("", String::as_str) };
         let shown = format!("{} · {}", localize(raw(k), m), percent(share, m));
         let tip = format!("<title>{}: {}</title>", xml_escape(label(k)), xml_escape(&shown));
         let inner = if p.donut { r * 0.58 } else { 0.0 };
@@ -141,22 +160,22 @@ pub(super) fn build(p: &Params, d: &Loaded, tokens: &Tokens) -> Result<String, I
     Ok(f.finish(&format!("{name}: {}", desc.join(", ")), &format!("{slices}{labels}")))
 }
 
-/// Move the label blocks of one side apart, top to bottom, inside `top..bottom`; `false` = they do not fit.
-fn spread(tags: &mut [Tag], top: f64, bottom: f64, gap: f64) -> bool {
-    let need: f64 = tags.iter().map(|t| t.h).sum::<f64>() + gap * tags.len().saturating_sub(1) as f64;
+/// Move label blocks apart, top to bottom, inside `top..bottom`; `false` = they do not fit.
+pub(super) fn spread<T: Block>(tags: &mut [T], top: f64, bottom: f64, gap: f64) -> bool {
+    let need: f64 = tags.iter().map(Block::h).sum::<f64>() + gap * tags.len().saturating_sub(1) as f64;
     if need > bottom - top {
         return false;
     }
-    tags.sort_by(|a, b| (a.y + a.h / 2.0).total_cmp(&(b.y + b.h / 2.0)));
+    tags.sort_by(|a, b| (a.y() + a.h() / 2.0).total_cmp(&(b.y() + b.h() / 2.0)));
     let mut free = top;
     for t in tags.iter_mut() {
-        t.y = t.y.max(free);
-        free = t.y + t.h + gap;
+        t.move_to(t.y().max(free));
+        free = t.y() + t.h() + gap;
     }
     let mut limit = bottom;
     for t in tags.iter_mut().rev() {
-        t.y = t.y.min(limit - t.h);
-        limit = t.y - gap;
+        t.move_to(t.y().min(limit - t.h()));
+        limit = t.y() - gap;
     }
     true
 }

@@ -2,7 +2,7 @@
 
 # 🔄 q-flow: a card workflow for code and scripts, one session is enough
 
-Version 4.2.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). Technical details: [docs/details.en.md](docs/details.en.md).
+Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). Technical details: [docs/details.en.md](docs/details.en.md).
 
 ## 🪪 Plugin card
 
@@ -66,7 +66,7 @@ Every command runs from the project root: `q flow <command>`.
 1. Create the card: copy `_TEMPLATE/` to `<paths.cards>/<NNN>-<name>/`; fill in the zones, protected paths and acceptance criteria.
 2. Baseline: `manifest <card> --baseline --as SOLO` writes `baseline.manifest` (SHA-256 of every zone file), once, before editing; the set of checks is locked from here on too.
 3. Gate: `gate <card>` runs every `test_*.py` in the zones, the `gate.tests` commands and the secret scan (file, line and rule only, never the value), then writes `receipts/gate.json`. No test at all, or no file changed since the baseline, does not pass.
-4. Freeze and review: `ticket send … --to REVIEW` freezes the manifest and its digest; a sub-agent with only Read, Grep and Glob reads the frozen version and returns PASS or FAIL; a PASS ticket must carry the report file. A file changed after the freeze makes the review `OUTDATED`. A FAIL gets one fix round; after two rounds on the same problem, stop and rethink the design.
+4. Freeze and review: `review start` runs the gate and freezes the manifest and its digest; a sub-agent with only Read, Grep and Glob reads the frozen version and returns PASS or FAIL; a PASS ticket must carry a report that does not contradict it. A file changed after the freeze makes the review `OUTDATED`. A FAIL gets one fix round; after two rounds on the same problem, stop and rethink the design.
 5. Release: `release <card> --if-safe` refuses, writing nothing, when a condition is missing: gate PASS at the current digest, review PASS or FIX-VERIFIED at that digest, the approver's typed line for every protected path that changed. When all hold, the card becomes `RELEASED` and `log.md` and `PROGRESS.md` are updated.
 6. Release only copies inside the project. Push, merge, deploy and production writes are out of scope.
 
@@ -82,7 +82,7 @@ Mode `solo` (default) uses `/q-flow:card` with the role `SOLO`. Mode `multi` (ol
 | ⌨️ Typed only | skill `tasks` | `multi` mode: create and claim tasks by file, leases, stop orders, takeover, check levels, decision table, model tiers, one task through the API (paid) | [skill README](skills/tasks/README.en.md) |
 | ⌨️ Typed only | skill `require` (beta) | Settles the requirements before a card | [SKILL.md](skills/require/SKILL.md) |
 | 🪝 Hook | `flow-clearguard` | Blocks clearing another session (off by default). The context reminder comes from the `q-core` router (item `context`). Installer options: `--turnlog`, `--donewatch`. A folder install has no hooks in the cloud threads of Projects | [Hooks](docs/details.en.md#hooks) |
-| 📜 Script | `q flow` | Card and task commands: `intake`, `manifest`, `gate`, `ticket`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `skills`, `task`, `autonomy`, `ma-run`, … | [skill README](skills/card/README.en.md) |
+| 📜 Script | `q flow` | Card and task commands: `intake`, `manifest`, `gate`, `ticket`, `review`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `skills`, `task`, `autonomy`, `ma-run`, … | [skill README](skills/card/README.en.md) |
 | 🩺 doctor | `q doctor` | Health check of the install, why a hook is silent; read-only | [Hooks](docs/details.en.md#hooks) |
 
 ## 📦 Install, check, uninstall
@@ -147,7 +147,7 @@ Full table (`zones`, `release`, `clearguard`, `trash`, `daily`, `outscan`, `task
 
 Upgrade: run the installer again; files you edited are kept and reported as conflicts. From 3.x: the configuration moves to schema 3; `/q-flow:tasks` replaces the skills `team` and `lead`. Details: [docs/details.en.md](docs/details.en.md#upgrade-and-moving-from-old-names).
 
-Tests: `cargo test --locked -p qflow` (in `rust/`) → 404 tests pass (Linux, 24/12/2026); cases for a real session are in `tests/smoke/`.
+Tests: `cargo test --locked -p qflow` (in `rust/`); cases for a real session are in `tests/smoke/`.
 
 License Apache License 2.0. The plugin carries no third-party code.
 

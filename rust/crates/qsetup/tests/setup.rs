@@ -110,6 +110,10 @@ const PLUGINS: [(&str, &[&str]); 5] = [
     ("q-design", &["web", "chart"]),
 ];
 
+/// The block that `q setup` writes into `CLAUDE.md`, as this repository ships it.
+const GUIDE_FILES: [&str; 3] =
+    ["templates/CLAUDE-fragment.md", "templates/CLAUDE-fragment.vi.md", "templates/CLAUDE-fragment.ja.md"];
+
 /// A source repository of this version.
 fn kit(t: &Tmp, exe: &[u8]) -> PathBuf {
     let repo = t.dir("kit");
@@ -143,6 +147,10 @@ fn kit(t: &Tmp, exe: &[u8]) -> PathBuf {
     put(&flow, "templates/CLAUDE-fragment.md", "rules\n");
     let compact = "<!-- solo -->\nkeep\n<!-- /solo -->\n<!-- team -->\nkeep all\n<!-- /team -->\n";
     put(&flow, "templates/compact-instructions.md", compact);
+    for name in GUIDE_FILES {
+        let real = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins/q-core").join(name);
+        put(&core_dir, name, std::fs::read(real).unwrap());
+    }
     for (name, _) in PLUGINS {
         manifest(&repo.join("plugins").join(name));
     }
@@ -554,7 +562,10 @@ fn long_paths(deep: bool) {
         }
         // --way plugin moves what it had installed into the backup, it deletes nothing
         let kept: std::collections::BTreeSet<&String> = end.values().collect();
-        for (k, h) in mid.iter().filter(|(k, _)| !k.contains("install-record") && !k.starts_with(".qkit-backup/")) {
+        // a list that the installer writes, and `CLAUDE.md` with nothing new in it but the Q Kit block
+        let made = |k: &str| [".qkit/.gitignore", "CLAUDE.md"].contains(&k);
+        let own = |k: &str| k.contains("install-record") || k.starts_with(".qkit-backup/") || made(k);
+        for (k, h) in mid.iter().filter(|(k, _)| !own(k)) {
             assert!(kept.contains(h), "{what}: gone after the rollback: {k}");
         }
     }
@@ -1433,6 +1444,164 @@ fn a_fresh_kb_index_config_is_mixed_and_an_existing_one_is_kept() {
     }
 }
 
+/// The language of the pages follows the language the user chose; a config that exists keeps its value.
+#[test]
+fn the_kb_pages_follow_the_chosen_language() {
+    for (chosen, want) in [("vi", "vi"), ("ja", "ja"), ("en", "en"), ("auto", "en")] {
+        let t = Tmp::new();
+        let (repo, p) = (kit(&t, b"fake"), project(&t));
+        ok(plugin("kb", &repo, &p, &["--language", chosen, "--apply"]));
+        let content = |p: &Path| json(p, "kb.config.json")["languages"]["kb_content"].clone();
+        assert_eq!(content(&p), want, "{chosen}");
+        let old = get(&p, "kb.config.json").replace(&format!("\"kb_content\": \"{want}\""), "\"kb_content\": \"en\"");
+        put(&p, "kb.config.json", &old);
+        ok(plugin("kb", &repo, &p, &["--language", "ja", "--apply"]));
+        assert_eq!(content(&p), "en", "{chosen}: an existing config stays");
+    }
+}
+
+fn strings(v: &Value) -> Vec<String> {
+    v.as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_owned()).collect()
+}
+
+/// A project that has documents: searched as they are, unless `--docs kb` makes them sources of KB pages.
+#[test]
+fn documents_of_the_project_are_searched_as_they_are() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    for (f, body) in [
+        ("README.md", "# Shop\n"),
+        ("docs/quy-trình.md", "# Quy trình\n"),
+        ("docs/設計.md", "# 設計\n"),
+        ("packages/api/docs/api.md", "# API\n"),
+        ("node_modules/x/docs/a.md", "# not ours\n"),
+        ("projects/shop/web/docs/spec.md", "# taken in by q-kb:update\n"),
+        ("assets/docs/logo.txt", "no Markdown here"),
+    ] {
+        put(&p, f, body);
+    }
+    let paths = |f: &str| strings(&json(&p, f)["knowledge_paths"]);
+    let read = || strings(&json(&p, "kb.config.json")["search"]["read_paths"]);
+    let out = ok(plugin("kb", &repo, &p, &["--language", "en"]));
+    assert!(out.contains("docs, packages/api/docs, README.md") && out.contains("--docs kb"), "{out}");
+    assert!(!p.join("kb.config.json").exists(), "a dry run writes nothing");
+    ok(plugin("kb", &repo, &p, &["--language", "en", "--apply"]));
+    assert_eq!(paths(".qkb/config.json"), ["kb", "docs", "packages/api/docs", "README.md"]);
+    assert_eq!(read(), ["kb/", "docs/", "packages/api/docs/", "README.md"]);
+    assert!(json(&p, "kb.config.json").get("document_folders").is_none());
+    // a second run without the option changes nothing, also when a folder came in between
+    put(&p, "wiki/a.md", "# a\n");
+    let before = (get(&p, ".qkb/config.json"), get(&p, "kb.config.json"));
+    ok(plugin("kb", &repo, &p, &["--language", "en", "--apply"]));
+    assert_eq!((get(&p, ".qkb/config.json"), get(&p, "kb.config.json")), before);
+    // the other way, and back
+    let out = ok(plugin("kb", &repo, &p, &["--language", "en", "--docs", "kb", "--apply"]));
+    assert!(out.contains("--docs direct"), "{out}");
+    assert_eq!((paths(".qkb/config.json"), read()), (vec!["kb".to_owned(), "README.md".to_owned()], vec!["kb/".to_owned(), "README.md".to_owned()]));
+    assert_eq!(strings(&json(&p, "kb.config.json")["document_folders"]), ["docs/", "packages/api/docs/", "wiki/"]);
+    ok(plugin("kb", &repo, &p, &["--language", "en", "--docs", "direct", "--apply"]));
+    assert_eq!(paths(".qkb/config.json"), ["kb", "README.md", "docs", "packages/api/docs", "wiki"]);
+    assert!(json(&p, "kb.config.json").get("document_folders").is_none());
+}
+
+/// Vietnamese and Japanese names, also with the marks stored apart (NFD) as macOS does. Exact names only.
+#[test]
+fn document_folders_with_vietnamese_and_japanese_names_are_found() {
+    for name in ["tai-lieu", "tailieu", "Tài liệu", "Ta\u{300}i lie\u{323}\u{302}u", "ドキュメント", "ト\u{3099}キュメント", "資料"] {
+        let t = Tmp::new();
+        let (repo, p) = (kit(&t, b"fake"), project(&t));
+        put(&p, &format!("web/{name}/a.md"), "# a\n");
+        for other in ["tai-lieu-cu", "du-lieu", "資料室", "データ"] {
+            put(&p, &format!("{other}/a.md"), "# a\n");
+        }
+        ok(plugin("kb", &repo, &p, &["--language", "en", "--apply"]));
+        // written as the disk has it, so that the index finds it
+        assert_eq!(strings(&json(&p, ".qkb/config.json")["knowledge_paths"]), ["kb".to_owned(), format!("web/{name}")]);
+        assert_eq!(strings(&json(&p, "kb.config.json")["search"]["read_paths"]), ["kb/".to_owned(), format!("web/{name}/")]);
+    }
+}
+
+/// The choice counts for config files that the user edited too: these keys change, nothing else.
+#[test]
+fn the_choice_for_documents_reaches_edited_configs() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    put(&p, "docs/a.md", "# a\n");
+    let run = |more: &[&str]| plugin("kb", &repo, &p, &[&["--language", "en"], more].concat());
+    ok(run(&["--docs", "kb", "--apply"]));
+    put(&p, "kb.config.json", get(&p, "kb.config.json").replace("\"default_scope\": \"all\"", "\"default_scope\": \"demo/main\""));
+    put(&p, ".qkb/config.json", get(&p, ".qkb/config.json").replace("\"projects\"\n", "\"projects\",\n    \"src\"\n"));
+    let read = || (json(&p, "kb.config.json"), json(&p, ".qkb/config.json"));
+    let before = read();
+    assert_eq!((&before.0["default_scope"], strings(&before.1["source_paths"]).len()), (&Value::from("demo/main"), 2));
+    let out = ok(run(&["--docs", "direct"]));
+    assert!(!out.contains("keep your edited file"), "{out}");
+    assert_eq!(read(), before, "a dry run writes nothing");
+    ok(run(&["--docs", "direct", "--apply"]));
+    let (config, index) = read();
+    assert_eq!(strings(&config["search"]["read_paths"]), ["kb/", "docs/"]);
+    assert_eq!(strings(&index["knowledge_paths"]), ["kb", "docs"]);
+    // back: the files are what they were, the edits included
+    ok(run(&["--docs", "kb", "--apply"]));
+    assert_eq!(read(), before);
+    // another option of the same run does not reach the edited file: that version waits in pending/
+    put(&p, "kb.config.json", get(&p, "kb.config.json").replace("demo/main", "demo/other"));
+    ok(run(&["--docs", "direct", "--mode", "team", "--apply"]));
+    let (config, _) = read();
+    assert_eq!((&config["mode"], &config["default_scope"]), (&Value::from("solo"), &Value::from("demo/other")));
+    assert_eq!(strings(&config["search"]["read_paths"]), ["kb/", "docs/"]);
+    assert!(get(&p, ".qkb/pending/kb.config.json").contains("\"mode\": \"team\""));
+}
+
+/// A choice that cannot be carried out is said first, and neither file changes.
+#[test]
+fn a_choice_that_cannot_be_applied_stops() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let run = |more: &[&str]| plugin("kb", &repo, &p, &[&["--language", "en"], more].concat());
+    let out = ok(run(&["--docs", "direct", "--apply"]));
+    assert!(out.starts_with("--docs direct was not applied: this project has no folder"), "{out}");
+    put(&p, "docs/a.md", "# a\n");
+    let good = (get(&p, "kb.config.json"), get(&p, ".qkb/config.json"));
+    for (config, index, named) in [
+        (good.0.clone(), "{broken".to_owned(), ".qkb/config.json"),
+        ("{broken".to_owned(), good.1.clone(), "kb.config.json"),
+        (good.0.clone(), good.1.replace("knowledge_paths", "other_paths"), ".qkb/config.json"),
+        ("{\"search\": {\"read_paths\": \"kb/\"}}".to_owned(), good.1.clone(), "kb.config.json"),
+    ] {
+        put(&p, "kb.config.json", &config);
+        put(&p, ".qkb/config.json", &index);
+        let (code, out) = run(&["--docs", "direct", "--apply"]);
+        assert_eq!(code, 2, "{out}");
+        let first = out.lines().next().unwrap();
+        assert!(first.contains("--docs direct was not applied") && first.contains(named), "{out}");
+        assert!(!out.contains("searched as they are"), "{out}");
+        assert_eq!((get(&p, "kb.config.json"), get(&p, ".qkb/config.json")), (config, index));
+    }
+}
+
+/// Documents change nothing where the user did not choose: an older install, a KB that has pages, no documents at all.
+#[test]
+fn documents_leave_an_existing_kb_alone() {
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    let out = ok(plugin("kb", &repo, &p, &["--language", "en", "--apply"]));
+    assert!(!out.contains("--docs"), "{out}");
+    assert_eq!(strings(&json(&p, ".qkb/config.json")["knowledge_paths"]), ["kb"]);
+    put(&p, "docs/a.md", "# a\n");
+    let before = (get(&p, ".qkb/config.json"), get(&p, "kb.config.json"));
+    ok(plugin("kb", &repo, &p, &["--language", "en", "--apply"]));
+    assert_eq!((get(&p, ".qkb/config.json"), get(&p, "kb.config.json")), before);
+
+    let t = Tmp::new();
+    let (repo, p) = (kit(&t, b"fake"), project(&t));
+    put(&p, "docs/a.md", "# a\n");
+    put(&p, "kb/shop/overview.md", "# Shop\n");
+    ok(plugin("kb", &repo, &p, &["--language", "en", "--apply"]));
+    assert_eq!(strings(&json(&p, ".qkb/config.json")["knowledge_paths"]), ["kb"]);
+    assert_eq!(strings(&json(&p, "kb.config.json")["document_folders"]), ["docs/"]);
+}
+
 #[test]
 fn a_pre_tool_use_hook_that_cannot_start_does_not_block() {
     let t = Tmp::new();
@@ -1661,6 +1830,18 @@ fn flow_names_the_skill_as_the_install_has_it() {
                 assert!(block.contains(&format!("use `{want}` first")), "{lang}: {block}");
             }
         }
+    }
+    // the template of this repository: one name, and no note about the other install type
+    let real = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../plugins/q-flow/templates/CLAUDE-fragment.md");
+    put(&root, "templates/CLAUDE-fragment.md", std::fs::read_to_string(real).unwrap());
+    std::fs::remove_file(root.join("MANIFEST.json")).unwrap();
+    manifest(&root);
+    for (extra, want) in [(&[][..], "q-flow:card"), (&["--folder"][..], "flow-card")] {
+        let p = t.dir(&format!("real-{}", want.replace(':', "-")));
+        ok(plugin("flow", &repo, &p, &[extra, &["--apply"]].concat()));
+        let block = get(&p, "CLAUDE.md");
+        assert!(block.contains(&format!("use the skill `{want}`; one small")), "{block}");
+        assert!(block.matches("card`").count() == 1 && !block.contains("folder install"), "{block}");
     }
     // the limit counts the text that is written: 400 fits a folder install, the longer name does not
     let p = t.dir("limit");
@@ -1914,6 +2095,105 @@ mod unix {
         }
     }
 
+    /// `CLAUDE.md` and `AGENTS.md` are often one file, also through more than one link. (link, target)…
+    const ONE_FILE: [&[(&str, &str)]; 9] = [
+        &[("AGENTS.md", "CLAUDE.md")],
+        &[("CLAUDE.md", "AGENTS.md")],
+        &[("CLAUDE.md", ".claude/CLAUDE.md")],
+        &[(".claude/CLAUDE.md", "../CLAUDE.md")],
+        &[("AGENTS.md", "docs/A.md"), ("docs/A.md", "../docs/B.md"), ("docs/B.md", "../CLAUDE.md")],
+        &[("AGENTS.md", "docs/A.md"), ("CLAUDE.md", "docs/A.md"), (".claude/rules/a.md", "../../AGENTS.md")],
+        &[("CLAUDE.md", ".claude/rules/main.md"), ("AGENTS.md", "CLAUDE.md")],
+        &[(".claude/rules", "../docs"), ("CLAUDE.md", "docs/CLAUDE.md")],
+        &[("docs", ".claude/more"), ("CLAUDE.md", "docs/A.md")],
+    ];
+
+    /// The links, and the text of `CLAUDE.md` at the end of them (`text` empty: no such file).
+    fn one_file(t: &Tmp, name: &str, links: &[(&str, &str)], text: &str) -> PathBuf {
+        let p = t.dir(name);
+        put(&p, ".claude/rules-of-mine/own.md", "own\n");
+        std::fs::create_dir_all(p.join(".claude/more")).unwrap();
+        for (link, to) in links {
+            std::fs::create_dir_all(p.join(link).parent().unwrap()).unwrap();
+            symlink(to, p.join(link)).unwrap();
+        }
+        for folder in ["docs", ".claude/rules"] {
+            let _ = std::fs::create_dir_all(p.join(folder));
+        }
+        if !text.is_empty() {
+            std::fs::write(p.join("CLAUDE.md"), text).unwrap();
+        }
+        p
+    }
+
+    #[test]
+    fn claude_and_agents_can_be_one_file() {
+        let t = Tmp::new();
+        let repo = kit_with_code(&t);
+        for (i, links) in ONE_FILE.iter().enumerate() {
+            for way in ["plugin", "folder"] {
+                let p = one_file(&t, &format!("p{i}{way}"), links, "# mine\n");
+                let start = tree(&p);
+                let same = |when: &str| {
+                    for (link, to) in *links {
+                        assert_eq!(std::fs::read_link(p.join(link)).unwrap(), Path::new(to), "{links:?} {way} {when}");
+                    }
+                };
+                ok(setup("plan", &repo, &p, &["--way", way]));
+                let out = ok(setup("apply", &repo, &p, &["--way", way]));
+                assert!(out.contains("APPLY OK") && get(&p, "CLAUDE.md").contains(GUIDE_BEGIN), "{links:?} {way}: {out}");
+                same("apply");
+                ok(setup("rollback", &repo, &p, &["--apply"]));
+                assert_eq!(tree(&p), start, "{links:?} {way}");
+                same("rollback");
+                // a note written through the other name is kept
+                ok(setup("apply", &repo, &p, &["--way", way]));
+                put(&p, "CLAUDE.md", get(&p, "CLAUDE.md") + "later\n");
+                ok(setup("rollback", &repo, &p, &["--apply"]));
+                assert_eq!(get(&p, "CLAUDE.md").replace("\n\n", "\n"), "# mine\nlater\n", "{links:?} {way}");
+                same("second rollback");
+                // the block alone, and its uninstall
+                put(&p, "CLAUDE.md", "# mine\n");
+                ok(plugin("core", &repo, &p, &["--plugins", "q-code", "--apply"]));
+                ok(plugin("core", &repo, &p, &["--uninstall", "--apply"]));
+                assert_eq!(get(&p, "CLAUDE.md"), "# mine\n", "{links:?}");
+                same("uninstall");
+            }
+        }
+    }
+
+    /// `.claude/CLAUDE.md -> ../CLAUDE.md` where the run makes the file.
+    #[test]
+    fn a_link_to_a_claude_md_that_is_not_there_yet() {
+        let t = Tmp::new();
+        let repo = kit_with_code(&t);
+        let p = one_file(&t, "p", &[(".claude/CLAUDE.md", "../CLAUDE.md"), ("AGENTS.md", "CLAUDE.md")], "");
+        let start = names_and_bytes(&p);
+        ok(setup("apply", &repo, &p, &[]));
+        assert!(get(&p, "AGENTS.md").contains(GUIDE_BEGIN));
+        ok(setup("rollback", &repo, &p, &["--apply"]));
+        let mut left = names_and_bytes(&p);
+        left.retain(|f, _| !f.contains("/.qkit-backup/"));
+        assert_eq!(left, start);
+    }
+
+    /// Another file that must stay and does not (here a link to the `.gitignore` that the run writes) still stops it.
+    #[test]
+    fn a_change_of_another_kept_file_still_rolls_back() {
+        let t = Tmp::new();
+        let repo = kit_with_code(&t);
+        for (i, links) in ONE_FILE.iter().enumerate() {
+            let p = one_file(&t, &format!("p{i}"), links, "# mine\n");
+            put(&p, ".git/HEAD", "ref: refs/heads/x\n");
+            put(&p, ".gitignore", "x\n");
+            symlink("../.gitignore", p.join(".claude/kept.md")).unwrap();
+            let start = tree(&p);
+            let (code, out) = setup("apply", &repo, &p, &[]);
+            assert!(code == 3 && out.contains("da doi trong luc cai"), "{links:?}: {code} {out}");
+            assert_eq!(tree(&p), start, "{links:?}");
+        }
+    }
+
     /// `q setup config` writes one file, which may be a link inside the project.
     #[test]
     fn a_linked_flow_config_is_converted_and_undone_in_place() {
@@ -1978,4 +2258,159 @@ mod unix {
             assert!(std::fs::read_link(p.join(rel)).is_ok());
         }
     }
+}
+
+// ---------------------------------------------------------------- the Q Kit block of CLAUDE.md
+
+const GUIDE_BEGIN: &str = "<!-- BEGIN qkit:q-core -->";
+
+/// `kit` and one more plugin, `q-code`.
+fn kit_with_code(t: &Tmp) -> PathBuf {
+    let repo = kit(t, b"fake");
+    let about = format!("{{\"name\": \"q-code\", \"version\": \"{V}\"}}");
+    put(&repo, "plugins/q-code/.claude-plugin/plugin.json", about);
+    let rel = ".claude-plugin/marketplace.json";
+    let list = get(&repo, rel).replace("\"plugins\": [", "\"plugins\": [{\"name\": \"q-code\"}, ");
+    put(&repo, rel, list);
+    repo
+}
+
+#[test]
+fn setup_writes_the_block_and_keeps_the_users_text() {
+    let t = Tmp::new();
+    let (repo, p) = (kit_with_code(&t), project(&t));
+    let (start, own) = (tree(&p), get(&p, "CLAUDE.md"));
+    let log = t.0.join("plan.log");
+    ok(setup("plan", &repo, &p, &["--log", &log.to_string_lossy()]));
+    let log = std::fs::read_to_string(log).unwrap();
+    assert!(log.contains("khoi Q Kit trong CLAUDE.md") && log.contains("khối q-core trong CLAUDE.md"), "{log}");
+    assert_eq!(tree(&p), start, "a plan writes nothing");
+    ok(setup("apply", &repo, &p, &[]));
+    let text = get(&p, "CLAUDE.md");
+    assert!(text.starts_with(&own) && text.matches(GUIDE_BEGIN).count() == 1, "{text}");
+    for skill in ["`q-code:change`", "`q-code:debug`", "`q-design:web`", "`q-design:deck`"] {
+        assert!(text.contains(skill), "{text}");
+    }
+    // again, from the program alone: nothing to do, one block
+    ok(plugin("core", &repo, &p, &["--apply"]));
+    assert_eq!(get(&p, "CLAUDE.md"), text);
+    ok(setup("rollback", &repo, &p, &["--apply"]));
+    assert_eq!(tree(&p), start);
+    assert!(!p.join(".qkit").exists());
+    ok(setup("apply", &repo, &p, &["--no-claude-md"]));
+    assert_eq!(get(&p, "CLAUDE.md"), own);
+}
+
+#[test]
+fn the_block_names_only_what_is_on() {
+    let t = Tmp::new();
+    let repo = kit_with_code(&t);
+    // folder way: q-design comes as folders with names of their own
+    let p = t.dir("folder");
+    ok(setup("apply", &repo, &p, &["--way", "folder"]));
+    let text = get(&p, "CLAUDE.md");
+    assert!(text.contains("`q-code:change`") && text.contains("`design-web`") && !text.contains("q-design:"), "{text}");
+    // on its own: what the settings files of the project turn on
+    let p = t.dir("own");
+    put(&p, ".claude/settings.json", "{\"enabledPlugins\": {\"q-code@qkit\": true, \"q-design@qkit\": false}}");
+    ok(plugin("core", &repo, &p, &["--apply"]));
+    let text = get(&p, "CLAUDE.md");
+    assert!(text.contains("`q-code:debug`") && !text.contains("design"), "{text}");
+    // both off later: the block goes, and with it the file that the install made
+    put(&p, ".claude/settings.json", "{}");
+    ok(plugin("core", &repo, &p, &["--plugins", "q-write", "--apply"]));
+    assert!(!p.join("CLAUDE.md").exists());
+    let p = t.dir("none");
+    assert!(ok(plugin("core", &repo, &p, &["--plugins", "q-kb", "--apply"])).contains("--plugins q-code,q-design"));
+    assert_eq!(tree(&p).len(), 0);
+}
+
+#[test]
+fn the_block_keeps_its_language_and_leaves_with_uninstall() {
+    let t = Tmp::new();
+    let (repo, p) = (kit_with_code(&t), project(&t));
+    let start = tree(&p);
+    let on = ["--plugins", "q-code", "--apply"];
+    ok(plugin("core", &repo, &p, &[&on[..], &["--language", "ja"]].concat()));
+    let text = get(&p, "CLAUDE.md");
+    assert!(text.contains("原因不明の不具合 `q-code:debug`"), "{text}");
+    ok(plugin("core", &repo, &p, &on));
+    assert_eq!(get(&p, "CLAUDE.md"), text, "no setting: the language of the block stays");
+    put(&p, ".qkit.json", "{\"language\": \"en\"}");
+    ok(plugin("core", &repo, &p, &on));
+    assert!(get(&p, "CLAUDE.md").contains(": code change `q-code:change`"));
+    // the user's text around the block stays
+    put(&p, "CLAUDE.md", format!("{}\nmy last line\n", get(&p, "CLAUDE.md")));
+    ok(plugin("core", &repo, &p, &["--uninstall", "--apply"]));
+    let text = get(&p, "CLAUDE.md");
+    assert!(text.starts_with("# mine") && text.contains("my last line") && !text.contains("qkit:q-core"), "{text}");
+    // an edited block is the user's
+    let p = t.dir("edited");
+    ok(plugin("core", &repo, &p, &on));
+    let text = get(&p, "CLAUDE.md").replace("q-code:change", "my-skill");
+    put(&p, "CLAUDE.md", &text);
+    ok(plugin("core", &repo, &p, &["--plugins", "q-code,q-design", "--apply"]));
+    assert_eq!(get(&p, "CLAUDE.md"), text);
+    assert!(start.contains_key("CLAUDE.md"));
+}
+
+/// A note written into `CLAUDE.md` after the install stays: the way back takes out only the blocks, that of q-core and
+/// that of q-flow (folder install).
+#[test]
+fn rollback_keeps_a_later_note_of_the_user() {
+    let t = Tmp::new();
+    let repo = kit_with_code(&t);
+    for (i, (way, blocks)) in [(&[][..], 1), (&["--way", "folder"][..], 2)].into_iter().enumerate() {
+        let p = t.dir(&format!("p{i}"));
+        put(&p, "CLAUDE.md", "# mine\n");
+        ok(setup("apply", &repo, &p, way));
+        let text = get(&p, "CLAUDE.md");
+        assert_eq!(text.matches("<!-- BEGIN qkit:").count(), blocks, "{text}");
+        put(&p, "CLAUDE.md", format!("{text}\nmy later note\n"));
+        let out = ok(setup("rollback", &repo, &p, &["--apply"]));
+        let left = get(&p, "CLAUDE.md");
+        assert!(left.starts_with("# mine\n\n") && left.ends_with("\nmy later note\n"), "{left}");
+        assert!(!left.contains("qkit") && left.lines().count() < 7 && !out.contains("CANH BAO"), "{left}{out}");
+    }
+}
+
+/// Words written inside the block go away with it: the output and the log name the copy where it is at the end.
+#[test]
+fn rollback_names_the_copy_of_a_block_the_user_changed() {
+    let t = Tmp::new();
+    let (repo, p) = (kit_with_code(&t), project(&t));
+    let own = get(&p, "CLAUDE.md");
+    ok(setup("apply", &repo, &p, &[]));
+    let later = get(&p, "CLAUDE.md").replace("<!-- END qkit:q-core -->", "my words\n<!-- END qkit:q-core -->");
+    put(&p, "CLAUDE.md", &later);
+    let out = ok(setup("rollback", &repo, &p, &["--apply"]));
+    assert_eq!(get(&p, "CLAUDE.md"), own);
+    let line = out.lines().find(|l| l.starts_with("CANH BAO CLAUDE.md: ")).unwrap_or_else(|| panic!("{out}"));
+    assert_eq!(get(&p, line.rsplit(' ').next().unwrap()), later);
+    let log = out.trim_end().rsplit("log ").next().unwrap().to_owned();
+    assert!(std::fs::read_to_string(log).unwrap().contains(line));
+}
+
+#[test]
+fn a_folder_named_claude_md_is_a_warning() {
+    let t = Tmp::new();
+    let (repo, p) = (kit_with_code(&t), t.dir("p"));
+    put(&p, "CLAUDE.md/notes.md", "mine\n");
+    for step in ["plan", "apply"] {
+        let out = ok(setup(step, &repo, &p, &[]));
+        assert!(out.contains("CANH BAO khoi Q Kit trong CLAUDE.md khong ghi duoc") && out.contains("OK"), "{step}: {out}");
+    }
+    assert_eq!(get(&p, "CLAUDE.md/notes.md"), "mine\n");
+}
+
+/// The block is an extra: what stops it does not stop the kit.
+#[test]
+fn a_block_that_cannot_be_written_is_a_warning() {
+    let t = Tmp::new();
+    let (repo, p) = (kit_with_code(&t), project(&t));
+    let text = format!("# mine\n{GUIDE_BEGIN}\nsomebody else's\n<!-- END qkit:q-core -->\n");
+    put(&p, "CLAUDE.md", &text);
+    let out = ok(setup("apply", &repo, &p, &[]));
+    assert!(out.contains("CANH BAO khoi Q Kit trong CLAUDE.md khong ghi duoc") && out.contains("APPLY OK"), "{out}");
+    assert_eq!(get(&p, "CLAUDE.md"), text);
 }

@@ -121,7 +121,7 @@ notes() {
   cat <<END
 # Q Kit $VERSION
 
-**Install:** \`/plugin marketplace add $GITHUB_REPOSITORY\`, then \`/plugin install q-<plugin>@qkit\`; \`q-core\` comes with it. The first session downloads one program, \`q\` (about 16 MB), and checks its SHA-256.
+**Install:** \`/plugin marketplace add $GITHUB_REPOSITORY\`, then \`/plugin install q-<plugin>@qkit\`; \`q-core\` comes with it. The first session downloads one program, \`q\` (about 18 MB), and checks its SHA-256.
 
 **Upgrade** from $previous: \`claude plugin marketplace update qkit\`, then \`claude plugin update q-<plugin>@qkit\` for each plugin you use. From an older version or a folder install: [UPGRADING.en.md](${base}UPGRADING.en.md), or let Claude do it: [UPGRADE-WITH-CLAUDE.en.md](${base}UPGRADE-WITH-CLAUDE.en.md).
 

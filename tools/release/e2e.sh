@@ -4,8 +4,8 @@
 #   bash tools/release/e2e.sh <folder with q-linux-x64 and / or q-windows-x64.exe>
 #
 # Works in a temporary folder outside the repository and never touches the user's Claude Code settings.
-# The upgrade parts need the tags v3.1.0, v4.0.0 and v4.1.0 in the clone; 3.1.0 also Python 3 and PowerShell 7 (what
-# it needs itself), 4.0.0 and 4.1.0 their program, from the folder QKIT_E2E_OLD/v<version> or from their Release. The
+# The upgrade parts need the tags v3.1.0, v4.0.0, v4.1.0 and v4.2.0 in the clone; 3.1.0 also Python 3 and PowerShell 7 (what
+# it needs itself), 4.0.0 and later their program, from the folder QKIT_E2E_OLD/v<version> or from their Release. The
 # video part needs ffmpeg. A part whose tool is missing prints SKIP. Last line: `e2e: OK (n passed, k skipped)`.
 set -uo pipefail
 if [ $# -ne 1 ] || [ ! -d "$1" ]; then echo "usage: bash tools/release/e2e.sh <folder with the built programs>" >&2; exit 2; fi
@@ -134,7 +134,7 @@ if ! git -C "$repo" rev-parse -q --verify 'v3.1.0^{commit}' >/dev/null; then ski
   fi
 fi
 
-for from in 4.0.0 4.1.0; do
+for from in 4.0.0 4.1.0 4.2.0; do
   echo "== upgrade from $from"
   if [ "$version" = "$from" ]; then skip "upgrade: this is $from"; continue; fi
   if ! git -C "$repo" rev-parse -q --verify "v$from^{commit}" >/dev/null; then skip "upgrade: no tag v$from in this clone"; continue; fi

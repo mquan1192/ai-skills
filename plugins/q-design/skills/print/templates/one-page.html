@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Paper colours on purpose: the lock keeps Dark Reader and automatic dark modes from recolouring the page. -->
+<meta name="darkreader-lock">
+<meta name="color-scheme" content="only light">
 <meta name="report-type" content="one-page">
 <meta name="report-date" content="2026-01-15">
 <meta name="report-version" content="1">
@@ -10,17 +13,19 @@
 /* One-page report (A4 landscape, fixed order of six boxes). Values = tokens/report-tokens.json.
    Everything must fit on one page: shorten the text before shrinking the font below 9pt. */
 :root {
+  color-scheme: only light;
   --color-paper: #ffffff; --color-text: #162033; --color-text-muted: #526077;
   --color-rule: #d8deea; --color-rule-strong: #77849b; --color-accent: #1758c7; --color-table-head: #e8effc;
   --size-body: 10.5pt; --size-small: 9pt; --size-h1: 18pt; --size-h3: 12pt;
-  --font-latin: "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-latin: "Liberation Sans", "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
   --font-ja: "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "IPAexGothic", "IPAPGothic", "IPAGothic", sans-serif;
   --page-font: var(--font-latin);
 }
 :root:lang(ja) { --page-font: var(--font-ja); } /* header and page number: margin boxes do not take the body font */
 @page { size: A4 landscape; font-family: var(--page-font); margin: 12mm 14mm 14mm; @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #526077; } }
 html { background: var(--color-paper); }
-body { margin: 0; color: var(--color-text); font-family: var(--font-latin); font-size: var(--size-small); line-height: 1.4; }
+body { margin: 0; color: var(--color-text); font-family: var(--font-latin); font-size: var(--size-small); line-height: 1.4;
+  font-variant-ligatures: no-contextual; }
 /* language: fonts, line breaks and heading height follow lang, also on a passage inside another language.
    The font is set only where lang is written; it inherits, so code and inlined charts keep their own font. */
 [lang|="vi"], [lang|="en"] { font-family: var(--font-latin); }
@@ -39,7 +44,14 @@ table { width: 100%; border-collapse: collapse; }
 caption { caption-side: top; text-align: left; font-weight: 600; padding-bottom: 1mm; }
 th, td { padding: 0.8mm 1.5mm; border-bottom: 0.5pt solid var(--color-rule); text-align: left; }
 th { background: var(--color-table-head); font-weight: 600; }
-.num { text-align: right; font-variant-numeric: tabular-nums; }
+/* digits: every font of --font-latin has digits of equal width. No tabular-nums and no contextual letters: with some
+   fonts (Inter) they put codes into the PDF that other programs read as nonsense (P11). */
+.num { text-align: right; font-kerning: none; }
+/* class "text" on the cells and the header of a column with sentences: it takes the free width; every other column is as
+   wide as its longest value, which never wraps (a header longer than that may) */
+table:has(td.text) :is(th, td):not(.text) { width: 1%; }
+table:has(td.text) td:not(.text) { white-space: nowrap; }
+table:has(td.text) th { white-space: normal; overflow-wrap: normal; word-break: keep-all; }
 pre, code, kbd, samp, pre[lang], code[lang] { font-family: monospace, var(--font-ja); font-size: 0.92em; }
 pre { margin: 0 0 1mm; white-space: pre-wrap; } pre code { font-size: inherit; }
 figure { margin: 0 0 1mm; } figure svg, figure img { display: block; max-width: 100%; height: auto; }

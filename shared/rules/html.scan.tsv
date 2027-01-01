@@ -6,4 +6,5 @@ inline-handler	HTML-SEC-06	nocomment	<[a-z](?:"[^"]*"|'[^']*'|[^<>"'])*?\s(?P<at
 img-no-alt	HTML-ACC-02	nocomment	<(?P<at>img)\b(?!(?:"[^"]*"|'[^']*'|[^<>"'])*?(?:\balt\b|\{\.\.\.|\bv-bind\s*=|\{\{\s*\$attributes))(?:"[^"]*"|'[^']*'|[^<>"'])*>
 zoom-block	HTML-CORE-02	nocomment	<meta\b[^<>]*\b(?P<at>user-scalable\s*=\s*(?:no|0)|maximum-scale\s*=\s*1(?:\.\d+)?)(?![\w.])
 bool-false	HTML-CORE-06	nocomment	<[a-z](?:"[^"]*"|'[^']*'|[^<>"'])*?\s(?P<at>disabled|checked|required|readonly|selected|multiple|novalidate|open|inert|hidden)\s*=\s*["']?false\b
-blocking-script	HTML-LOAD-03	nocomment	<head\b[^<>]*>(?:(?!</head\b)[\s\S])*?<(?P<at>script)\b(?=[^<>]*\ssrc\s*=)(?![^<>]*\s(?:defer|async|type\s*=\s*["']?(?:module|importmap))\b)[^<>]*>
+no-theme-lock	HTML-CORE-07	nocomment	<html\b[^<>]*\s(?P<at>data-theme)\s*=(?:(?!</head\b|\bdarkreader-lock\b)[\s\S])*</head\b
+blocking-script	HTML-LOAD-03	nocomment	<head\b[^<>]*>(?:(?!</head\b)[\s\S])*?<(?P<at>script)\b(?=[^<>]*\ssrc\s*=)(?![^<>]*\ssrc\s*=\s*["']?[^"'\s<>]*theme)(?![^<>]*\s(?:defer|async|type\s*=\s*["']?(?:module|importmap))\b)[^<>]*>

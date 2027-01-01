@@ -24,6 +24,7 @@ Sau: "Việc đổi đơn vị vận chuyển hàng mẫu phụ thuộc vào ba 
 ## 2. Mục và danh sách
 
 - Mỗi mục mở bằng một câu luận điểm, tức điều mục đó khẳng định, chứ không bằng một nhãn ("Về kết quả kiểm kê"). Phép thử: tóm cả mục thành một câu. Không tóm được nghĩa là mục chưa có luận điểm.
+- Câu liệt kê từ ba mục cùng loại trở lên thì tách thành câu dẫn và gạch đầu dòng, trừ vài từ ngắn ("bút, giấy và mực"), chú thích hình và ô bảng; đề mục là đại ý ngắn của phần dưới (`page-form.md`).
 - Danh sách có câu dẫn gọi tên chung cho các mục ("ba rủi ro:"). Các mục phải ngang hàng, cùng loại và viết theo cùng một khuôn câu. Tên chung và số đếm chỉ dùng khi theo nguồn mọi mục thuộc đúng loại đó. Mục nào không hợp với tên chung thì thuộc nhóm khác hoặc thành câu riêng. Không gán mục cho một đối tượng mà nguồn không gán; hai cách gọi khác nhau trong nguồn giữ là hai.
 - Chỉ thêm câu sau danh sách khi câu đó nói điều nguồn có mà câu dẫn và các mục chưa nói, như hệ quả hay việc tiếp theo. Kết luận đã nằm ở câu dẫn hoặc đoạn mở thì không thêm; phép thử bỏ áp cả cho câu này.
 - Chuỗi lập luận (A nên B, nhưng C) không gồm các mục ngang hàng, nên giữ ở văn xuôi để còn chỗ cho "nên", "nhưng".

@@ -3,7 +3,7 @@
 Read tokens/light.json and tokens/dark.json independently. Values are PROPOSED, not claimed measurements. Both use the same semantic keys; do not derive dark by inverting RGB.
 
 ## Both themes, always (R-CO5)
-Web UI ships light and dark from one token set, with a switch the user can see. A new page or a redesign without both is not finished; only the owner can waive this (gate W5). A local fix in a product that has one theme reports the missing theme and does not add it in the same change. Slides and print are outside this rule.
+Web UI ships light and dark from one token set, with a switch the user can see. A new page or a redesign without both is not finished; only the owner can waive this (gate W5). A local fix in a product that has one theme reports the missing theme and does not add it in the same change. Slides and print are outside this rule: no switch, but they keep the colour lock.
 
 ## State model
 Preference is auto | light | dark, default auto; the resolved theme is light or dark. `<html data-theme>` holds the resolved theme, `<html data-theme-pref>` the preference. An explicit choice is stored; choosing auto removes the stored value.
@@ -30,6 +30,8 @@ A page with its own dark theme must not be recoloured by an extension or the bro
 | Automatic dark mode in Chromium | `color-scheme: only light` or `only dark` (CSS and meta). Plain `dark` is not enough: with the device on light, a dark choice is recoloured | forced on, Chromium, device light and dark × both themes: no colour changed |
 | Samsung Internet dark mode | none; code cannot switch it off ([screens and devices](screens-devices.md) § 6) | not run |
 | Other extensions, high-contrast tools | no common lock | not run |
+
+`q design ui-lint` finds a missing lock (QL29), a `color-scheme` without `only` (QL30) and a late theme script (QL31).
 
 Never block `forced-colors` or a user style sheet: those are accessibility settings. Leave the lock out only when the owner asks for it.
 

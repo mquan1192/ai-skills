@@ -292,6 +292,8 @@ fn patterns_compile() {
         &super::facts::RS_ROUTE_ATTRIBUTE,
         &super::facts::GO_ROUTE,
         &super::facts::GO_HANDLE,
+        &super::facts::JVM_ROUTE,
+        &super::facts::PHP_ROUTE,
         &super::blank::CS_TOKENS,
         &super::blank::PS_TOKENS,
         &super::cfamily::DEFINE,

@@ -118,7 +118,7 @@ fn whole_solo_flow() {
     t.cmd(ACCEPT, &[]).ok();
     t.cmd("ticket done 001-fake --as SOLO --note built", &[]).ok();
     assert_eq!(t.json(&handoff(C, 1))["state"], "DONE");
-    t.cmd("intake 001-fake", &[]).has("Next: gate 001-fake --as SOLO");
+    t.cmd("intake 001-fake", &[]).has("Next: review start 001-fake --as SOLO");
     t.gate("SOLO").ok();
     let g = t.json(&receipt(C));
     assert_eq!((&g["by"], &g["tests"][0]["host"]), (&"SOLO".into(), &"python".into()));

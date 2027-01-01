@@ -209,6 +209,17 @@ fn a_git_file_is_never_packed() {
     assert!(r.zip("qkit").names().contains(&format!("qkit-v{V}/.gitignore")));
 }
 
+/// The search index of the repository is for its maintainers, and holds a path of this machine.
+#[test]
+fn the_q_kb_folder_of_the_repository_is_never_packed() {
+    let r = Repo::new();
+    put(&r.root, ".qkb/config.json", "{}\n");
+    put(&r.root, ".qkb/cache/index.sqlite3", format!("{SECRET}\n"));
+    r.ok(&["--all"]);
+    let bad: Vec<String> = r.zip("qkit").names().into_iter().filter(|n| n.contains("/.qkb/")).collect();
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
 /// Developers build inside the tree: no cargo target folder (`target` next to a `Cargo.toml`) in any zip.
 #[test]
 fn cargo_target_folders_are_never_packed() {

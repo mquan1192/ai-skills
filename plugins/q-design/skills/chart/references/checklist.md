@@ -3,11 +3,12 @@
 ## Numbers
 - [ ] Three values spot-checked against the source cells (first, last, largest).
 - [ ] No value that is not in the file: no filled gap, no estimate, no rounding into a new figure. Derived values (pie %, a column in a larger unit) are named in the note.
+- [ ] Each `NOTE` about how a number was read is right; no total row among the bars.
 - [ ] Totals, axis range and unit match the file (`--unit`).
 - [ ] Gantt: the first and last date in the note match the earliest start and the latest end of the file.
 
 ## Note and title
-- [ ] The source note is visible (file · columns · date), or the report's own source text via `--source`.
+- [ ] The source, when shown, is in the reader's words: no file name, column name or creation date on the picture. File and columns are in the reply.
 - [ ] The title is the message (a finding), short, with no inference stated as fact. Status words follow the report.
 
 ## Readability
@@ -18,7 +19,7 @@
 - [ ] The form was chosen from the question first (see `chart-types.md`), not from the look.
 - [ ] One accent colour marks the message; the rest is neutral. A stat tile shows only number, label, unit and change.
 - [ ] No 3-D, no shadows, no second value axis. A legend only with more than one series (bar and stacked), or a name at the end of each line.
-- [ ] Labels do not overlap: shorten long ones in a copy of the file.
+- [ ] No `CHECK:` line, and no overlap in the picture of `q design shot`: a larger size, or shorter names in a copy of the file.
 
 ## Report back
 - Path, type and why, columns used, gaps and derived values, and what is NOT VERIFIED (for example: layout not viewed).

@@ -52,6 +52,10 @@ Then the rows that fit; one that you could not do is reported as not checked:
 | `async`, threads | A reply (an OK, an id, a checksum) goes out after the data it confirms is written, never while the write is queued; a failed write gets no such reply. For each way a task can stop (return, error, drop, shutdown): where its data goes |
 | Input from outside | A cap on every size the input controls |
 
+## Project knowledge
+
+The project has a `.qkb/` folder: `q kb brief <file or symbol>` before the first edit (who uses it, tests, decisions and risks of the KB: tell the user in a line or two, stop when a decision would break); after the last edit `q kb update`, then `q kb brief --diff`, and run the tests it names. Nothing found is no proof: macros and reflection are not seen. KB pages that cite the changed lines go into the report with the offer to run `/q-kb:update`.
+
 ## Topic files
 
 In `references/`; open one only when the task is about it. A name in capitals is the rule group of the file; a file without one holds facts.

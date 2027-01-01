@@ -1,0 +1,31 @@
+<!-- Both themes are the page's own: Dark Reader and automatic dark modes leave the colours alone. -->
+<meta name="darkreader-lock">
+<meta name="color-scheme" content="only light">
+<script>
+// The theme controller of q-design (examples/theme.js) without the sun: auto follows the device. Runs before the first paint.
+(() => {
+  const root = document.documentElement, KEY = 'qwd-theme', system = matchMedia('(prefers-color-scheme: dark)');
+  const clean = v => v === 'light' || v === 'dark' ? v : 'auto';
+  let pref = 'auto';
+  const read = () => { try { pref = clean(localStorage.getItem(KEY)); } catch {} };
+  const apply = () => {
+    const theme = pref !== 'auto' ? pref : system.matches ? 'dark' : 'light';
+    root.dataset.theme = theme;
+    root.dataset.themePref = pref;
+    document.querySelector('meta[name="color-scheme"]').content = `only ${theme}`;
+    for (const input of document.querySelectorAll('[data-q-theme-switch] input')) input.checked = input.value === pref;
+  };
+  document.addEventListener('change', e => {
+    if (!e.target.matches?.('[data-q-theme-switch] input')) return;
+    pref = clean(e.target.value);
+    try { if (pref === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, pref); } catch {}
+    apply();
+  });
+  addEventListener('storage', e => { if (e.key === KEY || e.key === null) { pref = clean(e.newValue); apply(); } });
+  addEventListener('pageshow', e => { if (e.persisted) read(); apply(); });
+  system.addEventListener('change', apply);
+  document.addEventListener('qwd:theme-sync', apply);
+  read();
+  apply();
+})();
+</script>

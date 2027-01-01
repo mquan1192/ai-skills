@@ -4,7 +4,7 @@ Tiếng Việt · [English](SECURITY.en.md)
 
 ## Phiên bản được hỗ trợ
 
-Cả bộ được hỗ trợ ở phiên bản mới nhất, hiện là 4.0. macOS và Linux arm64 ở lại bản 3.1.0; bản này không còn được phát triển thêm. Bản cũ hơn: hãy nâng cấp ([UPGRADING.md](UPGRADING.md)).
+Chỉ bản phát hành mới nhất của cả bộ được hỗ trợ ([Releases](https://github.com/mquan1192/ai-skills/releases/latest)). macOS và Linux arm64 ở lại bản 3.1.0; bản này không còn được phát triển thêm. Bản cũ hơn: hãy nâng cấp ([UPGRADING.md](UPGRADING.md)).
 
 ## Cách báo cáo
 

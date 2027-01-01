@@ -11,13 +11,13 @@ Japanese reports. Sources of the conventions: 「公用文作成の考え方」 
 ## 2. 標題・見出し
 
 - 標題 shows the subject and the nature of the document: 「〇〇の実施結果（報告）」「〇〇サーバ更新の承認依頼（稟議）」. 「〇〇について」 alone does not say whether the reader must approve, answer or only know.
-- 見出し follow the content: reading only the headings gives the outline of the report.
+- 見出し follow the content: reading only the headings gives the outline of the report. 20字以内で要点を示す: 「在庫差異：4.4%に減少」. 文で長く説明しない。
 - 結論は早めに示し、理由や詳細を続ける; if possible the first paragraph holds the conclusion.
 
 ## 3. 文
 
 - 一文の論点は一つ. A sentence over 50–60 characters: check whether it still reads easily (a guide, not a limit; the checker reports over 80).
-- Three or more items: 箇条書き.
+- Three or more items: 箇条書き. 行頭の「➞」は結論・推測、「※」は注記・前提に使う（稟議書などの正式な様式では使わない）.
 - Avoid 接続助詞「が」 chains, unneeded passives, double negatives.
 - Clear wording: 「早めに」→ the date; 「幾つか」→ the number; 「等」 only after naming the main items; 「調査を実施した」→「調査した」; 「〇〇することができる」→「〇〇できる」.
 

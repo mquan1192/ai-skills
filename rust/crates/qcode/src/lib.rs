@@ -12,6 +12,7 @@ pub mod lint;
 pub mod log_tags;
 pub mod mask;
 pub mod mask_lang;
+pub mod mutate;
 pub mod pack;
 pub mod patch;
 pub mod rules;
@@ -34,6 +35,7 @@ pub const TABLE: &[(&str, Entry)] = &[
     ("code lang-detect", lang_detect::main),
     ("code lang-scan", lang_scan::main),
     ("code log-tags", log_tags::main),
+    ("code mutate", mutate::main),
     ("code rules", rules::main),
     ("code rust-check", rust_check::main),
     ("code script-skeleton", script_skeleton::main),
@@ -50,6 +52,7 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("code lang-detect", "languages, versions and tools of a project"),
     ("code lang-scan", "rule candidates in files or in a patch"),
     ("code log-tags", "log_tags"),
+    ("code mutate", "changes the code in a copy and lists what the tests do not notice"),
     ("code rules", "rows of a rule pack"),
     ("code rust-check", "rust_check"),
     ("code script-skeleton", "script_skeleton"),

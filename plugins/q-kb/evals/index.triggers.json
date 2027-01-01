@@ -34,6 +34,12 @@
       "query": "vừa sửa vài file markdown trong kb/, update index giúp mình nhé"
     },
     {
+      "id": "index-vi-t07",
+      "lang": "vi",
+      "should_trigger": true,
+      "query": "Làm giúp mình một trang bản đồ dự án để người mới vào hiểu các phần của nó."
+    },
+    {
       "id": "index-vi-n01",
       "lang": "vi",
       "should_trigger": false,
@@ -92,6 +98,12 @@
       "query": "I edited a few markdown files under kb/, please refresh the index"
     },
     {
+      "id": "index-en-t07",
+      "lang": "en",
+      "should_trigger": true,
+      "query": "Make a project map page, so that new people can see what the parts of this repo are."
+    },
+    {
       "id": "index-en-n01",
       "lang": "en",
       "should_trigger": false,
@@ -148,6 +160,12 @@
       "lang": "ja",
       "should_trigger": true,
       "query": "kb/のMarkdownを何本か直したので、索引を作り直してもらえますか。"
+    },
+    {
+      "id": "index-ja-t07",
+      "lang": "ja",
+      "should_trigger": true,
+      "query": "このプロジェクトの全体がわかるプロジェクトマップのページを作ってください。"
     },
     {
       "id": "index-ja-n01",

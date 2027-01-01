@@ -28,6 +28,7 @@ Read when: mode `publish`, and at the end of every ingest / add run.
      `new-files.txt` back into staging, run `q kb update --format json` again and confirm `broken` equals step 3.
      No version, no changelog entry. List the new broken links (file, line, written path), keep locks and requests
      open, fix in staging, then start again at step 2.
+   - `backtick_paths.count` higher → no roll back; name the new ones in the report: each is a wrong path or a mere example.
    - A new `secret_like` in `warnings` for a published page → roll back the same way; report path and line.
    - Same or lower → go on.
 8. **Version** `YYYY.MM.DD-NN` (NN = next publish number that day) → `version_file`. At the top of `changelog_file`,
@@ -35,10 +36,13 @@ Read when: mode `publish`, and at the end of every ingest / add run.
    `[<project>/<part>] <version> · <date time> · <files> · <request IDs> · <one-line summary>`.
 9. **Index files**: update the `Last update:` line (version + date) of every `INDEX.md` whose folder changed, then
    `q kb update --format json` once more.
-10. **Release**: append `released <YYYY-MM-DD HH:MM> <version>` to each published document's lock file (never delete a
+10. **Stamp**: `q kb stamp <pages> --apply` for the published pages whose text was compared with their sources in this run (new pages,
+    pages with today's `verified`), then `q kb update --format json`. Never stamp a page nobody compared: a stamp says that the page fits
+    the source of today. A source it cannot hash is listed under `not_hashed`: name it in the report. A page with a damaged `kb-sources` comment, with a code fence that has no end, or without the right to write is refused: repair that by hand.
+11. **Release**: append `released <YYYY-MM-DD HH:MM> <version>` to each published document's lock file (never delete a
     lock; a lock whose last line starts with `released` is free). Set each request `Status: done`,
     `Result: <version> + files`.
-11. **Report** (in the reply language): version, files published, requests closed, broken links before → after,
+12. **Report** (in the reply language): version, files published, requests closed, broken links before → after,
     what is still staged or locked.
 
 ## Clean-up

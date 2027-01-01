@@ -1,8 +1,8 @@
 [Tiếng Việt](README.md) · English
 
-# 🛠️ q-code: debugging with evidence, small checked changes, performance, Rust, Go, C++, porting
+# 🛠️ q-code: debugging with evidence, small checked changes, writing and judging tests, performance, Rust, Go, C++, porting
 
-Version 4.2.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
+Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files).
 
 > Renamed in 3.0.0: `code` → `q-code`, `/code:<skill>` → `/q-code:<skill>`; the aliases for the old names were removed in 3.1.0.
 
@@ -10,7 +10,7 @@ Version 4.2.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 
 | Item | Content |
 |---|---|
-| Does | Gives Claude ways of working on code, most with a check command: find the cause of a bug, make the smallest change, measure before optimising, Rust / Go / C++ rules, port code to another language, scripts for repeated work |
+| Does | Gives Claude ways of working on code, most with a check command: find the cause of a bug, make the smallest change, write tests and prove that they catch faults, measure before optimising, Rust / Go / C++ rules, port code to another language, scripts for repeated work |
 | Good for | A test fails for an unknown reason; a change from a ticket; slow code; a Rust / Go / C++ project; moving a module to another language. With or without git |
 | Not for | Reviewing a finished change (`q-review` or `/code-review`); simplifying code (`/simplify`); security review (`/security-review`) |
 | Runs by itself when | `debug`, `change`, `rust` when the request matches their description; the `q-core` router names `/q-code:debug` when a test / build command just failed and `/q-code:change` after code was edited without a test run |
@@ -21,12 +21,13 @@ Version 4.2.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 |---|---|---|
 | 🐞 `debug` | `/q-code:debug test_total is wrong for an empty cart` | A cause with evidence, a failing test that then passes, temporary logs removed |
 | ✏️ `change` | `/q-code:change add a discount code` | Smallest change, project checks pass, a done-list report |
+| 🎯 `test` (beta, typed, or by itself when the request is about writing or judging tests) | `Write tests for src/price.py` | Tests for code that exists, with the list of faults they would still miss; a verdict on an old suite; a table of test cases from a specification; repair of flaky tests |
 | ⏱️ `perf` (typed) | `/q-code:perf CSV import of 10,000 rows takes 4 seconds` | Before / after numbers (median), the hot spot from a profiler |
-| 🦀 `rust` | `/q-code:rust add an export command` | `cargo fmt / check / clippy / test` in order, offline |
+| 🦀 `rust` | `/q-code:rust add an export command` | `cargo fmt / check / clippy / test` in order, offline; rules for raw pointers and FFI |
 | 🐹 `go` (typed, or by itself with a `.go` file) | `/q-code:go fix the timeout bug` | `gofmt -l`, `go vet`, `go test` in order, no module download |
 | 🧷 `cpp` (typed, or by itself with a C++ file) | `/q-code:cpp fix the warnings in parser.cpp` | C++ rules by topic (lifetime, concurrency, performance); compile with warnings, clang-tidy, sanitizers |
 | 🔁 `port` (typed) | `/q-code:port tools/parser.py rust` | Module by module: behaviour tests in the source language, same inputs on both sides |
-| 📜 `script` (typed) | `/q-code:script count orders by status` | A script that meets the 7-point contract; separate pages for Bash and PowerShell |
+| 📜 `script` (typed, or by itself when a `.sh`, `.ps1`, `.bat` or `.cmd` file is the work) | `/q-code:script count orders by status` | A script that meets the 7-point contract; separate pages for Bash and PowerShell |
 | 🧪 `rattle` (beta, typed) | `/q-code:rattle prove this function` | Write and prove Rattle programs; says what a checker accepted |
 
 ## ⌨️ What you type, what you get
@@ -60,16 +61,17 @@ Both figures are built from the `.json` specs of the same name in `docs/img/` wi
 6. 📐 **Rules with codes per language.** `q code rules <language> --group <GROUP>` prints the rules with level, lowest version and check; a project rule always wins.
 7. 🔁 **Golden comparison for porting.** `q code golden-diff` runs both versions on the same input folder and compares exit code and stdout (`skills/port/SKILL.md`).
 8. 🧱 **The 7-point script contract.** `q code script-skeleton new` writes a skeleton that meets it; `check` tests five points by machine, the rest is read by eye (`skills/script/SKILL.md`).
+9. 🎯 **Tests judged by breaking the code.** `q code mutate` changes one spot at a time (`<` to `<=`, a number by one, a call left out) in a copy of the project, runs the tests and lists what they did not notice; 12 languages, no library needed (`skills/test/SKILL.md`).
 
 ## 🧱 Components
 
 | Kind | Component | Job | Details |
 |---|---|---|---|
 | ⚡ Runs by itself | skills `debug`, `change`, `rust` | Debug with evidence; small checked change; Rust rules and checks | [debug](skills/debug/SKILL.md) · [change](skills/change/SKILL.md) · [rust](skills/rust/SKILL.md) |
-| ⚡ By file | skills `go`, `cpp` | Go rules; C++ rules: the router brings them with a file of the language | [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) |
-| ⌨️ Typed only | skills `perf`, `port`, `script`, `rattle` (beta) | Measure before optimising; porting; scripts for repeated work; Rattle programs | [perf](skills/perf/SKILL.md) · [port](skills/port/SKILL.md) · [script](skills/script/SKILL.md) · [rattle](skills/rattle/SKILL.md) |
+| ⚡ By file, by word | skills `go`, `cpp`, `script`, `test` (beta) | Go rules; C++ rules; scripts for repeated work: the router brings them with a file of the kind; writing and judging tests: when the request is about that | [go](skills/go/SKILL.md) · [cpp](skills/cpp/SKILL.md) · [script](skills/script/SKILL.md) · [test](skills/test/SKILL.md) |
+| ⌨️ Typed only | skills `perf`, `port`, `rattle` (beta) | Measure before optimising; porting; Rattle programs | [perf](skills/perf/SKILL.md) · [port](skills/port/SKILL.md) · [rattle](skills/rattle/SKILL.md) |
 | 🪝 Hook | `q-core` router | Starts nothing at session start; reminder lines come from the `q-core` router | [q-core README](../q-core/README.en.md) |
-| 📜 Command | `q code log-tags`, `check-report`, `shortcuts`, `script-skeleton`, `bench`, `rules`, `lang-detect`, `lang-scan`, `rust-check`, `go-check`, `cpp-check`, `golden-diff` | The checks of each skill | [docs/details.en.md](docs/details.en.md) |
+| 📜 Command | `q code log-tags`, `mutate`, `check-report`, `shortcuts`, `script-skeleton`, `bench`, `rules`, `lang-detect`, `lang-scan`, `rust-check`, `go-check`, `cpp-check`, `golden-diff` | The checks of each skill | [docs/details.en.md](docs/details.en.md) |
 
 ## 📦 Install, check, uninstall
 
@@ -111,7 +113,7 @@ Measured with `qdev budget-check --plugin plugins/q-code` (in the repository, 22
 ## 🔒 Safety
 
 - Network: check commands and hook make no network calls; `rust`, `go` block crate / module downloads; a new crate, module or `unsafe` needs your agreement.
-- `--apply` runs project code (tests, build scripts): use it on trusted code only.
+- `--apply` runs project code (tests, build scripts): use it on trusted code only. `q code mutate` works in copies in the temporary folder, removes them, also when it is stopped, and edits no file of the project; tests that reach an outside service still reach the real one ([limits](docs/details.en.md)).
 - Writes: the code you asked to change; result files are always new, never overwritten. `MANIFEST.json` holds the SHA-256 of every file.
 
 ## ⚠️ Known limits

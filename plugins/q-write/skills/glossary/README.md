@@ -33,7 +33,7 @@ thuật ngữ không. Ví dụ (từ `evals/glossary.triggers.json`):
 
 `q write glossary-check` (chạy trên máy, không ghi file) có 3 lệnh: `lint` kiểm file bảng
 (G01–G07: cột, một từ khóa hai hàng, từ đồng nghĩa, ô trống, NFC, `avoid` sai, khoảng trắng); `apply` kiểm bản dịch (mã A01 từ
-đích thiếu, A02 dùng từ cần tránh, A03 nguồn dùng từ 3 lần trở lên mà bản dịch dùng chưa tới một nửa); `extract` liệt kê từ ứng viên (katakana, viết tắt, CamelCase, cụm viết hoa).
+đích thiếu, A02 dùng từ cần tránh, A03 nguồn dùng từ 3 lần trở lên mà bản dịch dùng chưa tới một nửa); `extract` liệt kê từ ứng viên lặp lại (katakana, từ ghép chữ Hán, cụm 2–4 âm tiết tiếng Việt, viết tắt, CamelCase, cụm viết hoa), nhiều nhất trước, tối đa 30 dòng (`--limit`).
 
 ## 4. Kiểm thử
 

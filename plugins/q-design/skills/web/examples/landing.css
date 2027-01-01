@@ -28,7 +28,7 @@ h2{font-size:var(--q-size-section);line-height:1.15;margin-bottom:16px;text-wrap
 .brand{font-weight:800;font-size:1.125rem;text-decoration:none;display:flex;align-items:center;gap:10px}
 .brand-mark{flex:none;width:28px;height:28px;border-radius:8px;background:var(--q-primary)}
 .nav-links{display:flex;gap:28px;list-style:none;margin:0;padding:0;font-size:.9375rem}
-.nav-links a{text-decoration:none;color:var(--q-text-muted)}
+.nav-links a{display:inline-flex;align-items:center;min-height:24px;text-decoration:none;color:var(--q-text-muted)}
 @media (hover:hover){.nav-links a:hover{color:var(--q-text)}}
 .nav-actions{display:flex;gap:8px;align-items:center}
 .nav .btn{min-height:44px;padding:0 16px}
@@ -108,7 +108,7 @@ h2{font-size:var(--q-size-section);line-height:1.15;margin-bottom:16px;text-wrap
 .footer-grid{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:32px}
 .footer h4{margin:0 0 12px;font-size:.875rem}
 .footer ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;color:var(--q-text-muted)}
-.footer a{text-decoration:none}
+.footer a{display:inline-flex;align-items:center;min-height:24px;text-decoration:none}
 .legal{margin-top:32px;color:var(--q-text-muted);font-size:.875rem}
 
 /* mobile sticky CTA (L-CTA-3): shown only after the hero CTA leaves the viewport */
@@ -141,6 +141,11 @@ h2{font-size:var(--q-size-section);line-height:1.15;margin-bottom:16px;text-wrap
   .hero-ctas{flex-direction:column;align-items:stretch}
   .sticky-cta.is-shown{display:block}
   .footer{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+}
+/* fingers need 44 px; a mouse keeps the compact text links above (24 px) */
+@media (pointer:coarse){
+  .nav-links a,.footer a,.brand{min-height:44px;min-width:44px}
+  .footer ul{gap:0}.footer h4{margin-bottom:4px}
 }
 @media (max-width:379px){.nav .brand{font-size:1rem;gap:6px}}
 /* 320 px: only the mark is drawn; the name stays the accessible name of the link */

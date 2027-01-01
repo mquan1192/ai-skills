@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # edit: viết và sửa văn bản Việt, Anh, Nhật
 
-Gói `q-write` · phiên bản 4.2.0 (tên cũ: `writing-style`, rồi `check`) · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `multi`
+Gói `q-write` · phiên bản 4.3.0 (tên cũ: `writing-style`, rồi `check`) · skill do mô hình tự gọi hoặc người dùng gõ · chạy như nhau ở `solo` và `multi`
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -39,7 +39,7 @@ Yêu cầu ──> Bước 0: loại văn bản, người đọc, ngôn ngữ đ
         ──> so với bản gốc (không mất, không thêm) ──> cổng tự soát 13 câu ──> trả kết quả
 ```
 
-**Mười chế độ** (`SKILL.md`, mục Modes; Translate đã chuyển sang skill `translate` từ 3.0.0):
+**Mười một chế độ** (`SKILL.md`, mục Modes; Translate đã chuyển sang skill `translate` từ 3.0.0):
 
 | Chế độ | Làm gì |
 |---|---|
@@ -48,6 +48,7 @@ Yêu cầu ──> Bước 0: loại văn bản, người đọc, ngôn ngữ đ
 | Restructure | Gom nhóm, sắp lại, làm rõ mạch |
 | Summarize | Ngắn hơn nhiều; giữ mọi chủ đề, quyết định, điểm mở, con số; không suy luận |
 | Rewrite | Viết mới theo cấu trúc hợp mục đích; không thêm thông tin không có nguồn. Bài đăng, bản tin, thông báo, mở đầu tờ trình, tin gửi khách: đọc `craft-*.md` trước khi viết |
+| Short | Viết mới một đoạn khoảng 30 đến 200 chữ từ ghi chú hay số liệu: đoạn tóm tắt, mở đầu, kết luận, nhận xét dưới bảng, mô tả. Câu đầu nêu kết quả; độ dài kiểm bằng `q write length-check` |
 | Translate | Chuyển sang skill `translate` (3.0.0); skill này vẫn soát câu chữ của bản dịch nếu được nhờ |
 | Humanize | Bỏ dấu hiệu văn AI; chỉ chạm câu có dấu hiệu; giữ dàn ý |
 | Plain | Ngôn ngữ đơn giản; chuẩn STE chặt chỉ khi người dùng nêu STE / ASD-STE100 |
@@ -64,7 +65,7 @@ luôn là danh sách). Với Proofread, với file hoặc văn bản của ngư�
 lý do, tối đa 10 dòng, cho chỗ chạm tới nghĩa, số, tên, thuật ngữ; Proofread liệt kê mọi lỗi đã sửa. Ghi chú "cần xác nhận" để ở cuối, gửi người duyệt (khóa `approver`). Sửa file: đọc cả file trước,
 chỉ sửa phần văn xuôi, giữ code, lệnh, đường dẫn, YAML, dữ liệu, URL.
 
-**File tham chiếu** (32 file trong `skills/edit/references/`, mỗi file tối đa 8 KB, chỉ đọc file cần): nguyên
+**File tham chiếu** (34 file trong `skills/edit/references/`, mỗi file tối đa 8 KB, chỉ đọc file cần): nguyên
 tắc chung, hướng dẫn riêng cho tiếng Việt (§ 1.1 khung báo cáo / tài liệu tiếng Việt), tiếng Nhật và tiếng Anh, mẫu theo
 loại tài liệu, dấu hiệu văn AI (nhóm A đến F và ngoại lệ), ngôn ngữ đơn giản, xưng hô và thuật ngữ tiếng Việt, mạch
 văn (mở bài, từ nối, chuyển đoạn), hai giọng (nội bộ, gửi người đọc), hồ sơ giọng
@@ -72,11 +73,15 @@ văn, từ rỗng theo từng ngôn ngữ, ví dụ khó.
 
 Bốn file `craft-general.md`, `craft-vi.md`, `craft-en.md`, `craft-ja.md` chỉ cách viết một bài người ta đọc đến hết: chọn
 dữ kiện, kể chuyện, câu cuối, nhịp câu. Rewrite và Voice đọc khi viết bài đăng, bản tin, thông báo, mở đầu tờ trình, tin gửi
-khách. Polish chỉ đọc các mục về câu trong file của ngôn ngữ đó (§ 1–6; bản tiếng Anh § 1, 2, 4, 6).
+khách. Đoạn ngắn (Short) đọc `short-passage.md` thay cho bốn file này. Polish chỉ đọc các mục về câu trong file của ngôn ngữ đó (§ 1–6; bản tiếng Anh § 1, 2, 4, 6).
+
+**Hình thức trên trang** (`page-form.md`, khi viết mới hoặc sắp lại): liệt kê từ ba mục cùng loại thì tách thành câu dẫn và
+gạch đầu dòng; đề mục là đại ý của phần dưới, khoảng 8 chữ; đầu dòng có thể đặt ➞ (kết luận, suy luận) hoặc ※ (ghi chú,
+giới hạn). Lập luận "nên", "nhưng" vẫn viết thành câu. Lời nói, văn bản hành chính và mẫu của công ty không dùng hai dấu này.
 
 ## 3. Công nghệ dùng
 
-- **Skill**: Markdown (`skills/edit/SKILL.md`, phần thân bằng tiếng Anh) và 32 file tham chiếu.
+- **Skill**: Markdown (`skills/edit/SKILL.md`, phần thân bằng tiếng Anh) và 34 file tham chiếu.
 - **Lệnh kiểm** `q write lint-text`, `q write pptx-check`, `q write fact-check`: một chương trình viết bằng Rust, chạy trên
   máy bạn, không cần Python. `pptx-check` đọc thẳng XML trong file `.pptx`, không cần PowerPoint; thêm `--text` thì soát một bộ slide, không cần bản gốc. `fact-check` so số, ngày,
   giờ và mã của file nguồn với bản đã sửa, dịch hoặc tóm tắt; chỉ đọc file văn bản.
@@ -98,7 +103,7 @@ khách. Polish chỉ đọc các mục về câu trong file của ngôn ngữ đ
 
 **Chỉ gói `q-write`.**
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v4.2.0.zip`; từ GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v4.3.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
 3. Mở phiên mới. Gõ `/q-write:edit audit` rồi dán một câu: Claude trả danh sách lỗi văn phong (hoặc "không có lỗi").
 
@@ -112,7 +117,7 @@ Khối `CLAUDE.md` tùy chọn (một dòng trỏ tới skill): `templates/CLAUD
 **Chuyển từ bản 1.** `writing-style-bundle` thành gói `writing-style`; skill `q-writing-style` thành `writing-style`; hook
 `stylewatch.py` thành `style_remind.py`; khối `CLAUDE.md` đổi dấu `writing-style-bundle` thành `qkit:writing-style`
 (`shared/rename-map.json`). `style-guide.md` tách thành `style-guide-principles.md`, `style-guide-vi.md`,
-`style-guide-ja-en.md`, `style-guide-general.md`. Bản 1 không lên thẳng 4.0 được: lên ai-skills 2.3.1 trước, bằng bộ cài
+`style-guide-ja-en.md`, `style-guide-general.md`. Bản 1 không lên thẳng 4.x được: lên ai-skills 2.3.1 trước, bằng bộ cài
 của bản 2.3.1 (`UPGRADING.md` của bộ). Gói không có cài bằng thư mục: bạn cài plugin trong Claude Code. File cấu hình bản 1 được
 đọc nguyên; giá trị `skill_name` cũ (`q-writing-style`, `q-doc-edit`) được thay bằng `q-write:edit`.
 
@@ -131,9 +136,9 @@ của bản 2.3.1 (`UPGRADING.md` của bộ). Gói không có cài bằng thư 
 | `prompt_reminder.enabled`, `keywords` | `true`, trống | Nhắc theo yêu cầu; từ khóa ở đây được thêm vào danh sách có sẵn |
 | `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .pptx`, mọi thư mục | Nhắc sau khi ghi file, mỗi lần ghi một lần; có `output_dirs` thì chỉ nhắc cho file trong các thư mục đó. Router không đọc khóa `repeat` |
 
-**Chi phí ngữ cảnh** (README của gói): mô tả skill luôn nạp 254 ký tự; `SKILL.md` 14.746 byte khi dùng. Hai đường đi
-(`SKILL.md` + file tham chiếu, đo ngày 22/12/2026): báo cáo tiếng Việt 43.954 byte (`style-guide-principles`, `style-guide-vi`,
-`flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); bài đăng tiếng Việt 55.179 (thay `flow-open-lists` bằng `craft-general`,
+**Chi phí ngữ cảnh** (README của gói): mô tả skill luôn nạp 254 ký tự; `SKILL.md` 15.638 byte khi dùng. Hai đường đi
+(`SKILL.md` + file tham chiếu, đo ngày 30/12/2026): báo cáo tiếng Việt 44.846 byte (`style-guide-principles`, `style-guide-vi`,
+`flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); bài đăng tiếng Việt 56.071 (thay `flow-open-lists` bằng `craft-general`,
 `craft-vi`). Cả hai vượt trần chung 24 KB. Số token thật chưa đo.
 
 **Giới hạn.** `q write pptx-check` chỉ đọc font và
@@ -156,4 +161,4 @@ trong `evals/` chỉ chạy khi có Claude Code.
 cargo test --locked -p qwrite                       # trong rust/: ba lệnh trên và năm lệnh còn lại của gói
 ```
 
-Ngày 22/12/2026 (Linux): `qwrite` 200 test đạt, trong đó `fact_check` 33, `lint_text` 23, `pptx_check` 30.
+Ngày 31/12/2026 (Linux): `qwrite` 214 test đạt, trong đó `fact_check` 33, `lint_text` 23, `pptx_check` 30.

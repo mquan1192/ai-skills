@@ -22,8 +22,8 @@ Install Q Kit with `/plugin` in Claude Code, `q-core` first. At the next session
    /plugin install q-core@qkit
    ```
 
-3. Install the plugins you want in the same way, for example `/plugin install q-write@qkit`.
-4. Open a new session. The first start downloads the program file (about 16 MB) and is slower; later sessions download nothing. A session start waits 40 seconds at most. On a slow line the message shows a command that has no time limit: run it once.
+3. Install the plugins you want in the same way, for example `/plugin install q-write@qkit`. For work on code take `q-code`, `q-lang` and `q-stack`.
+4. Open a new session. The first start downloads the program file (about 18 MB) and is slower; later sessions download nothing. A session start waits 40 seconds at most. On a slow line the message shows a command that has no time limit: run it once.
 5. Type `/q-core:doctor`. The line `program` must say `OK`.
 
 To turn the plugins on for everyone who works in one project, commit this as `.claude/settings.json` in the project. Claude Code then asks each person to install them:
@@ -35,7 +35,8 @@ To turn the plugins on for everyone who works in one project, commit this as `.c
   },
   "enabledPlugins": {
     "q-core@qkit": true, "q-kb@qkit": true, "q-flow@qkit": true, "q-write@qkit": true,
-    "q-design@qkit": true, "q-review@qkit": true, "q-code@qkit": true
+    "q-design@qkit": true, "q-review@qkit": true, "q-code@qkit": true, "q-lang@qkit": true,
+    "q-stack@qkit": true
   }
 }
 ```
@@ -54,14 +55,19 @@ A cloud session is a temporary machine. Choose one of three ways:
 | Way | Steps | Tried |
 |---|---|---|
 | Setup script of the environment | Add the lines below to the setup script of the cloud environment, then start a new session | Yes |
-| claude.ai account | Add the Q Kit marketplace and plugins under the plugins of your claude.ai account; cloud sessions load them from there | Not yet with 4.0 |
+| claude.ai account | Add the Q Kit marketplace and plugins under the plugins of your claude.ai account; cloud sessions load them from there | Not yet with 4.x |
 | Copy into the project | Install by folder with `--env cloud` (section "Install into one project") and commit the result | Install and rollback tried; not yet opened in a new session |
 
 ```bash
 claude plugin marketplace add mquan1192/ai-skills || true
 claude plugin install q-core@qkit || true
 claude plugin install q-write@qkit || true
+claude plugin install q-code@qkit || true
+claude plugin install q-lang@qkit || true
+claude plugin install q-stack@qkit || true
 ```
+
+One line per plugin: take the ones you use. For code, `q-lang` and `q-stack` are worth having: they put nothing into a session until a file of their kind is at hand.
 
 The environment must be able to reach the two hosts below. The network access level **Limited** with **Allow package managers** has them. With **None** the download fails: allow the two hosts, or use the copy in the project. Use one way only: a plugin that is there twice runs its hooks twice (doctor line D8).
 
@@ -93,7 +99,7 @@ The environment must be able to reach the two hosts below. The network access le
    powershell -NoProfile -ExecutionPolicy Bypass -File "<q-core folder>\boot\q-boot.ps1" -From <folder>
    ```
 
-The variable `QKIT_BIN_SOURCE=<folder>` does the same for every session. The plugins themselves can come from a disk too: unzip `qkit-v4.2.0.zip` and add that folder with `/plugin marketplace add <folder>`.
+The variable `QKIT_BIN_SOURCE=<folder>` does the same for every session. The plugins themselves can come from a disk too: unzip `qkit-v4.3.0.zip` and add that folder with `/plugin marketplace add <folder>`.
 
 ## Messages you may see
 
@@ -118,7 +124,7 @@ Cases without a clear message, on Windows:
 
 ## Install into one project
 
-`q setup` installs or upgrades the whole set in one project from a copy of Q Kit on disk. Use it for a project that was installed by the installer of 3.x, or to put the skills into the project for cloud sessions. Unzip `qkit-v4.2.0.zip` or clone the repository, then run in that folder:
+`q setup` installs or upgrades the whole set in one project from a copy of Q Kit on disk. Use it for a project that was installed by the installer of 3.x, or to put the skills into the project for cloud sessions. Unzip `qkit-v4.3.0.zip` or clone the repository, then run in that folder:
 
 ```bash
 sh plugins/q-core/boot/q-boot.sh
@@ -133,11 +139,18 @@ plugins/q-core/bin/q setup apply --target <project> --expect <digest from plan>
 | `q setup rollback --target <project>` | Shows what going back would do; add `--apply` to do it |
 | `q setup backups --target <project>` | Lists the backups |
 
+`apply` also writes one paragraph of at most 400 characters into the project's `CLAUDE.md`, and `plan` names it: Claude opens the Q Kit skill that fits the task, also after a process skill of another set. Your own text stays. `--no-claude-md` leaves it out. When you installed with `/plugin`, one command adds it, and `--uninstall` takes it out again:
+
+```bash
+q setup plugin core --target <project>            # dry run
+q setup plugin core --target <project> --apply
+```
+
 For cloud sessions the Q Kit folder must be inside the project: add `--env cloud` to `plan` and `apply`, then commit the files. This copies the skills of `q-kb`, `q-flow` and `q-design` into `.claude/skills/`, and the program into `.claude/qkit/bin/`. When you do this on Windows, first run `plugins\q-core\bin\q setup fetch --target linux-x64`, so that the Linux program is copied too. From then on the hooks of the project run a program file that lies in git: whoever reviews a pull request must check every change in `.claude/qkit/bin/`, by comparing the SHA-256 of the file with `plugins/q-core/boot/SHA256SUMS` of that version in the Q Kit repository. All options and exit codes: `tools/install/README.md`.
 
 An install for your own machine (without `--env cloud`) writes an absolute path of this machine into `.claude/settings.json`: do not commit that change. In a project with `.git` the installer adds `.qkit-backup/` and `.claude/qkit/` to `.gitignore`. The backup folder keeps the original `settings.json`, which may hold keys or tokens: do not share it.
 
-Upgrading from an older version: [`UPGRADING.en.md`](../../UPGRADING.en.md), section "From 4.1.0 to 4.2.0", "From 4.0.0 to 4.1.0" or "To 4.0.0".
+Upgrading from an older version: [`UPGRADING.en.md`](../../UPGRADING.en.md), section "From 4.2.0 to 4.3.0", "From 4.1.0 to 4.2.0", "From 4.0.0 to 4.1.0" or "To 4.0.0".
 
 ## Doctor
 

@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-flow:card: luồng card cho thay đổi code và script
 
-Gói `q-flow` · phiên bản 4.2.0 · skill do mô hình tự gọi hoặc người dùng gõ · chạy được một mình (chế độ `solo`, mặc định)
+Gói `q-flow` · phiên bản 4.3.0 · skill do mô hình tự gọi hoặc người dùng gõ · chạy được một mình (chế độ `solo`, mặc định)
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -42,11 +42,14 @@ Lệnh nào đọc, lệnh nào ghi: bảng ở [solo.md](references/solo.md), m
 | 1 | Tạo card | Chép `<paths.cards>/_TEMPLATE/` thành `<paths.cards>/<NNN>-<slug>/`; điền vùng, đường dẫn bảo vệ, Acceptance, mức `risk_class` |
 | 2 | Baseline (một lần, trước khi sửa) | Ghi đường về ở mục Rollback, rồi `manifest <card> --baseline --as SOLO`; không có git thì thêm `--keep-copy` |
 | 3 | Sửa tại chỗ | Chỉ trong vùng của card; sửa lỗi thì viết test hỏng trước và ghi bằng `checkpoint ... --check "RED: ..."` |
-| 4 | Gate | `scope-check <card>`, rồi `gate <card> --as SOLO`: quét bí mật, chạy mọi `test_*.py` trong vùng và mọi lệnh `gate.tests` |
-| 5 | Đóng băng | `ticket send <card> --as SOLO --to REVIEW --phase REVIEW`, `ticket accept <card> --as SOLO` |
-| 6 | Review | Sub-agent chỉ đọc, rồi `ticket done <card> --as SOLO --agent "subagent:<model>" --report receipts/review-NN.md --note "PASS ..."` |
-| 7 | Release | `scope-check`, `intake <card>`, `release <card> --if-safe --as SOLO --dry-run`, rồi bỏ `--dry-run` |
+| 4 | Gate, đóng băng | `review start <card> --as SOLO`: xem file ngoài vùng, quét bí mật, chạy mọi `test_*.py` trong vùng và mọi lệnh `gate.tests`, gửi và nhận vé review |
+| 5 | Review | Sub-agent chỉ đọc, rồi `review done <card> --as SOLO --agent "subagent:<model>" --report receipts/review-NN.md --note "PASS ..."`: ghi kết luận, in luôn những gì `release` sẽ kiểm |
+| 6 | Release | `release <card> --if-safe --as SOLO --dry-run`, rồi bỏ `--dry-run` |
 | - | Tổng quan | `board` (ghi lại `PROGRESS.md`), `stale` (vé chờ quá lâu) |
+
+Card mức `low` không phải sửa lại lần nào: 5 lệnh (baseline, `review start`, `review done`, `release` hai lần), sửa lỗi thêm một `checkpoint`.
+Lệnh rời (`scope-check`, `gate`, `ticket send`, `ticket accept`, `ticket done`, `intake`) vẫn dùng được khi cần làm lại một phần;
+lệnh gộp kiểm đúng như từng lệnh rời, không bỏ bước nào.
 
 ```mermaid
 flowchart TD
@@ -68,7 +71,9 @@ Bảng đủ: [solo.md](references/solo.md), mục 1. Mốc 200 dòng trong bả
 **Review độc lập.** Claude so digest hiện tại với digest trong vé, rồi giao cho một sub-agent chỉ có quyền Read, Grep, Glob:
 card, digest, file đã đổi, bản cũ hoặc diff, không kèm lý lẽ của mình. Sub-agent trả một dòng cho mỗi tiêu chí (đạt, không đạt,
 không kiểm được), phát hiện kèm `file:line`, điều chưa xét, và `PASS` hoặc `FAIL`. Câu trả lời được lưu nguyên văn làm báo cáo;
-không có báo cáo thì không có PASS. Digest đổi trong lúc review thì kết quả là `OUTDATED`. Một `FAIL` được một vòng sửa; sau hai
+không có báo cáo thì không có PASS. Lệnh cũng đọc báo cáo: báo cáo tự kết luận FAIL, có dòng "Not met" hoặc "FAIL", còn lỗi Critical
+hoặc Major, hay không có `file:line` nào thì không ghi được PASS, và lời từ chối nêu đúng dòng đó. Dòng nào lệnh không chắc thì
+chỉ cảnh báo. Lệnh đọc bảng, dòng tiêu chí và nhãn mức độ, không đọc câu văn tự do, nên vẫn cần tự đọc báo cáo. Digest đổi trong lúc review thì kết quả là `OUTDATED`. Một `FAIL` được một vòng sửa; sau hai
 vòng cùng một vấn đề thì dừng và xem lại thiết kế.
 
 **Đầu vào:** `.workflow/workflow.config.json`, `CARD.md` của card, các file trong vùng.
@@ -147,7 +152,8 @@ Có skill `q-write` thì báo cáo dùng skill đó; có thư mục `.qkb/` thì
 | `protected_paths` | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.workflow/workflow.config.json`, `hooks/`, `migrations/` ... | Đổi thì cần dòng duyệt |
 
 **Giới hạn đã biết:** lệnh in tiếng Anh; review solo dựa vào sub-agent của Claude Code, không thay được người kiểm với thay đổi
-nhạy cảm; `release` không tự chạy `scope-check`, nên test nằm ngoài vùng bị làm yếu chỉ lệnh đó thấy.
+nhạy cảm; `release` không tự chạy `scope-check`, nên test nằm ngoài vùng bị làm yếu chỉ `scope-check`, `review start`, `review done`
+thấy. Trong dự án git, file mà git bỏ qua (như `target/`) chỉ được đếm, `scope-check --ignored` liệt kê.
 
 **Xử lý sự cố**
 
@@ -160,5 +166,7 @@ nhạy cảm; `release` không tự chạy `scope-check`, nên test nằm ngoài
 | Release báo `OUTDATED` | File, `gate.tests` hoặc luật release đổi sau gate | Chạy gate lại |
 | Review `OUTDATED` | File đổi sau khi đóng băng | Đóng vé bằng ghi chú `OUTDATED ...`, gate và đóng băng lại |
 | `ticket done` từ chối PASS | Thiếu `--report`, hoặc báo cáo đã dùng cho vé khác | Lưu câu trả lời của người review rồi đưa đường dẫn vào `--report` |
+| Từ chối PASS vì nội dung báo cáo | Báo cáo tự ghi FAIL, "Not met", lỗi Critical / Major, hoặc không có `file:line` | Mở dòng mà thông báo nêu. Ghi `FAIL` rồi sửa, hoặc cho review lại; không sửa báo cáo |
+| `review start` dừng vì file ngoài vùng | Có file đổi ngoài vùng của card | Thêm file vào card, hoặc nêu lý do bằng `--outside "..."` |
 
 **Kiểm thử:** lệnh card được kiểm bằng bài kiểm tra Rust của crate `qflow` trong kho mã.

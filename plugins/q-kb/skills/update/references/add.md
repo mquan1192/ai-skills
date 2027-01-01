@@ -34,6 +34,8 @@ mean the same). A line without a label goes back to the requester. Every `[CODE]
    documents > user statements > existing KB text; say so, do not decide silently.
 6. Paths per `conventions.md` § 1; superseded content → historical per § 2.
 7. Keep pages compact: update the existing line or section instead of adding duplicates. A new page goes into `INDEX.md`.
+8. New or edited section: `kb-ask` / `kb-words` (`conventions.md` § 5).
+9. A decision about code cites the file or the lines it binds (`path:start-end`): `q kb brief` then shows it before that code is changed.
 
 ## 4. Then
 

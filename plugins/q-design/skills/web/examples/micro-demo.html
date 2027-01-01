@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Micro-interactions demo</title>
+<!-- Both themes are the page's own: Dark Reader and automatic dark modes leave the colours alone (references/light-dark-themes.md). -->
+<meta name="darkreader-lock">
+<meta name="color-scheme" content="only light">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="../tokens/design-tokens.css">
+<link rel="stylesheet" href="../tokens/effects.css">
+<link rel="stylesheet" href="effects.css">
+<link rel="stylesheet" href="micro-interactions.css">
+<link rel="stylesheet" href="micro-demo.css">
+<link rel="stylesheet" href="theme-switch.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-right" viewBox="0 0 20 20"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></symbol><symbol id="i-check" viewBox="0 0 20 20"><path d="m4 10.5 4 4 8-9"/></symbol><symbol id="i-x" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></symbol><symbol id="i-copy" viewBox="0 0 20 20"><path d="M7 7h9v9H7zM13 7V4H4v9h3"/></symbol><symbol id="i-load" viewBox="0 0 20 20"><path d="M10 3v9M6 8.5l4 4 4-4M4 16.5h12"/></symbol><symbol id="i-up" viewBox="0 0 20 20"><path d="m5 12 5-5 5 5"/></symbol><symbol id="i-down" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></symbol><symbol id="i-sort" viewBox="0 0 20 20"><path d="M10 16V4M5.5 8.5 10 4l4.5 4.5"/></symbol><symbol id="i-grip" viewBox="0 0 20 20"><path d="M7.5 5v.01M12.5 5v.01M7.5 10v.01M12.5 10v.01M7.5 15v.01M12.5 15v.01" stroke-width="2.5"/></symbol><symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></symbol><symbol id="i-minus" viewBox="0 0 20 20"><path d="M4 10h12"/></symbol><symbol id="i-pen" viewBox="0 0 20 20"><path d="M4 16h3l9-9-3-3-9 9zM11.5 5.5l3 3"/></symbol><symbol id="i-eye" viewBox="0 0 20 20"><path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="10" cy="10" r="2.2"/></symbol><symbol id="i-shut" viewBox="0 0 20 20"><path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5zM4 16 16 4"/></symbol><symbol id="i-warn" viewBox="0 0 20 20"><path d="M10 3 2 17h16zM10 8v4M10 14.5v.01"/></symbol><symbol id="i-off" viewBox="0 0 20 20"><path d="M3 3l14 14M6 15h9M5.5 9A4 4 0 0 0 6 15M9 5.6a4.5 4.5 0 0 1 6 4.4 3 3 0 0 1 2 4"/></symbol></svg>
+<div class="app">
+  <aside class="side q-glass--frosted q-safe-top" aria-label="Sections">
+    <h1>Micro-interactions</h1>
+    <nav id="nav">
+      <span class="q-fx-nav-pill" aria-hidden="true"></span>
+      <a href="#open" aria-current="true">Open, fold, close</a>
+      <a href="#do">Copy, load, save</a>
+      <a href="#list">Lists and tables</a>
+      <a href="#form">Form fields</a>
+      <a href="#risk">Risky actions</a>
+      <a href="#save">Saved, unsaved, loading</a>
+      <a href="#ai">Assistant at work</a>
+    </nav>
+  </aside>
+  <div>
+    <header class="top q-glass--frosted q-safe-inline">
+      <strong>Micro-interactions</strong>
+      <div class="q-theme-switch" data-q-theme-switch role="radiogroup" aria-label="Theme">
+<input type="radio" name="mi-theme" id="mi-theme-auto" value="auto" autocomplete="off" checked><label for="mi-theme-auto" title="Automatic: follows your device"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 16h16M6 16a4 4 0 0 1 8 0M10 8V2.5M7.5 5 10 2.5 12.5 5M3.6 10.2l1.3 1M16.4 10.2l-1.3 1"/></svg><span>Auto</span></label>
+<input type="radio" name="mi-theme" id="mi-theme-light" value="light" autocomplete="off"><label for="mi-theme-light"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="3.4"/><path d="M10 2v1.8M10 16.2V18M2 10h1.8M16.2 10H18M4.3 4.3l1.3 1.3M14.4 14.4l1.3 1.3M15.7 4.3l-1.3 1.3M5.6 14.4l-1.3 1.3"/></svg><span>Light</span></label>
+<input type="radio" name="mi-theme" id="mi-theme-dark" value="dark" autocomplete="off"><label for="mi-theme-dark"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16.8 11.6A7 7 0 1 1 8.4 3.2a5.6 5.6 0 0 0 8.4 8.4z"/></svg><span>Dark</span></label>
+</div>
+    </header>
+    <main>
+      <div class="intro stack">
+        <p>The 30 patterns of references/effects-actions.md and effects-status.md, each with its catalogue id. Classes come from micro-interactions.css, behaviour from micro-interactions.js. All waits and results on this page are simulated.</p>
+        <div class="row"><button type="button" id="rm" aria-pressed="false">Simulate reduced motion</button><a href="effects-demo.html">Effects demo</a></div>
+        <nav class="jump" aria-label="Jump to"><a href="#open">Open, fold, close</a><a href="#do">Copy, load, save</a><a href="#list">Lists and tables</a><a href="#form">Form fields</a><a href="#risk">Risky actions</a><a href="#save">Saved, unsaved, loading</a><a href="#ai">Assistant at work</a></nav>
+      </div>
+      <section id="open">
+        <h2>Open, fold, close</h2>
+        <p class="muted">Parts of a page that come and go where they are.</p>
+        <div class="grid">
+        <article class="demo" id="E-ACC-1">
+          <header><h3>Section that opens</h3><code>E-ACC-1</code></header>
+          <p class="use">Use for details that only some readers need, under a heading that says what they are.</p>
+          <div class="stage">
+            <h4><button type="button" class="fold-head" data-part="button" aria-expanded="false" aria-controls="acc-body"><svg class="icon q-fx-fold-mark" aria-hidden="true" focusable="false"><use href="#i-right"/></svg>Delivery and returns</button></h4>
+            <div class="q-fx-fold" data-part="body" id="acc-body"><div><p class="pad muted">Orders placed before 14:00 leave the same day. You can send an item back within 30 days. <a href="#E-ACC-1">Return form</a></p></div></div>
+          </div>
+          <footer><div class="controls"><span class="muted">Use the control itself.</span></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-ACC-2">
+          <header><h3>Switch with sub-options</h3><code>E-ACC-2</code></header>
+          <p class="use">Use when a setting has choices that make sense only while it is on.</p>
+          <div class="stage">
+            <div class="switch-row"><span id="acc2-label">Weekly summary</span><button type="button" role="switch" class="q-fx-switch" data-part="button" aria-checked="false" aria-labelledby="acc2-label"></button></div>
+            <div class="q-fx-fold" data-part="body"><div><div class="pad stack"><label class="check"><input type="checkbox" checked>Open tasks</label><label class="check"><input type="checkbox">Finished tasks</label></div></div></div>
+          </div>
+          <footer><div class="controls"><span class="muted">Use the control itself.</span></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-ACC-3">
+          <header><h3>Show more</h3><code>E-ACC-3</code></header>
+          <p class="use">Use for a long text in a list of other things, when the first lines are enough for most.</p>
+          <div class="stage">
+            <div class="q-fx-more" data-part="body" id="more-body"><p class="muted">The meeting room is free again from Monday. The table was moved to the window, the screen has a new cable, and the camera now covers all eight seats. Please leave the door open after your meeting so that the next group can see it is free. Bookings longer than two hours need a short note, because two teams share the room on Tuesday and Thursday. Lost property is kept at the front desk for a month.</p></div>
+            <button type="button" class="quiet" data-part="button" aria-expanded="false" aria-controls="more-body"><span class="q-fx-swap q-fx-swap--start" data-part="swap"><span data-face="closed" class="is-on">Show more</span><span data-face="open">Show less</span></span></button>
+          </div>
+          <footer><div class="controls"><span class="muted">Use the control itself.</span></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-ALT-1">
+          <header><h3>Notice that closes</h3><code>E-ALT-1</code></header>
+          <p class="use">Use when a message stays until it is read. An error that needs action has no timer.</p>
+          <div class="stage">
+            <ul data-part="list" tabindex="-1" aria-label="Notices">
+              <li class="q-fx-leave notice notice--bad"><div><div class="box"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg><span class="grow">Card payment was refused. Check the card number.</span><button type="button" class="square" data-close aria-label="Close: card payment refused"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></div></div></li>
+              <li class="q-fx-leave notice"><div><div class="box"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span class="grow">Backup finished at 09:41.</span><button type="button" class="square" data-close aria-label="Close: backup finished"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></div></div></li>
+              <li class="q-fx-leave notice"><div><div class="box"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span class="grow">Two people joined the project.</span><button type="button" class="square" data-close aria-label="Close: two people joined"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></div></div></li>
+            </ul>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Reset</button></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        </div>
+      </section>
+
+      <section id="do">
+        <h2>Copy, load, save</h2>
+        <p class="muted">The result shows on the control that was used.</p>
+        <div class="grid">
+        <article class="demo" id="E-CPY-1">
+          <header><h3>Copy</h3><code>E-CPY-1</code></header>
+          <p class="use">Use beside a code, a key or a link that people paste somewhere else.</p>
+          <div class="stage">
+            <div class="row"><code class="copy-text" data-part="text">INV-2026-0417</code><button type="button" data-part="button"><span class="q-fx-swap" data-part="swap"><span data-face="rest" class="is-on"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg>Copy</span><span data-face="done"><svg class="icon good" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>Copied</span><span data-face="fail"><svg class="icon bad" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg>Press Ctrl+C</span></span></button></div>
+          </div>
+          <footer><div class="controls"><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-DL-1">
+          <header><h3>Download in the button</h3><code>E-DL-1</code></header>
+          <p class="use">Use when a file takes more than a second to prepare and its size is known.</p>
+          <div class="stage">
+            <div class="row"><button type="button" class="q-fx-fetch" data-part="button" data-begin="Download started" data-end="Download cancelled"><span class="q-fx-swap" data-part="swap"><span data-face="rest" class="is-on"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-load"/></svg>Download report</span><span data-face="busy">Downloading <span data-part="part" class="num">0 %</span></span><span data-face="done"><svg class="icon good" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>Saved</span><span data-face="fail"><svg class="icon bad" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg>Failed, try again</span></span></button>
+            <button type="button" class="q-fx-dock" data-part="stop">Cancel</button><span class="q-fx-sr" data-part="track" role="progressbar" aria-label="Download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></span></div>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Play</button><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-UP-1">
+          <header><h3>Upload with one bar per file</h3><code>E-UP-1</code></header>
+          <p class="use">Use when people send several files and each can fail alone.</p>
+          <div class="stage">
+            <div class="zone q-fx-drop" data-part="zone"><label class="file"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg>Choose files<input type="file" multiple data-part="input" class="q-fx-sr"></label><span class="muted">or drop them here. Nothing leaves this page.</span></div>
+            <p class="muted hint">Uploaded: <span data-part="total" class="num">0 / 0</span></p>
+            <ul class="files" data-part="list"></ul>
+            <template><li><div class="row"><span class="name" data-part="name"></span><span class="q-fx-swap q-fx-swap--end" data-part="swap"><span data-face="busy" class="is-on"><i class="q-fx-ring" aria-hidden="true"></i><span data-part="part" class="num">0 %</span></span><span data-face="done"><svg class="icon good" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>Uploaded</span><span data-face="fail"><svg class="icon bad" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg>Failed</span></span><button type="button" class="square" data-part="drop" title="Remove"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></div>
+              <div class="q-fx-bar-track" data-part="track" role="progressbar" aria-label="Upload" aria-valuemin="0" aria-valuemax="100"><div class="q-fx-bar-fill"></div></div>
+              <button type="button" class="quiet" data-part="again" hidden>Try again</button></li></template>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Add three sample files</button><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure of the second</label></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-PRG-1">
+          <header><h3>Waiting bar that becomes a progress bar</h3><code>E-PRG-1</code></header>
+          <p class="use">Use when the total is unknown at first, such as a queue before an export.</p>
+          <div class="stage">
+            <div class="stack"><div class="row between muted"><span class="q-fx-swap q-fx-swap--start" data-part="swap"><span data-face="rest" class="is-on">Not started</span><span data-face="wait">Waiting for a free place</span><span data-face="busy">Exporting <span data-part="part" class="num">0 %</span></span><span data-face="done">Export finished</span><span data-face="fail">Export stopped at the server</span></span></div>
+            <div class="q-fx-bar-track" data-part="track" role="progressbar" aria-label="Export" aria-valuemin="0" aria-valuemax="100"><div class="q-fx-bar-fill" data-part="bar"></div></div></div>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Play</button><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-BTN-5">
+          <header><h3>Button that confirms</h3><code>E-BTN-5</code></header>
+          <p class="use">Use for a save that stays on the page, so the result shows where the press was.</p>
+          <div class="stage">
+            <button type="button" class="primary" data-part="button"><span class="q-fx-swap" data-part="swap"><span data-face="rest" class="is-on">Save changes</span><span data-face="busy"><i class="q-fx-ring" aria-hidden="true"></i>Saving…</span><span data-face="done"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>Saved</span></span></button>
+            <div class="q-fx-field-error error" data-part="error"><p>Not saved: the server did not answer. Your text is still here.</p></div>
+          </div>
+          <footer><div class="controls"><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        </div>
+      </section>
+
+      <section id="list">
+        <h2>Lists and tables</h2>
+        <p class="muted">Rows leave, move and are changed without losing the place.</p>
+        <div class="grid">
+        <article class="demo" id="E-ROW-4">
+          <header><h3>Delete with undo</h3><code>E-ROW-4</code></header>
+          <p class="use">Use for a delete that is easy to take back; it asks nothing first.</p>
+          <div class="stage">
+            <ul class="lines" data-part="list" tabindex="-1" aria-label="Contacts"><li class="q-fx-leave"><div><div class="line"><span class="grow">Aiko</span><button type="button" data-remove aria-label="Delete Aiko">Delete</button></div></div></li><li class="q-fx-leave"><div><div class="line"><span class="grow">Binh</span><button type="button" data-remove aria-label="Delete Binh">Delete</button></div></div></li><li class="q-fx-leave"><div><div class="line"><span class="grow">Clara</span><button type="button" data-remove aria-label="Delete Clara">Delete</button></div></div></li></ul>
+            <div class="q-fx-field-error error" data-part="error"><p>Not deleted: the server did not answer.</p></div>
+            <div class="bar q-fx-dock" data-part="undo"><span class="grow" data-part="label">Nothing deleted</span><button type="button" data-part="back">Undo</button><i class="q-fx-dock-clock" data-part="clock" aria-hidden="true"></i></div>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Reset</button><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-DND-1">
+          <header><h3>Order by hand</h3><code>E-DND-1</code></header>
+          <p class="use">Use for a short list whose order has a meaning. Drag the grip, press Space and the arrows, or use the buttons.</p>
+          <div class="stage">
+            <ol class="sort q-fx-sort" data-part="list"><li><button type="button" class="square q-fx-sort-grip" aria-label="Move Title" aria-pressed="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-grip"/></svg></button><span class="grow">Title</span><button type="button" class="square" data-move="-1" aria-label="Title: up"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button><button type="button" class="square" data-move="1" aria-label="Title: down"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button></li><li><button type="button" class="square q-fx-sort-grip" aria-label="Move Summary" aria-pressed="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-grip"/></svg></button><span class="grow">Summary</span><button type="button" class="square" data-move="-1" aria-label="Summary: up"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button><button type="button" class="square" data-move="1" aria-label="Summary: down"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button></li><li><button type="button" class="square q-fx-sort-grip" aria-label="Move Chart" aria-pressed="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-grip"/></svg></button><span class="grow">Chart</span><button type="button" class="square" data-move="-1" aria-label="Chart: up"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button><button type="button" class="square" data-move="1" aria-label="Chart: down"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button></li><li><button type="button" class="square q-fx-sort-grip" aria-label="Move Table" aria-pressed="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-grip"/></svg></button><span class="grow">Table</span><button type="button" class="square" data-move="-1" aria-label="Table: up"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-up"/></svg></button><button type="button" class="square" data-move="1" aria-label="Table: down"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"/></svg></button></li></ol>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Reset</button></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-ROW-5">
+          <header><h3>Rows that travel after a sort</h3><code>E-ROW-5</code></header>
+          <p class="use">Use in a table of up to 20 rows, so the eye can follow one row to its new place.</p>
+          <div class="stage">
+            <div class="scroll" tabindex="0" role="group" aria-label="Orders"><table><thead><tr><th aria-sort="none"><button type="button" data-sort="0">Customer<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sort"/></svg></button></th><th aria-sort="none"><button type="button" data-sort="1">Date<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sort"/></svg></button></th><th aria-sort="none" class="num"><button type="button" data-sort="2">Total<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sort"/></svg></button></th></tr></thead>
+            <tbody class="q-fx-travel" data-part="rows"><tr><td>Marsh</td><td data-v="2026-04-02">2026-04-02</td><td class="num" data-v="320">320</td></tr><tr><td>Alder</td><td data-v="2026-04-09">2026-04-09</td><td class="num" data-v="85">85</td></tr><tr><td>Willow</td><td data-v="2026-03-28">2026-03-28</td><td class="num" data-v="1240">1240</td></tr><tr><td>Birch</td><td data-v="2026-04-05">2026-04-05</td><td class="num" data-v="410">410</td></tr></tbody></table></div>
+          </div>
+          <footer><div class="controls"><span class="muted">Use the control itself.</span></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-BULK-1">
+          <header><h3>Actions for chosen rows</h3><code>E-BULK-1</code></header>
+          <p class="use">Use when the same action is often needed for several rows.</p>
+          <div class="stage">
+            <table><thead><tr><th class="pick"><label><input type="checkbox" data-part="all" aria-label="Choose all" autocomplete="off"></label></th><th>File</th><th class="num">Size</th></tr></thead><tbody><tr data-row-name="Plan"><td class="pick"><label><input type="checkbox" data-part="pick" aria-label="Choose Plan" autocomplete="off"></label></td><td>Plan</td><td class="num">12 KB</td></tr><tr data-row-name="Budget"><td class="pick"><label><input type="checkbox" data-part="pick" aria-label="Choose Budget" autocomplete="off"></label></td><td>Budget</td><td class="num">48 KB</td></tr><tr data-row-name="Notes"><td class="pick"><label><input type="checkbox" data-part="pick" aria-label="Choose Notes" autocomplete="off"></label></td><td>Notes</td><td class="num">3 KB</td></tr></tbody></table>
+            <div class="bar q-fx-dock" data-part="bar"><div class="q-fx-swap q-fx-swap--block grow" data-part="swap"><div data-face="pick" class="is-on"><span class="grow"><b data-part="number">0</b> chosen</span><span class="row"><button type="button" class="quiet" data-part="none">Clear</button><button type="button" data-part="act">Archive</button></span></div><div data-face="done"><span class="grow" data-part="result">Archived</span><button type="button" data-part="back">Undo</button></div></div><i class="q-fx-dock-clock" data-part="clock" aria-hidden="true"></i></div>
+            <div class="q-fx-field-error error" data-part="error"><p>Not archived: the server did not answer. Try again.</p></div>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Reset</button><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-PNL-1">
+          <header><h3>Details beside the list</h3><code>E-PNL-1</code></header>
+          <p class="use">Use when people compare several items and should not lose their place in the list. Below 768 px it fills the screen.</p>
+          <div class="stage">
+            <div class="shelf"><ul data-part="list"><li><button type="button" data-row data-place="Osaka" data-mail="204" aria-current="false">Aiko</button></li><li><button type="button" data-row data-place="Da Nang" data-mail="118" aria-current="false">Binh</button></li><li><button type="button" data-row data-place="Lisbon" data-mail="371" aria-current="false">Clara</button></li><li><button type="button" data-row data-place="Pune" data-mail="096" aria-current="false">Dev</button></li></ul>
+            <dialog class="q-fx-side" data-part="panel" aria-label="Contact"><button type="button" class="square quiet" data-part="close" aria-label="Close details"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button><div class="q-fx-swap q-fx-swap--block" data-part="swap"><div data-face="a" class="is-on"><h4 data-slot="name"></h4><dl><dt>Office</dt><dd data-slot="place"></dd><dt>Extension</dt><dd data-slot="mail"></dd></dl></div><div data-face="b"><h4 data-slot="name"></h4><dl><dt>Office</dt><dd data-slot="place"></dd><dt>Extension</dt><dd data-slot="mail"></dd></dl></div></div></dialog></div>
+          </div>
+          <footer><div class="controls"><span class="muted">Use the control itself.</span></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-EDT-1">
+          <header><h3>Edit in place</h3><code>E-EDT-1</code></header>
+          <p class="use">Use for one short value that is read often and changed now and then.</p>
+          <div class="stage">
+            <label for="edt-input">Project name</label>
+            <div class="edit-place"><button type="button" data-part="view" aria-describedby="edt-hint"><span data-part="text">Spring catalogue</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pen"/></svg></button><input type="text" id="edt-input" data-part="input" autocomplete="off" hidden></div>
+            <p class="muted hint"><span class="q-fx-swap q-fx-swap--start" data-part="swap"><span data-face="rest" class="is-on"><span id="edt-hint">Enter saves, Esc gives the old name back</span></span><span data-face="busy"><i class="q-fx-ring" aria-hidden="true"></i>Saving…</span><span data-face="done"><svg class="icon good" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>Saved</span><span data-face="fail"><svg class="icon bad" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg>Not saved. Press Enter to try again</span></span></p>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Reset</button><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        </div>
+      </section>
+
+      <section id="form">
+        <h2>Form fields</h2>
+        <p class="muted">Help while typing, never shaking.</p>
+        <div class="grid">
+        <article class="demo" id="E-NUM-1">
+          <header><h3>Number that steps</h3><code>E-NUM-1</code></header>
+          <p class="use">Use for a small amount that people change by one or two.</p>
+          <div class="stage">
+            <label for="num-input">Tickets</label>
+            <div class="row"><div class="stepper"><button type="button" class="square" data-part="less" aria-label="One ticket less"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-minus"/></svg></button><span class="q-fx-notch"><input type="number" id="num-input" data-part="input" min="0" max="9" value="2" inputmode="numeric" autocomplete="off" aria-describedby="num-why"><span data-part="old" aria-hidden="true"></span><span data-part="show" aria-hidden="true"></span></span><button type="button" class="square" data-part="more" aria-label="One ticket more"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg></button></div><span>Total <b class="num" data-slot="total">24</b></span></div>
+            <p class="muted hint" id="num-why"><span class="q-fx-swap q-fx-swap--start" data-part="swap"><span data-face="rest" class="is-on">0 to 9 per order</span><span data-face="min">No fewer than 0</span><span data-face="max">No more than 9 per order</span></span></p>
+          </div>
+          <footer><div class="controls"><span class="muted">Use the control itself.</span></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-PWD-1">
+          <header><h3>Password with live rules</h3><code>E-PWD-1</code></header>
+          <p class="use">Use where a new password is chosen, never where an old one is entered.</p>
+          <div class="stage">
+            <form class="stack"><input type="text" autocomplete="username" value="sample" aria-label="User name" hidden><div><label for="pwd-input">New password</label><div class="field-end"><input type="password" id="pwd-input" data-part="input" autocomplete="new-password" aria-describedby="pwd-rules"><button type="button" class="square" data-part="button" aria-pressed="false" aria-label="Show password"><span class="q-fx-swap"><span data-face="shut" class="is-on"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-eye"/></svg></span><span data-face="open"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-shut"/></svg></span></span></button></div></div>
+            <div class="meter-row"><div class="q-fx-meter" data-part="meter" data-level="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span class="q-fx-swap q-fx-swap--end" data-part="word"><span data-face="none" class="is-on">No password</span><span data-face="weak">Weak</span><span data-face="fair">Fair</span><span data-face="good">Strong</span></span></div>
+            <ul class="rules" id="pwd-rules"><li class="q-fx-rule" data-part="rule"><span class="q-fx-swap"><span data-face="no" class="is-on"><i class="dot" aria-hidden="true"></i><span class="q-fx-sr">Missing:</span></span><span data-face="yes"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span class="q-fx-sr">Done:</span></span></span>12 characters or more</li><li class="q-fx-rule" data-part="rule"><span class="q-fx-swap"><span data-face="no" class="is-on"><i class="dot" aria-hidden="true"></i><span class="q-fx-sr">Missing:</span></span><span data-face="yes"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span class="q-fx-sr">Done:</span></span></span>A small and a capital letter</li><li class="q-fx-rule" data-part="rule"><span class="q-fx-swap"><span data-face="no" class="is-on"><i class="dot" aria-hidden="true"></i><span class="q-fx-sr">Missing:</span></span><span data-face="yes"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span class="q-fx-sr">Done:</span></span></span>A digit</li><li class="q-fx-rule" data-part="rule"><span class="q-fx-swap"><span data-face="no" class="is-on"><i class="dot" aria-hidden="true"></i><span class="q-fx-sr">Missing:</span></span><span data-face="yes"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span class="q-fx-sr">Done:</span></span></span>A sign, such as - or !</li></ul></form>
+          </div>
+          <footer><div class="controls"><span class="muted">Use the control itself.</span></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-LEN-1">
+          <header><h3>Characters left</h3><code>E-LEN-1</code></header>
+          <p class="use">Use when a text has a hard limit. It stays quiet until the limit is near.</p>
+          <div class="stage">
+            <div class="row between"><label for="len-input">Short note</label><span class="q-fx-chars muted num" data-part="count">0 / 60</span></div>
+            <div class="q-fx-over"><div data-part="ghost" aria-hidden="true"></div><textarea id="len-input" data-part="input" aria-describedby="len-left">Room 4 is free from noon, please book it</textarea></div>
+            <p class="q-fx-chars muted" id="len-left" data-part="left" style="min-height:1.5em;margin:6px 0"></p><div class="q-fx-field-error error" data-part="error"><p>Shorten the note to send it.</p></div>
+            <button type="button" class="primary" data-part="go">Send note</button>
+          </div>
+          <footer><div class="controls"><span class="muted">Use the control itself.</span></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-CHIP-1">
+          <header><h3>Chips from typed text</h3><code>E-CHIP-1</code></header>
+          <p class="use">Use for a few short values of one kind, such as item codes. Enter or a comma adds one.</p>
+          <div class="stage">
+            <label for="chip-input">Items to move, such as AB-1024</label>
+            <ul class="chips q-fx-travel" data-part="list"><li class="entry" data-stay><input type="text" id="chip-input" data-part="input" autocomplete="off" aria-describedby="chip-note"></li></ul>
+            <p class="muted hint" id="chip-note"><span class="q-fx-swap q-fx-swap--start" data-part="note"><span data-face="rest" class="is-on">Up to 4 codes</span><span data-face="full">4 of 4: remove one to add another</span></span></p>
+            <template><li class="q-fx-chip chip"><span data-part="text"></span><span data-part="why" hidden>not an item code</span><button type="button" title="Remove"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></li></template>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Reset</button></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-ERR-1">
+          <header><h3>Summary of errors</h3><code>E-ERR-1</code></header>
+          <p class="use">Use in a form longer than one screen, where a message beside the field may be out of sight.</p>
+          <div class="stage">
+            <form data-part="form" novalidate><div class="q-fx-fold" data-part="summary" data-fx><div><div class="summary" data-part="alert" role="alert" tabindex="-1"><strong data-part="title"></strong><ul data-part="list"></ul></div></div></div>
+            <div class="stack"><div><label for="err-name">Name</label><input type="text" id="err-name" data-field aria-describedby="err-name-why" autocomplete="name"><div class="q-fx-field-error error" data-part="why" id="err-name-why"><p></p></div></div><div><label for="err-mail">E-mail</label><input type="email" id="err-mail" data-field aria-describedby="err-mail-why" autocomplete="email"><div class="q-fx-field-error error" data-part="why" id="err-mail-why"><p></p></div></div></div>
+            <button type="submit" class="primary">Send</button></form>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Reset</button></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        </div>
+      </section>
+
+      <section id="risk">
+        <h2>Risky actions</h2>
+        <p class="muted">The more it costs to be wrong, the more the control asks for.</p>
+        <div class="grid">
+        <article class="demo" id="E-HOLD-1">
+          <header><h3>Press and hold</h3><code>E-HOLD-1</code></header>
+          <p class="use">Use for a frequent action of medium risk. A short press, a screen reader or reduced motion gets a dialog instead.</p>
+          <div class="stage">
+            <button type="button" class="q-fx-hold danger" data-part="button"><span class="q-fx-swap" data-part="swap"><span data-face="rest" class="is-on">Hold to archive</span><span data-face="holding">Keep holding…</span><span data-face="busy"><i class="q-fx-ring" aria-hidden="true"></i>Archiving…</span><span data-face="hint">Hold for one second</span><span data-face="done"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>Archived</span></span></button>
+            <div class="q-fx-field-error error" data-part="error"><p>Not archived: the server did not answer. Try again.</p></div>
+            <dialog class="q-fx-modal" data-slot="ask" aria-labelledby="hold-title"><h4 id="hold-title">Archive this project?</h4><p class="muted">You can open it again from the archive.</p><div class="row"><button type="button" data-slot="no">Cancel</button><button type="button" class="primary" data-slot="yes">Archive</button></div></dialog>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Reset</button><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-DEL-1">
+          <header><h3>Type the name to delete</h3><code>E-DEL-1</code></header>
+          <p class="use">Use only for a delete that nobody can take back.</p>
+          <div class="stage">
+            <button type="button" class="danger" data-part="open">Delete project…</button>
+            <dialog class="q-fx-modal" data-part="dialog" aria-labelledby="del-title"><h4 id="del-title">Delete “atlas” for good?</h4><p class="muted">12 files go with it. Type <b>atlas</b> to confirm.</p>
+            <div data-part="send"><input type="text" data-part="input" aria-label="Project name" autocomplete="off" autocapitalize="none" spellcheck="false" style="margin-top:12px"><div class="q-fx-field-error error" data-part="error"><p>Not deleted: the server did not answer. Try again.</p></div>
+            <p class="q-fx-sr" data-part="status" role="status"></p><div class="row"><button type="button" data-part="cancel">Cancel</button><button type="button" class="danger" data-part="button"><span class="q-fx-swap" data-part="swap"><span data-face="rest" class="is-on">Delete project</span><span data-face="busy"><i class="q-fx-ring" aria-hidden="true"></i>Deleting…</span><span data-face="done"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>Deleted</span></span></button></div></div></dialog>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Reset</button><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        </div>
+      </section>
+
+      <section id="save">
+        <h2>Saved, unsaved, loading</h2>
+        <p class="muted">What happens by itself, said in words.</p>
+        <div class="grid">
+        <article class="demo" id="E-SAVE-1">
+          <header><h3>Saved by itself</h3><code>E-SAVE-1</code></header>
+          <p class="use">Use for a text that is saved while people type. “Saved” appears only after the server said so.</p>
+          <div class="stage">
+            <div><div class="save-line"><label for="save-text">Draft</label><span class="q-fx-swap q-fx-swap--end muted" data-part="swap"><span data-face="rest" class="is-on">No changes yet</span><span data-face="busy"><i class="q-fx-ring" aria-hidden="true"></i>Saving…</span><span data-face="done"><svg class="icon good" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>Saved at <span data-part="time"></span></span><span data-face="fail"><svg class="icon bad" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg>Not saved</span><span data-face="off"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-off"/></svg>Not saved, offline</span><span data-face="sync"><i class="q-fx-ring" aria-hidden="true"></i>Syncing…</span></span></div>
+            <textarea id="save-text" rows="3">Type here and stop for a moment.</textarea><label class="check"><input type="checkbox" data-slot="offline" autocomplete="off">Offline</label></div>
+          </div>
+          <footer><div class="controls"><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-SAVE-2">
+          <header><h3>Unsaved changes</h3><code>E-SAVE-2</code></header>
+          <p class="use">Use for a settings page with one Save. Try to leave while something is unsaved.</p>
+          <div class="stage">
+            <form data-part="form" class="stack"><div data-line><label for="set-name">Team name</label><input type="text" id="set-name" name="team" value="North" autocomplete="off"></div>
+            <div data-line><label class="check"><input type="checkbox" name="mail" checked autocomplete="off">Mail me about new members</label></div></form>
+            <div class="bar q-fx-dock" data-part="bar"><span class="grow" data-part="label">Unsaved changes: <b data-part="number">0</b></span><button type="button" class="quiet" data-part="reset">Discard</button><button type="button" class="primary" data-part="button"><span class="q-fx-swap" data-part="swap"><span data-face="rest" class="is-on">Save</span><span data-face="busy"><i class="q-fx-ring" aria-hidden="true"></i>Saving</span><span data-face="done"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>Saved</span></span></button></div>
+            <div class="q-fx-field-error error" data-part="error"><p>Not saved: the server did not answer.</p></div>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Try to leave</button><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-RTY-1">
+          <header><h3>Tries again by itself</h3><code>E-RTY-1</code></header>
+          <p class="use">Use for one block of a page that failed while the rest works.</p>
+          <div class="stage">
+            <div class="q-fx-swap q-fx-swap--block panel" data-part="swap"><div data-face="data" class="is-on"><div class="panel-face"><p class="muted">Visitors today</p><p class="big" data-slot="value">1,284</p><p class="muted" data-slot="note">Press Play to load it again.</p></div></div><div data-face="fail"><div class="panel-face stack"><p class="row"><svg class="icon bad" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg>Could not load visitors.</p><p class="muted" data-part="clock" style="min-height:1.5em"></p><button type="button" data-part="now">Try now</button></div></div></div>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Play</button><label class="check"><input type="checkbox" data-fail autocomplete="off">Never succeeds</label></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-SK-2">
+          <header><h3>Skeleton that gives way</h3><code>E-SK-2</code></header>
+          <p class="use">Use when the shape of the content is known and it takes longer than a moment.</p>
+          <div class="stage">
+            <div class="q-fx-swap q-fx-swap--block panel" data-part="swap"><div data-face="data" class="is-on"><div class="panel-face"><p class="muted">Open orders</p><p class="big" data-slot="value">37</p><p class="muted">Updated just now</p></div></div><div data-face="bones"><div class="panel-face" aria-hidden="true"><div class="q-fx-skeleton bone" style="width:38%"></div><div class="q-fx-skeleton bone" style="width:24%;height:28px"></div><div class="q-fx-skeleton bone" style="width:46%"></div></div><span class="q-fx-sr">Loading</span></div><div data-face="fail"><div class="panel-face"><p class="row"><svg class="icon bad" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg>Could not load the orders. Press Replay.</p></div></div></div>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Play</button><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        </div>
+      </section>
+
+      <section id="ai">
+        <h2>Assistant at work</h2>
+        <p class="muted">Long work of an AI assistant, readable and stoppable.</p>
+        <div class="grid">
+        <article class="demo" id="E-AI-1">
+          <header><h3>Steps of a long task</h3><code>E-AI-1</code></header>
+          <p class="use">Use when an assistant works through several steps and people may want to stop it.</p>
+          <div class="stage">
+            <div class="row between"><button type="button" class="fold-head grow" data-part="button" aria-expanded="true" style="width:auto"><svg class="icon q-fx-fold-mark" aria-hidden="true" focusable="false"><use href="#i-right"/></svg><span class="q-fx-swap q-fx-swap--start" data-part="swap"><span data-face="rest" class="is-on">Ready: 3 steps</span><span data-face="busy"><i class="q-fx-ring" aria-hidden="true"></i>Working</span><span data-face="done"><svg class="icon good" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span data-part="sum"></span></span><span data-face="stop">Stopped by you</span><span data-face="fail"><svg class="icon bad" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg>Failed at one step</span></span></button><button type="button" class="q-fx-dock" data-part="stop">Stop</button></div>
+            <div class="q-fx-fold" data-part="body"><div><ol class="steps pad" data-part="list"></ol></div></div>
+            <template><li data-state="todo"><i class="rail" aria-hidden="true"></i><i class="q-fx-link" aria-hidden="true"></i><span class="q-fx-swap"><span data-face="todo" class="is-on"><i class="dot" aria-hidden="true"></i><span class="q-fx-sr">Waiting</span></span><span data-face="busy"><i class="q-fx-ring" aria-hidden="true"></i><span class="q-fx-sr">Running</span></span><span data-face="done"><svg class="icon good" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span class="q-fx-sr">Done</span></span><span data-face="fail"><svg class="icon bad" aria-hidden="true" focusable="false"><use href="#i-x"/></svg><span class="q-fx-sr">Not done</span></span></span><span><span data-part="name"></span><small data-part="note"></small></span></li></template>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Play</button><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-AI-2">
+          <header><h3>Thinking</h3><code>E-AI-2</code></header>
+          <p class="use">Use for a wait of some seconds before an answer, when there are notes worth reading.</p>
+          <div class="stage">
+            <button type="button" class="fold-head" data-part="button" aria-expanded="true"><svg class="icon q-fx-fold-mark" aria-hidden="true" focusable="false"><use href="#i-right"/></svg><span class="q-fx-swap q-fx-swap--start" data-part="swap"><span data-face="rest" class="is-on">Notes</span><span data-face="busy"><span class="q-fx-sweep">Thinking…</span></span><span data-face="done"><span data-part="sum"></span></span></span></button>
+            <div class="q-fx-fold" data-part="body"><div><p class="pad muted" data-part="text" style="min-height:7.5em"></p></div></div>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Play</button></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-AI-3">
+          <header><h3>Answer that arrives in pieces</h3><code>E-AI-3</code></header>
+          <p class="use">Use for a long answer that can be read while it grows. Scroll up while it runs.</p>
+          <div class="stage">
+            <div class="answer"><div class="answer-box" data-part="box" tabindex="0" role="group" aria-label="Answer"><span data-part="text">The answer appears here.</span><i class="q-fx-caret" data-part="caret" aria-hidden="true" hidden></i></div><button type="button" class="q-fx-dock" data-part="jump">Jump to latest</button></div>
+            <div class="q-fx-field-error error" data-part="error"><p>The answer broke off. Ask again.</p></div>
+            <div class="row" style="margin-top:12px;flex-wrap:nowrap"><input type="text" class="grow" value="How do I water a fern?" aria-label="Question" autocomplete="off"><button type="button" class="primary" data-part="button"><span class="q-fx-swap" data-part="swap"><span data-face="again" class="is-on">Send</span><span data-face="stop">Stop</span></span></button></div>
+          </div>
+          <footer><div class="controls"><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        <article class="demo" id="E-AI-4">
+          <header><h3>Asks before it acts</h3><code>E-AI-4</code></header>
+          <p class="use">Use before an assistant runs a command that changes something. One question at a time.</p>
+          <div class="stage">
+            <div class="asks" data-part="list" tabindex="-1" role="group" aria-label="Commands to approve"><p class="muted">Press Play: two commands wait for your answer.</p></div>
+            <template><div class="card-ask"><span class="q-fx-swap q-fx-swap--start" data-part="swap"><span data-face="ask" class="is-on">Run this command?</span><span data-face="busy"><i class="q-fx-ring" aria-hidden="true"></i>Running <code data-part="command"></code></span><span data-face="done"><svg class="icon good" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span data-part="result"></span></span><span data-face="fail"><svg class="icon bad" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg><span data-part="why">Failed</span></span><span data-face="no"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"/></svg>Denied, not run</span></span>
+              <div class="q-fx-fold" data-part="body"><div><pre data-part="command"></pre><div class="row"><button type="button" class="primary" data-part="yes">Allow</button><button type="button" data-part="no">Deny</button></div></div></div></div></template>
+          </div>
+          <footer><div class="controls"><button type="button" data-again>Play</button><label class="check"><input type="checkbox" data-fail autocomplete="off">Simulate failure</label></div>
+          <p class="said"><span>Announced:</span><span data-part="status" role="status"></span></p></footer>
+        </article>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<script src="micro-interactions.js"></script>
+<script>
+(() => {
+  const {$} = qfx, html = document.documentElement;
+  const slot = (card, name) => card.querySelector(`[data-slot="${name}"]`);
+
+  const say = (card, text) => qfx.say(card.querySelector('footer'), text);
+
+  /* simulated work: ends after a time, fails when the box "Simulate failure" is checked, stops when asked to */
+  const wait = (time, signal) => new Promise((ok, no) => { const id = setTimeout(ok, time); signal?.addEventListener('abort', () => { clearTimeout(id); no(new Error('Stopped')); }); });
+  const fails = card => card.querySelector('[data-fail]')?.checked ?? false;
+  const work = (card, time) => async () => { const bad = fails(card); await wait(time); if (bad) throw new Error('No answer'); };
+  const steps = async (report, signal, stopAt = 1) => { for (let p = 0; p < stopAt; p += .07) { report(Math.min(p, 1)); await wait(110, signal); } if (stopAt < 1) throw new Error('No answer'); report(1); };
+  const text = 'A fern likes soil that is damp but never wet. Push a finger into the pot: water when the top two centimetres feel dry, in most homes twice a week in summer and once a week in winter. Pour slowly until a little water runs out below, wait ten minutes, then empty the saucer.\n\nBrown tips mean dry air. Put the pot in a bright bathroom or on a tray of wet stones. Yellow leaves near the soil mean too much water, so let it rest for a few days.';
+
+  /* one entry for each pattern: make() starts it, play() is what the button of the card does */
+  const patterns = {
+    'E-ACC-1': {make: card => qfx.fold(card)},
+    'E-ACC-2': {make: card => qfx.fold(card)},
+    'E-ACC-3': {make: card => qfx.more(card, {closed: 72})},
+    'E-ALT-1': {make: card => qfx.notices($(card, 'list'))},
+    'E-CPY-1': {make: card => qfx.copy(card, {text: 'INV-2026-0417', write: t => fails(card) ? Promise.reject(new Error('Refused')) : navigator.clipboard.writeText(t)})},
+    'E-DL-1': {make: card => qfx.fetchFile(card, {start: (report, signal) => steps(report, signal, fails(card) ? .6 : 1)}), play: x => x.run()},
+    'E-UP-1': {make: card => qfx.uploads(card, {send: (file, report, signal) => { const bad = fails(card) && file.name.startsWith('budget'); return steps(report, signal, bad ? .5 : 1); }}),
+      play: x => x.add(['plan.pdf', 'budget-with-a-long-file-name-for-the-second-quarter.xlsx', 'photo.jpg'].map(name => new File(['x'], name)))},
+    'E-PRG-1': {make: card => { const x = qfx.job(card); let stop = new AbortController(); return {async run() { stop.abort(); const {signal} = stop = new AbortController();
+      try { x.wait(); await wait(2000, signal); await steps(x.set, signal, fails(card) ? .6 : 1); await wait(300, signal); x.end('done'); } catch { if (!signal.aborted) x.end('fail'); } }, destroy() { stop.abort(); x.destroy(); }}; }, play: x => x.run()},
+    'E-BTN-5': {make: card => qfx.submit(card, {work: work(card, 1200)})},
+    'E-ROW-4': {make: card => { const name = r => r.querySelector('.grow').textContent; return qfx.removable(card, {label: rows => rows.length > 1 ? `${rows.length} contacts deleted` : `${name(rows[0])} deleted`, back: rows => `${rows.map(name).join(', ')} back in the list`, commit: work(card, 600), fail: rows => `Not deleted: the server did not answer. ${rows.map(name).join(', ')} back in the list.`}); }},
+    'E-DND-1': {make: card => qfx.sort($(card, 'list'), {status: $(card, 'status'), place: (el, n, all) => `${el.querySelector('.grow').textContent}, place ${n} of ${all}`})},
+    'E-ROW-5': {make: card => qfx.sortable(card, {key: (row, k) => k === '2' ? Number(row.cells[2].dataset.v) : row.cells[k].textContent, tell: (b, up) => `Sorted by ${b.textContent.trim().toLowerCase()}, ${up ? 'lowest' : 'highest'} first`})},
+    'E-BULK-1': {make: card => qfx.bulk(card, {act: async rows => { await work(card, 600)(); rows.forEach(r => { r.hidden = true; }); }, undo: rows => rows.forEach(r => { r.hidden = false; }), words: {picked: n => `${n} chosen`, done: n => `${n} archived`, back: n => `${n} back in the list`}})},
+    'E-PNL-1': {make: card => qfx.side(card, {fill: (face, row) => { slot(face, 'name').textContent = row.textContent; slot(face, 'place').textContent = row.dataset.place; slot(face, 'mail').textContent = row.dataset.mail; }})},
+    'E-EDT-1': {make: card => qfx.edit(card, {save: () => work(card, 900)()})},
+    'E-NUM-1': {make: card => qfx.stepper(card, {onchange: n => { slot(card, 'total').textContent = n * 12; }})},
+    'E-PWD-1': {make: card => qfx.password(card, {rules: [t => t.length >= 12, t => /[a-z]/.test(t) && /[A-Z]/.test(t), t => /\d/.test(t), t => /[^\w\s]/.test(t)]})},
+    'E-LEN-1': {make: card => qfx.counter(card, {max: 60, words: n => n < 0 ? `${-n} character${n < -1 ? 's' : ''} too many` : `${n} character${n === 1 ? '' : 's'} left`})},
+    'E-CHIP-1': {make: card => { const x = qfx.chips(card, {max: 4, valid: (v, all) => /^[A-Z]{2}-\d{4}$/i.test(v) && !all.includes(v)}); ['AB-1024', 'chair'].forEach(v => x.add(v)); say(card, ''); return x; }},
+    'E-ERR-1': {make: card => qfx.errors(card, {title: n => n ? `${n} field${n > 1 ? 's' : ''} to correct` : 'Sent', check: f => f.id === 'err-name' ? (f.value.trim() ? '' : 'Enter your name.') : /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.value) ? '' : 'Enter the whole address, with the part after the @ sign.'})},
+    'E-HOLD-1': {make: card => { const ask = slot(card, 'ask'), x = qfx.hold(card, {ask: () => ask.showModal(), confirm: work(card, 900)}); slot(card, 'no').addEventListener('click', () => ask.close()); slot(card, 'yes').addEventListener('click', () => { ask.close(); x.finish(); }); return x; }},
+    'E-DEL-1': {make: card => qfx.typed(card, {name: 'atlas', work: work(card, 1200), done: () => say(card, 'Project deleted')})},
+    'E-SAVE-1': {make: card => { const x = qfx.autosave(card), s = qfx.scope(), box = card.querySelector('textarea'); let timer;
+      s.on(box, 'input', () => { x.touch(); s.stop(timer); timer = s.after(600, () => x.run(work(card, 900))); }); s.on(slot(card, 'offline'), 'change', e => x.offline(e.target.checked)); return {destroy() { s.destroy(); x.destroy(); }}; }},
+    'E-SAVE-2': {make: card => qfx.unsaved(card, {save: work(card, 1000)}), play: (x, card) => { if (x.tryLeave()) say(card, 'Nothing unsaved: free to go'); else say(card, 'Save or discard first'); }, keep: true},
+    'E-RTY-1': {make: card => { let n = 0; return qfx.retry(card, {waits: [5, 10, 20], load: async () => { await wait(700); if (fails(card) || n++ < 2) throw new Error('No answer'); n = 0; slot(card, 'note').textContent = 'Loaded at the third try.'; },
+      word: x => x === 'lost' ? 'Could not load visitors. Trying again by itself.' : x === 'back' ? 'Visitors loaded' : x < 0 ? 'Trying…' : x ? `Next try in ${x} s` : 'No more tries by itself.'}); }, play: x => x.run()},
+    'E-SK-2': {make: card => qfx.skeleton(card, {load: async () => { await work(card, 1500)(); return 30 + Math.floor(Math.random() * 60); }, fill: n => { slot(card, 'value').textContent = n; }}), play: x => x.run()},
+    'E-AI-1': {make: card => qfx.trail(card, {word: {stopped: 'Stopped', skipped: 'Not started', sum: (n, t) => `${n} steps in ${t} s`}, steps: [
+      {name: 'Read the three reports', work: async signal => { await wait(1400, signal); return '42 pages'; }},
+      {name: 'Compare the totals', work: async signal => { const bad = fails(card); await wait(1600, signal); if (bad) throw new Error('One report has no totals'); return '2 differences'; }},
+      {name: 'Write the summary', work: async signal => { await wait(1200, signal); return 'Half a page'; }}]}), play: x => x.run()},
+    'E-AI-2': {make: card => { const x = qfx.thought(card); let stop = new AbortController(); return {async run() { stop.abort(); const mine = stop = new AbortController(); x.set(true); x.start();
+      try { for (const t of ['The question is about watering. ', 'Season and room matter more than a fixed day. ', 'A finger test is easy to explain. ', 'Two signs of trouble are worth a line each.']) { await wait(800, mine.signal); x.add(t); } await wait(800, mine.signal); x.end('Thought for 4 s'); } catch {} }, destroy() { stop.abort(); x.destroy(); }}; }, play: x => x.run()},
+    'E-AI-3': {make: card => qfx.stream(card, {ask: async (add, signal) => { const parts = text.match(/\S+\s*/g), end = fails(card) ? 30 : parts.length; for (let i = 0; i < end; i += 3) { add(parts.slice(i, i + 3).join('')); await wait(180, signal); } if (end < parts.length) throw new Error('No answer'); }})},
+    'E-AI-4': {make: card => qfx.approvals(card, {asks: [{command: 'move old-reports to archive', done: '14 files moved'}, {command: 'delete empty folders', done: '3 folders deleted'}], run: async ask => { await work(card, 1300)().catch(() => { throw new Error('Failed: no right to change this folder'); }); return ask.done; }}), play: x => x.start()}
+  };
+
+  /* Play and Reset put the sample back as it was, which also shows that destroy() leaves nothing behind */
+  for (const [id, pattern] of Object.entries(patterns)) {
+    const card = document.getElementById(id), stage = card.querySelector('.stage'), fresh = stage.cloneNode(true), button = card.querySelector('[data-again]');
+    let running = pattern.make(card);
+    button?.addEventListener('click', () => {
+      if (!pattern.keep) { running.destroy(); stage.replaceChildren(...fresh.cloneNode(true).childNodes); say(card, ''); running = pattern.make(card); }
+      pattern.play?.(running, card); if (button.textContent === 'Play') button.textContent = 'Replay';
+    });
+  }
+
+  const rm = document.getElementById('rm');
+  rm.addEventListener('click', () => { const on = html.toggleAttribute('data-rm'); rm.setAttribute('aria-pressed', String(on)); });
+  const nav = document.getElementById('nav'), pill = nav.querySelector('.q-fx-nav-pill'), links = [...nav.querySelectorAll('a')];
+  const here = a => { for (const x of links) x.removeAttribute('aria-current'); a.setAttribute('aria-current', 'true'); pill.style.setProperty('--pill-y', a.offsetTop + 'px'); };
+  here(links[0]);
+  const eye = new IntersectionObserver(seen => { for (const e of seen) if (e.isIntersecting) here(links.find(a => a.hash === '#' + e.target.id)); }, {rootMargin: '-30% 0px -65%'});
+  for (const part of document.querySelectorAll('main section')) eye.observe(part);
+})();
+</script>
+</body>
+</html>

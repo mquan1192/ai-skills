@@ -4,7 +4,7 @@
 
 ## Supported versions
 
-The whole set is supported at its latest version, currently 4.0. macOS and Linux arm64 stay on 3.1.0, which is not developed further. Older versions: please upgrade ([UPGRADING.en.md](UPGRADING.en.md)).
+Only the latest release of the whole set is supported ([Releases](https://github.com/mquan1192/ai-skills/releases/latest)). macOS and Linux arm64 stay on 3.1.0, which is not developed further. Older versions: please upgrade ([UPGRADING.en.md](UPGRADING.en.md)).
 
 ## How to report
 

@@ -21,7 +21,6 @@ cargo run --release --manifest-path rust/Cargo.toml -p qdev -- <command>
 | `evals/` | Notes and settings for the model tests (`qdev evals trigger`, `blind`, `smoke-run`, `preload-measure`); what starts Claude spends tokens and runs by hand |
 | `templates/` | Start of a new `SKILL.md` and a new plugin README |
 | `sample-plugin/`, `sample-project/` | Small examples with fake data |
-| `brand/` | The icon: `make_icon.py`, `render_png.js` |
 
 ## Two ways to run the checks
 
@@ -63,9 +62,16 @@ Three workflows are active. `.github/workflows/rust.yml` lints and tests the Rus
 
 Before a release: `qdev check --require-terms --release` (README and rules checks strict, a release tag and both programs required, with `--binary`, and their SHA-256 compared with `boot/SHA256SUMS`). `qdev licenses --out <file>` writes the licence texts that go on the Release. Steps: `docs/maintainers/RELEASING.md`.
 
-## Icon (`brand/`)
+## Icon
 
-The Q Kit icon files are in `docs/img/brand/`; never edit them by hand. `python -I -B tools/brand/make_icon.py --write` draws the SVG files (`--check` compares them; Python 3, maintainer only). `node tools/brand/render_png.js` makes the PNG files and `qkit-icon-preview.png` from the SVG files (Node + Playwright, maintainer only). `render_png.js --compare <icon>` adds a reference icon as a column of the preview sheet.
+The Q Kit icon is in `docs/img/brand/`: a white tool box with a four-pointed spark on sky blue, inside a golden Q. The files come ready-made from the owner's icon set; replace all of them together, never edit one by hand.
+
+| File | Use |
+|---|---|
+| `icon.svg`, `icon-192.png` | From about 64 px up |
+| `favicon.svg`, `favicon.ico` | Small sizes, browser tab (thicker strokes) |
+| `apple-touch-icon.png` | 180 px, closed background |
+| `icon-maskable.svg`, `icon-maskable-512.png` | Closed background, for systems that cut the corners |
 
 ## Health check in a project
 

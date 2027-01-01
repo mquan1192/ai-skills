@@ -1,6 +1,6 @@
 //! Port of plugins/q-design/skills/web/scripts/ui_lint.py.
 //!
-//! Small static linter for CSS / HTML / JSX / TSX: rules QL01-QL28 of the web skill (limits and known gaps are in the
+//! Small static linter for CSS / HTML / JSX / TSX: rules QL01-QL31 of the web skill (limits and known gaps are in the
 //! skill's references). Regex plus a light CSS reader, not a browser. One line per finding:
 //! `file:line QLnn rule-name: message`. Exit code: 0 = nothing found (or `--warn-only`), 1 = findings, 2 = bad usage.
 //! `ui-lint-ignore QL03` (or `all`) in a comment covers its own line and the next.
@@ -9,6 +9,7 @@ mod a11y;
 pub mod css;
 mod markup;
 pub mod rules;
+mod theme;
 
 use css::{Rule, Vars};
 use qlib::args::{self, Opt, Pos, Spec};
@@ -48,6 +49,9 @@ const RULES: &[(&str, &str)] = &[
     ("QL26", "html-without-lang"),
     ("QL27", "control-without-label"),
     ("QL28", "click-on-non-interactive"),
+    ("QL29", "theme-without-color-lock"),
+    ("QL30", "color-scheme-without-only"),
+    ("QL31", "theme-script-late"),
 ];
 const SKIP_DIRS: &[&str] =
     &["node_modules", ".git", "dist", "build", ".next", "coverage", "__pycache__", ".venv", "venv"];
@@ -63,6 +67,7 @@ pub fn statics() -> Vec<&'static StaticRe> {
     all.extend(css::statics());
     all.extend(rules::statics());
     all.extend(a11y::statics());
+    all.extend(theme::statics());
     all
 }
 
@@ -91,6 +96,8 @@ pub struct Ctx {
     text: String,
     rules: Vec<Rule>,
     elements: Vec<markup::Element>,
+    /// HTML for a mail client, which has its own rules for dark mode.
+    mail: bool,
     /// line -> rule ids (or `all`) that a comment switches off there
     ignored: HashMap<usize, HashSet<String>>,
 }
@@ -108,7 +115,7 @@ impl Ctx {
             Lang::Jsx => Vec::new(),
         };
         let elements = markup::read(&path, lang, raw);
-        Ctx { path, lang, text, rules, elements, ignored: ignored_lines(raw) }
+        Ctx { path, lang, text, rules, elements, mail: theme::is_mail(raw), ignored: ignored_lines(raw) }
     }
 
     fn line(&self, offset: usize) -> usize {

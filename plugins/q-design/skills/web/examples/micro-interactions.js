@@ -1,5 +1,6 @@
 /* Behaviour for micro-interactions.css. No dependency, no network. Each function takes the root element of one control and
-   returns an object with destroy(), which removes its listeners, timers, observers and running animations.
+   returns an object with destroy(), which removes its listeners, timers, observers and running animations, stops work that
+   still runs and puts the markup back at rest: no busy sign, no half-open panel. What the user has already done stays.
    Parts are found by data-part, faces of a swap by data-face. Words stay in the markup or come in as options.
    A comment such as [M07 M08] opens a block and names the samples that use it: a block goes when all of them go. */
 (() => {
@@ -27,10 +28,14 @@
   const $ = (root, name) => root.querySelector(`[data-part="${name}"]`);
   const $$ = (root, name) => [...root.querySelectorAll(`[data-part="${name}"]`)];
   function face(swap, name) { for (const el of swap.children) el.classList.toggle('is-on', el.dataset.face === name); }
+  /** A failure: the optional part "error" opens (on = true) or closes; returns the words to announce. */
+  function fault(root, on, text) { const why = $(root, 'error'); if (why && on && text) why.firstElementChild.textContent = text; why?.classList.toggle('is-open', on); return text || (why?.textContent.trim() ?? ''); }
   const shown = swap => swap.querySelector(':scope > .is-on')?.textContent.trim() ?? '';
   /** Announce through the control's own role="status" element; the same text twice is announced twice. */
-  function say(root, text) { const out = $(root, 'status'); if (out) out.textContent = out.textContent === text ? text + '\u00a0' : text; }
-  Object.assign(qfx, {scope, ms, still, $, $$, face, shown, say});
+  function say(root, text) { const out = $(root, 'status'); if (out) out.textContent = text && out.textContent === text ? text + '\u00a0' : text; }
+  /** destroy() puts a swap back on the face it has now. */
+  function reset(s, swap) { const first = swap.querySelector(':scope > .is-on')?.dataset.face; s.also(() => face(swap, first)); }
+  Object.assign(qfx, {scope, ms, still, $, $$, face, shown, say, fault, reset});
 
   /* [M07 M19 M27 M28 M29 M30] something new comes in */
   function rise(el, kind, wait = 0) {
@@ -73,34 +78,44 @@
 
   /* [M10 M13 M15 M24] mark a row that has just changed */
   /** E-ROW-3 once; the class goes again, so it can run next time. */
-  function flash(s, el) { el.classList.remove('q-fx-row-new'); el.offsetWidth; el.classList.add('q-fx-row-new'); s.after(1900, () => el.classList.remove('q-fx-row-new')); }
+  function flash(s, el) { el.classList.remove('q-fx-row-new'); el.offsetWidth; el.classList.add('q-fx-row-new');
+    const off = () => { el.classList.remove('q-fx-row-new'); }; s.after(ms('--q-duration-highlight') + 100, off); s.also(off); }
   qfx.flash = flash;
 
   /* [M01 M02 M27 M28] open and fold */
   function fold(root, {onchange = () => {}} = {}) {
     const s = scope(), button = $(root, 'button'), body = $(root, 'body'), key = button.getAttribute('role') === 'switch' ? 'aria-checked' : 'aria-expanded';
     const isOpen = () => button.getAttribute(key) === 'true';
-    function set(open) { button.setAttribute(key, open); body.inert = !open; body.classList.toggle('is-open', open); }
-    set(isOpen()); body.dataset.fx = '';
+    function set(open) {
+      if (!open && body.contains(document.activeElement)) button.focus({preventScroll: true});
+      button.setAttribute(key, open); body.inert = !open; body.classList.toggle('is-open', open);
+    }
+    body.style.transition = 'none'; body.dataset.fx = ''; set(isOpen()); body.offsetWidth; body.style.transition = '';    // the first state is not played
     s.on(button, 'click', () => { set(!isOpen()); onchange(isOpen()); });
+    s.also(() => { delete body.dataset.fx; body.inert = false; });       // as without script: the content is open
     return {set, isOpen, destroy: s.destroy};
   }
   qfx.fold = fold;
 
   /* [M09 M22 M24] a button: busy, then done */
-  function submit(root, {work}) {
-    const s = scope(), button = $(root, 'button'), swap = $(root, 'swap'); let busy = false, timer;
+  /** onend('done' | 'fail') runs after the look has changed. A part "error" opens with the
+      message when the work fails. voice is the element that holds the status region. */
+  function submit(root, {work, onend = () => {}, voice = root}) {
+    const s = scope(), button = $(root, 'button'), swap = $(root, 'swap'), why = $(root, 'error') ?? $(voice, 'error'); let busy = false, timer;
+    const failed = on => { root.classList.toggle('is-failed', on); why?.classList.toggle('is-open', on); };
+    function rest() { if (busy) return; s.stop(timer); face(swap, 'rest'); failed(false); }
     async function run() {
       if (busy) return;
-      busy = true; s.stop(timer); button.setAttribute('aria-busy', 'true'); let end = 'done';
+      busy = true; s.stop(timer); failed(false); button.setAttribute('aria-busy', 'true'); let end = 'done';
       try { await patient(s, work, () => face(swap, 'busy')); } catch { end = 'fail'; }
       if (s.ended) return;
-      busy = false; button.removeAttribute('aria-busy'); face(swap, end === 'done' ? 'done' : 'rest'); say(root, end === 'done' ? shown(swap) : button.dataset.fail ?? '');
-      root.classList.toggle('is-failed', end === 'fail'); if (end === 'done') timer = s.after(ms('--q-fx-note'), () => face(swap, 'rest'));
+      busy = false; button.removeAttribute('aria-busy'); failed(end === 'fail'); face(swap, end === 'done' ? 'done' : 'rest');
+      say(voice, end === 'done' ? shown(swap) : why?.textContent.trim() ?? button.dataset.fail ?? '');
+      if (end === 'done') timer = s.after(ms('--q-fx-note'), () => face(swap, 'rest')); onend(end);
       return end;
     }
-    s.on(button, 'click', run); s.also(() => { if (!busy) return; button.removeAttribute('aria-busy'); face(swap, 'rest'); });
-    return {run, destroy: s.destroy};
+    s.on(button, 'click', run); s.also(() => { busy = false; button.removeAttribute('aria-busy'); rest(); });
+    return {run, rest, destroy: s.destroy};
   }
   qfx.submit = submit;
   /* [end] */
@@ -112,8 +127,7 @@
 
   /* [M03] read more */
   function more(root, {closed = 72} = {}) {
-    const s = scope(), button = $(root, 'button'), body = $(root, 'body'), swap = $(root, 'swap'); let timer;
-    body.style.height = closed + 'px';
+    const s = scope(), button = $(root, 'button'), body = $(root, 'body'), swap = $(root, 'swap'), isOpen = () => button.getAttribute('aria-expanded') === 'true'; let timer;
     function set(open) {
       const from = body.offsetHeight; body.style.height = 'auto'; const full = body.scrollHeight;
       body.classList.remove('is-moving'); body.style.height = from + 'px'; body.offsetWidth;
@@ -122,7 +136,10 @@
       s.stop(timer); timer = s.after(ms('--q-duration-disclosure') + 50, () => { body.classList.remove('is-moving'); if (open) body.style.height = 'auto'; });
       if (!open && body.getBoundingClientRect().top < 0) body.scrollIntoView({block: 'nearest', behavior: still() ? 'auto' : 'smooth'});
     }
-    s.on(button, 'click', () => set(button.getAttribute('aria-expanded') !== 'true'));
+    button.hidden = body.scrollHeight <= closed;         // a short text needs no button
+    if (!button.hidden) { body.dataset.fx = ''; body.classList.toggle('is-open', isOpen()); if (!isOpen()) body.style.height = closed + 'px'; }
+    s.on(button, 'click', () => set(!isOpen()));
+    s.also(() => { delete body.dataset.fx; body.classList.remove('is-moving'); body.style.height = ''; });
     return {set, destroy: s.destroy};
   }
   qfx.more = more;
@@ -136,6 +153,7 @@
       if (item.contains(document.activeElement)) (next ? next.querySelector('[data-close]') : list).focus({preventScroll: true});
       item.classList.add('is-gone'); item.inert = true; s.after(ms('--q-duration-control') + 50, () => item.remove());
     }
+    s.also(() => { for (const el of [...list.children]) if (el.classList.contains('is-gone')) el.remove(); });
     s.on(list, 'click', e => { const b = e.target.closest('[data-close]'); if (b) close(b.closest('.q-fx-leave')); });
     return {close, destroy: s.destroy};
   }
@@ -145,7 +163,7 @@
 
 /* copy, load, progress (M09 is submit() in 0-core.js). Load after 0-core.js. */
 (() => {
-  const {$, face, ms, rest, rise, say, scope, shown} = qfx;
+  const {$, face, ms, reset, rest, rise, say, scope, shown} = qfx;
 
   /* [M05] copy */
   function copy(root, {text, write = t => navigator.clipboard.writeText(t)}) {
@@ -158,27 +176,27 @@
       if (to === 'fail' && source) getSelection().selectAllChildren(source);
       s.stop(timer); timer = s.after(ms('--q-fx-note'), () => { now = 'rest'; face(swap, 'rest'); });
     });
-    s.also(() => { turn++; });
+    s.also(() => { turn++; }); reset(s, swap);
     return {destroy: s.destroy};
   }
   qfx.copy = copy;
 
   /* [M06] download inside the button. start(report, signal) returns a promise; report(0..1) */
   function fetchFile(root, {start}) {
-    const s = scope(), button = $(root, 'button'), stop = $(root, 'stop'), swap = $(root, 'swap'), part = $(root, 'part'); let job, timer;
-    function show(state) { button.dataset.state = state; button.setAttribute('aria-disabled', state === 'busy'); face(swap, state); stop.classList.toggle('is-open', state === 'busy'); }
-    const report = (mine, p) => { if (job !== mine) return; button.style.setProperty('--q-fx-part', p); part.textContent = `${Math.round(p * 100)} %`; };
+    const s = scope(), button = $(root, 'button'), stop = $(root, 'stop'), swap = $(root, 'swap'), part = $(root, 'part'), track = $(root, 'track'); let job, timer;
+    function show(state) { button.dataset.state = state; button.setAttribute('aria-disabled', state === 'busy'); face(swap, state); stop.classList.toggle('is-open', state === 'busy'); if (track) track.hidden = state !== 'busy'; }
+    const report = (mine, p) => { if (job !== mine) return; const n = Math.round(p * 100); button.style.setProperty('--q-fx-part', p); part.textContent = `${n} %`; track?.setAttribute('aria-valuenow', n); };
     async function run() {
       if (job) return;
       s.stop(timer); const mine = job = new AbortController(); report(mine, 0); show('busy'); say(root, button.dataset.begin ?? '');
-      let end = 'done'; try { await start(p => report(mine, p), mine.signal); } catch { end = mine.signal.aborted ? 'rest' : 'fail'; }
+      let end = 'done'; try { await start(p => report(mine, p), mine.signal); } catch { end = 'fail'; } if (mine.signal.aborted) end = 'rest';     // also when start() ignores the signal
       if (job !== mine) return;
       job = null; if (end !== 'done') button.style.setProperty('--q-fx-part', 0);
       if (stop.contains(document.activeElement)) button.focus({preventScroll: true});
-      show(end); say(root, shown(swap)); if (end === 'done') timer = s.after(ms('--q-fx-note'), () => show('rest'));
+      show(end); say(root, end === 'rest' ? button.dataset.end ?? '' : shown(swap)); if (end === 'done') timer = s.after(ms('--q-fx-note'), () => show('rest'));
     }
     s.on(button, 'click', run); s.on(stop, 'click', () => job?.abort());
-    s.also(() => { const j = job; job = null; j?.abort(); });
+    s.also(() => { const j = job; job = null; j?.abort(); button.style.setProperty('--q-fx-part', 0); show('rest'); });
     return {run, destroy: s.destroy};
   }
   qfx.fetchFile = fetchFile;
@@ -197,7 +215,7 @@
     const count = () => { const all = [...jobs.values()], done = all.filter(j => j.state === 'done').length; total.textContent = `${done} / ${all.length}`; };
     async function run(row, job) {
       const set = meter(row), swap = $(row, 'swap'), mine = job.abort = new AbortController();
-      const show = state => { job.state = row.dataset.state = state; face(swap, state); $(row, 'again').hidden = state !== 'fail'; count(); };
+      const show = state => { job.state = row.dataset.state = state; face(swap, state); const again = $(row, 'again'); if (again === document.activeElement) $(row, 'drop').focus({preventScroll: true}); again.hidden = state !== 'fail'; count(); };
       set(0); show('busy');
       try { await send(job.file, set, mine.signal); if (!mine.signal.aborted) show('done'); } catch { if (!mine.signal.aborted) show('fail'); }
       if (!s.ended && !mine.signal.aborted) say(root, `${job.file.name}: ${shown(swap)}`);
@@ -205,8 +223,8 @@
     function add(files) {
       [...files].forEach((file, i) => {
         const row = model.content.firstElementChild.cloneNode(true), job = {file}; $(row, 'name').textContent = file.name;
-        $(row, 'drop').setAttribute('aria-label', `${$(row, 'drop').title} ${file.name}`);
-        jobs.set(row, job); list.append(row); rise(row, 'q-fx-rise', Math.min(i, 5) * 40);
+        for (const b of [$(row, 'drop'), $(row, 'again')]) b.setAttribute('aria-label', `${b.title || b.textContent.trim()} ${file.name}`);
+        jobs.set(row, job); list.append(row); rise(row, 'q-fx-rise', Math.min(i, 5) * ms('--q-stagger-step'));
         s.on($(row, 'again'), 'click', () => run(row, job));
         s.on($(row, 'drop'), 'click', () => { job.abort.abort(); jobs.delete(row); row.remove(); count(); input.focus({preventScroll: true}); });
         run(row, job);
@@ -218,25 +236,27 @@
     s.on(zone, 'dragleave', () => { if (depth && !--depth) zone.classList.remove('is-over'); });
     s.on(zone, 'drop', e => { if (!files(e)) return; e.preventDefault(); depth = 0; zone.classList.remove('is-over'); add(e.dataTransfer.files); });
     s.on(input, 'change', () => { add(input.files); input.value = ''; });
-    s.also(() => jobs.forEach(j => j.abort?.abort()));
+    s.also(() => { jobs.forEach((j, row) => { j.abort?.abort(); if (j.state === 'busy') { jobs.delete(row); row.remove(); } }); zone.classList.remove('is-over'); count(); });
     count(); return {add, over: on => zone.classList.toggle('is-over', on), destroy: s.destroy};
   }
   qfx.uploads = uploads;
 
   /* [M08] a waiting bar becomes a progress bar */
   function job(root) {
-    const s = scope(), track = $(root, 'track'), bar = $(root, 'bar'), swap = $(root, 'swap'), number = meter(root); let timer;
+    const s = scope(), track = $(root, 'track'), bar = $(root, 'bar'), swap = $(root, 'swap'), number = meter(root), first = root.dataset.state; let timer;
     const show = state => { root.dataset.state = state; face(swap, state); say(root, shown(swap)); };
     function wait() { s.stop(timer); bar.style.transform = ''; bar.classList.remove('is-meeting'); bar.classList.add('q-fx-pace'); track.removeAttribute('aria-valuenow'); show('wait'); }
     function set(p) {
       if (root.dataset.state !== 'busy') {
         const at = getComputedStyle(bar).transform; bar.style.transition = 'none'; bar.style.transform = at; bar.classList.remove('q-fx-pace');
-        bar.offsetWidth; bar.style.transition = ''; bar.classList.add('is-meeting'); show('busy'); number(p); bar.style.transform = '';
+        bar.offsetWidth; bar.style.transition = ''; bar.classList.add('is-meeting'); number(p); show('busy'); bar.style.transform = '';
         timer = s.after(ms('--q-duration-disclosure'), () => bar.classList.remove('is-meeting'));
       } else number(p);
     }
-    rest(s, root);
-    return {wait, set, end: show, destroy: s.destroy};
+    function end(state) { s.stop(timer); bar.style.transform = ''; bar.classList.remove('is-meeting', 'q-fx-pace'); show(state); }
+    rest(s, root); reset(s, swap);
+    s.also(() => { bar.style.transform = ''; bar.classList.remove('is-meeting', 'q-fx-pace'); if (first) root.dataset.state = first; else delete root.dataset.state; });
+    return {wait, set, end, destroy: s.destroy};
   }
   qfx.job = job;
   /* [end] */
@@ -244,12 +264,12 @@
 
 /* lists and tables. Load after 0-core.js. */
 (() => {
-  const {$, $$, face, flash, ms, patient, say, scope, shown, still, travel} = qfx;
+  const {$, $$, face, fault, flash, ms, patient, reset, say, scope, shown, still, travel} = qfx;
 
   /* [M10 M13] one undo bar with a clock. It stops while the pointer or the keyboard focus is on it */
   function undoBar(s, bar, onend) {
     const line = $(bar, 'clock'); let left = 0, since = 0, timer, run;
-    const go = () => { if (!left || since) return; since = performance.now(); run?.play(); timer = s.after(left, () => { close(); onend(); }); };
+    const go = () => { if (!left || since) return; since = performance.now(); run?.play(); timer = s.after(left, () => { const held = bar.contains(document.activeElement); close(); onend(held); }); };
     const wait = () => { if (!since) return; left -= performance.now() - since; since = 0; s.stop(timer); run?.pause(); };
     function close() { s.stop(timer); run?.cancel(); run = null; left = since = 0; bar.classList.remove('is-open'); }
     function open() {
@@ -258,31 +278,41 @@
       if (!bar.matches(':hover')) go();
     }
     s.on(bar, 'pointerenter', wait); s.on(bar, 'pointerleave', () => { if (!bar.querySelector(':focus-visible')) go(); });
-    s.on(bar, 'focusin', () => { if (bar.querySelector(':focus-visible')) wait(); }); s.on(bar, 'focusout', go);
-    s.also(() => run?.cancel());
+    s.on(bar, 'focusin', () => { if (bar.querySelector(':focus-visible')) wait(); }); s.on(bar, 'focusout', () => { if (!bar.matches(':hover')) go(); });
+    s.also(close);
     return {open, close};
   }
   qfx.undoBar = undoBar;
 
   /* [M10] remove rows, one undo for all of them. The delete is final only when the clock ends: destroy() before that puts the rows back */
-  function removable(root, {label, commit = () => {}}) {
-    const s = scope(), list = $(root, 'list'), bar = $(root, 'undo'), text = $(root, 'label'); const gone = new Set();
-    const undo = undoBar(s, bar, () => { const rows = [...gone]; gone.clear(); commit(rows); rows.forEach(r => r.remove()); });
-    const live = () => [...list.children].filter(r => !gone.has(r));
+  /** label(rows) names what is gone, back(rows) what is there again; both are announced. commit(rows) may return a promise:
+      when it fails the rows come back, and fail(rows) or the text of the part "error" is shown and announced. */
+  function removable(root, {label, back: again = () => '', commit = () => {}, fail = () => ''}) {
+    const s = scope(), list = $(root, 'list'), bar = $(root, 'undo'), text = $(root, 'label'); const gone = new Set(), sent = new Set();     // sent: commit() still runs
+    const live = () => [...list.children].filter(r => !gone.has(r) && !sent.has(r));
+    const show = rows => { for (const r of rows) { gone.delete(r); sent.delete(r); r.inert = false; r.classList.remove('is-gone'); } };
+    const undo = undoBar(s, bar, async held => {
+      const rows = [...gone]; gone.clear(); rows.forEach(r => sent.add(r)); if (held) (live()[0]?.querySelector('[data-remove]') ?? list).focus({preventScroll: true});
+      let ok = true; try { await commit(rows); } catch { ok = false; } if (s.ended) return;
+      if (ok) return rows.forEach(r => { sent.delete(r); r.remove(); });
+      show(rows); for (const r of rows) flash(s, r); say(root, fault(root, true, fail(rows)) || again(rows));
+      if (document.activeElement === list) rows[0].querySelector('[data-remove]').focus({preventScroll: true});     // focus waited on the list
+    });
     function remove(row) {
-      if (gone.has(row)) return;
+      if (gone.has(row) || sent.has(row)) return; fault(root, false);
       const rows = live(), i = rows.indexOf(row), next = rows[i + 1] ?? rows[i - 1], focus = row.contains(document.activeElement);
-      gone.add(row); if (focus) (next ? next.querySelector('[data-remove]') : $(root, 'back')).focus({preventScroll: true});
-      row.classList.add('is-gone'); row.inert = true; text.textContent = label([...gone]); undo.open();
+      gone.add(row); text.textContent = label([...gone]); undo.open(); say(root, text.textContent);     // open first: a hidden button takes no focus
+      if (focus) (next ? next.querySelector('[data-remove]') : $(root, 'back')).focus({preventScroll: true});
+      row.classList.add('is-gone'); row.inert = true;
     }
     s.on(list, 'click', e => { const b = e.target.closest('[data-remove]'); if (b) remove(b.closest('.q-fx-leave')); });
-    function back() { const rows = [...gone]; gone.clear(); undo.close(); for (const r of rows) { r.inert = false; r.classList.remove('is-gone'); } return rows; }
+    function back() { const rows = [...gone]; undo.close(); show(rows); return rows; }
     s.on($(root, 'back'), 'click', () => {
       const rows = back(); if (!rows.length) return;
-      for (const r of rows) flash(s, r);
+      for (const r of rows) flash(s, r); say(root, again(rows));
       rows[0].querySelector('[data-remove]').focus({preventScroll: true});
     });
-    s.also(back);
+    s.also(() => { back(); show([...sent]); fault(root, false); });
     return {remove, destroy: s.destroy};
   }
   qfx.removable = removable;
@@ -292,11 +322,13 @@
     const s = scope(); let drag, lift;
     const at = el => [...list.children].indexOf(el);
     const tell = el => { if (status) status.textContent = place(el, at(el) + 1, list.children.length); };
+    /** The first item cannot go up, the last not down: its button says so. */
+    function ends() { const n = list.children.length - 1; for (const el of list.children) for (const b of el.querySelectorAll('[data-move]')) b.setAttribute('aria-disabled', at(el) === (Number(b.dataset.move) < 0 ? 0 : n)); }
     function move(el, to) {
       const from = at(el); to = Math.max(0, Math.min(list.children.length - 1, to));
       const focus = el.contains(document.activeElement) ? document.activeElement : null;
       travel(list, () => { if (to !== from) list.insertBefore(el, list.children[to > from ? to + 1 : to] ?? null); });
-      focus?.focus({preventScroll: true}); if (to !== from) { onchange(); tell(el); }
+      focus?.focus({preventScroll: true}); if (to !== from) { ends(); onchange(); tell(el); }
     }
     function release(keep) {
       if (!lift) return; const {el, from} = lift; lift = null; el.classList.remove('is-lifted');
@@ -331,30 +363,32 @@
     function drop(keep) { if (!drag) return; const {el, from, to, out} = drag; drag = null; el.classList.remove('is-held'); list.classList.remove('is-sorting'); move(el, keep && !out ? to : from); }
     s.on(list, 'pointerup', () => drop(true)); s.on(list, 'pointercancel lostpointercapture', () => drop(false));
     s.on(document, 'keydown', e => { if (e.key === 'Escape' && drag) { e.preventDefault(); drop(false); } });
-    s.also(() => { drag = lift = null; list.classList.remove('is-sorting'); for (const el of list.children) { el.style.transform = ''; el.classList.remove('is-held', 'is-lifted', 'is-still'); } });
-    return {move, destroy: s.destroy};
+    s.also(() => { drag = lift = null; list.classList.remove('is-sorting'); for (const el of list.children) { el.style.transform = ''; el.classList.remove('is-held', 'is-lifted', 'is-still'); el.querySelector('.q-fx-sort-grip')?.setAttribute('aria-pressed', 'false'); } });
+    ends(); return {move, destroy: s.destroy};
   }
   qfx.sort = sort;
 
   /* [M12] rows travel to their new place. More than 20 rows change at once */
-  function sortable(root, {key}) {
+  /** tell(button, up) returns the sentence that is announced, such as "Sorted by date, newest first". */
+  function sortable(root, {key, tell = () => ''}) {
     const s = scope(), body = $(root, 'rows');
     function by(button) {
       const th = button.closest('th'), up = th.getAttribute('aria-sort') !== 'ascending';
       for (const h of root.querySelectorAll('th[aria-sort]')) h.setAttribute('aria-sort', 'none'); th.setAttribute('aria-sort', up ? 'ascending' : 'descending');
       const order = [...body.children].sort((a, b) => { const x = key(a, button.dataset.sort), y = key(b, button.dataset.sort); return (typeof x === 'number' ? x - y : x.localeCompare(y)) * (up ? 1 : -1); });
-      const change = () => body.append(...order); order.length > 20 ? change() : travel(body, change);
+      const change = () => body.append(...order); order.length > 20 ? change() : travel(body, change); say(root, tell(button, up));
     }
     s.on(root, 'click', e => { const b = e.target.closest('[data-sort]'); if (b) by(b); });
     return {by, destroy: s.destroy};
   }
   qfx.sortable = sortable;
 
-  /* [M13] actions for the chosen rows. act(rows) does the work, undo(rows) takes it back */
+  /* [M13] actions for the chosen rows. act(rows) does the work, undo(rows) takes it back; both may return a promise.
+     When act fails the rows stay chosen, when undo fails the bar stays; words.fail(n, 'act' | 'undo') or the part "error" says so */
   function bulk(root, {act, undo, words}) {
-    const s = scope(), bar = $(root, 'bar'), all = $(root, 'all'), number = $(root, 'number'), swap = $(root, 'swap'); let last = [], tell;
+    const s = scope(), bar = $(root, 'bar'), all = $(root, 'all'), number = $(root, 'number'), swap = $(root, 'swap'); let last = [], tell, busy = false;
     const boxes = () => $$(root, 'pick').filter(b => !b.closest('tr').hidden), picked = () => boxes().filter(b => b.checked);
-    const clock = undoBar(s, bar, () => { last = []; });
+    const clock = undoBar(s, bar, held => { last = []; if (held) all.focus({preventScroll: true}); }); reset(s, swap);
     function sync() {
       const n = picked().length, total = boxes().length; all.checked = n > 0 && n === total; all.indeterminate = n > 0 && n < total;
       for (const b of boxes()) b.closest('tr').setAttribute('aria-selected', b.checked);
@@ -362,10 +396,24 @@
       s.stop(tell); tell = s.after(400, () => { if (!last.length) say(root, words.picked(n)); });
     }
     s.on(root, 'change', e => { if (e.target === all) for (const b of boxes()) b.checked = all.checked; if (e.target.matches('[data-part="pick"], [data-part="all"]')) sync(); });
-    s.on($(root, 'none'), 'click', () => { for (const b of boxes()) b.checked = false; sync(); all.focus({preventScroll: true}); });
-    s.on($(root, 'act'), 'click', () => { last = picked().map(b => b.closest('tr')); act(last); for (const r of last) $(r, 'pick').checked = false; sync();
-      s.stop(tell); $(root, 'result').textContent = words.done(last.length); say(root, words.done(last.length)); face(swap, 'done'); clock.open(); all.focus({preventScroll: true}); });
-    s.on($(root, 'back'), 'click', () => { const rows = last; last = []; clock.close(); undo(rows); rows.forEach(r => flash(s, r)); sync(); all.focus({preventScroll: true}); });
+    /** The choice cannot change while act() runs: its rows are the ones that will be cleared. */
+    let held = []; const lock = on => { busy = on; if (on) held = [all, ...$$(root, 'pick')].filter(b => !b.disabled); for (const b of held) b.disabled = on; for (const n of ['act', 'none']) on ? $(root, n).setAttribute('aria-disabled', 'true') : $(root, n).removeAttribute('aria-disabled'); };
+    const failed = (n, what) => { s.stop(tell); say(root, fault(root, true, words.fail?.(n, what))); };
+    s.on($(root, 'none'), 'click', () => { if (busy) return; for (const b of boxes()) b.checked = false; sync(); all.focus({preventScroll: true}); });
+    s.on($(root, 'act'), 'click', async () => {
+      if (busy) return; const rows = picked().map(b => b.closest('tr')); if (!rows.length) return; s.stop(tell); fault(root, false); lock(true);
+      let ok = true; try { await act(rows); } catch { ok = false; } if (s.ended) return; lock(false);
+      if (!ok) return failed(rows.length, 'act');
+      last = rows; for (const r of rows) $(r, 'pick').checked = false; sync();
+      s.stop(tell); $(root, 'result').textContent = words.done(rows.length); say(root, words.done(rows.length)); face(swap, 'done'); clock.open(); all.focus({preventScroll: true});
+    });
+    s.on($(root, 'back'), 'click', async () => {
+      const rows = last; if (!rows.length) return; last = []; clock.close(); fault(root, false); all.focus({preventScroll: true});
+      let ok = true; try { await undo(rows); } catch { ok = false; } if (s.ended) return;
+      if (!ok) { failed(rows.length, 'undo'); if (!picked().length) { last = rows; face(swap, 'done'); clock.open(); } return; }
+      rows.forEach(r => flash(s, r)); sync(); s.stop(tell); say(root, words.back?.(rows.length) ?? '');
+    });
+    s.also(() => { lock(false); fault(root, false); });
     return {sync, destroy: s.destroy};
   }
   qfx.bulk = bulk;
@@ -381,11 +429,10 @@
     }
     function open(next) {
       if (next === row) return;
-      const first = !row; for (const r of rows()) r.setAttribute('aria-current', r === next); row = next;
-      if (!first) front = front === 'a' ? 'b' : 'a';
-      const target = swap.querySelector(`[data-face="${front}"]`); fill(target, next); face(swap, front);
+      const side = !row ? front : front === 'a' ? 'b' : 'a', target = swap.querySelector(`[data-face="${side}"]`); fill(target, next);     // first: when it throws, nothing has changed
+      for (const r of rows()) r.setAttribute('aria-current', r === next); row = next; front = side; face(swap, front);
       panel.inert = false; place(); panel.classList.add('is-open'); if (modal()) $(root, 'close').focus({preventScroll: true});     // showModal() finds nothing to focus while the panel is hidden
-      say(root, target.textContent.trim().replace(/\s+/g, ' '));
+      say(root, [...target.querySelectorAll('*')].filter(el => !el.children.length).map(el => el.textContent.trim()).filter(Boolean).join(', '));
     }
     function close() {
       if (!row) return; const back = row; row = null; back.setAttribute('aria-current', 'false'); panel.classList.remove('is-open');
@@ -399,7 +446,8 @@
     s.on(root, 'keydown', e => { if (e.key === 'Escape' && row) { e.preventDefault(); close(); } });
     s.on(panel, 'cancel', e => { e.preventDefault(); close(); });              // the back gesture of a phone
     s.on(panel, 'close', () => { if (row && !panel.open) close(); });          // closed by the browser itself
-    s.on($(root, 'close'), 'click', close); s.also(() => { if (modal()) panel.close(); });
+    s.on($(root, 'close'), 'click', close); reset(s, swap);
+    s.also(() => { row = null; panel.close(); panel.classList.remove('is-open'); for (const r of rows()) r.setAttribute('aria-current', 'false'); });
     return {open, close, destroy: s.destroy};
   }
   qfx.side = side;
@@ -410,14 +458,17 @@
     function show(on) { open = on; view.hidden = on; input.hidden = !on; }
     function begin() { s.stop(timer); face(swap, 'rest'); input.value = text.textContent; show(true); input.focus({preventScroll: true}); input.select(); }
     function end(focus) { show(false); if (focus) view.focus({preventScroll: true}); }
+    const quit = focus => { face(swap, 'rest'); end(focus); };       // nothing saved, so no word about saving stays
     async function commit(focus) {
-      if (!open || busy) return; const value = input.value.trim(); if (!value || value === text.textContent) return end(focus);
+      if (!open || busy) return; const value = input.value.trim(); if (!value || value === text.textContent) return quit(focus);
       busy = true; input.readOnly = true; let ok = true; try { await patient(s, () => save(value), () => face(swap, 'busy')); } catch { ok = false; }
-      if (s.ended) return; busy = false; input.readOnly = false; face(swap, ok ? 'done' : 'fail'); say(root, shown(swap)); if (!ok) return input.focus();
-      text.textContent = value; end(focus || document.activeElement === input); flash(s, view); timer = s.after(ms('--q-fx-note'), () => face(swap, 'rest'));
+      if (s.ended) return; busy = false; input.readOnly = false; face(swap, ok ? 'done' : 'fail'); say(root, shown(swap));
+      const here = [input, document.body].includes(document.activeElement); if (!ok) { if (here) input.focus(); return; }   // the user may have moved on
+      text.textContent = value; end(here && (focus || document.activeElement === input)); flash(s, view); timer = s.after(ms('--q-fx-note'), () => face(swap, 'rest'));
     }
     s.on(view, 'click', begin); s.on(input, 'blur', () => commit(false));
-    s.on(input, 'keydown', e => { if (e.isComposing) return; if (e.key === 'Enter') { e.preventDefault(); commit(true); } if (e.key === 'Escape' && !busy) { e.preventDefault(); end(true); } });
+    s.on(input, 'keydown', e => { if (e.isComposing) return; if (e.key === 'Enter') { e.preventDefault(); commit(true); } if (e.key === 'Escape' && !busy) { e.preventDefault(); quit(true); } });
+    reset(s, swap); s.also(() => { input.readOnly = false; show(false); });
     return {begin, commit, input, destroy: s.destroy};
   }
   qfx.edit = edit;
@@ -426,31 +477,36 @@
 
 /* fields. Load after 0-core.js. */
 (() => {
-  const {$, $$, face, ms, rise, say, scope, shown, still, travel} = qfx;
+  const {$, $$, face, ms, reset, rise, say, scope, shown, still, travel} = qfx;
 
   /* [M16] a number steps. The new value is in the page at once, only its look slides one notch */
   function stepper(root, {onchange = () => {}} = {}) {
-    const s = scope(), input = $(root, 'input'), show = $(root, 'show'), old = $(root, 'old'), less = $(root, 'less'), more = $(root, 'more'), min = Number(input.min), max = Number(input.max);
-    let runs = [], timer, held = false; const halt = () => s.stop(timer);
+    const s = scope(), input = $(root, 'input'), show = $(root, 'show'), old = $(root, 'old'), notch = show.parentElement, less = $(root, 'less'), more = $(root, 'more'), min = Number(input.min), max = Number(input.max);
+    let runs = [], now = null, timer, settle, tell, held = false; const halt = () => s.stop(timer);
+    const quiet = () => { s.stop(settle); runs.forEach(r => r.cancel()); runs = []; notch.classList.remove('is-sliding'); };
     function set(next, slide = true) {
-      const was = Number(show.textContent), value = Math.max(min, Math.min(max, Math.round(next) || 0)); input.value = value;
+      const was = now, value = Math.max(min, Math.min(max, Math.round(next) || 0)); input.value = now = value;
       for (const [b, edge] of [[less, value <= min], [more, value >= max]]) b.setAttribute('aria-disabled', edge);
       face($(root, 'swap'), value <= min ? 'min' : value >= max ? 'max' : 'rest');
       if (value === was) return false;
-      runs.forEach(r => r.cancel()); runs = []; show.textContent = value;
-      if (slide && !still()) { const d = value > was ? 10 : -10, time = {duration: ms('--q-duration-feedback'), easing: 'cubic-bezier(.16,1,.3,1)'}; old.textContent = was;
+      quiet();
+      if (slide && !still()) { const d = value > was ? 10 : -10, time = {duration: ms('--q-duration-feedback'), easing: getComputedStyle(root).getPropertyValue('--q-ease-enter').trim()}; show.textContent = value; old.textContent = was;
+        notch.classList.add('is-sliding'); settle = s.after(time.duration, quiet);
         runs = [show.animate([{opacity: 0, transform: `translateY(${d}px)`}, {opacity: 1, transform: 'none'}], time), old.animate([{opacity: 1, transform: 'none'}, {opacity: 0, transform: `translateY(${-d}px)`}], time)]; }
-      onchange(value); return true;
+      if (was !== null) onchange(value); return true;
     }
-    const by = d => set(Number(input.value) + d);
+    const voice = () => { s.stop(tell); tell = s.after(400, () => say(root, now > min && now < max ? `${now}` : `${now}. ${shown($(root, 'swap'))}`)); };
+    const edge = () => { s.stop(tell); if (now <= min || now >= max) voice(); };       // the field says its own number, but not why it stops
+    /** The buttons do not hold the number, so it is said once the presses stop, with the reason at a limit. */
+    const by = d => { const moved = set((input.value === '' ? now : Number(input.value)) + d); voice(); return moved; };
     for (const [b, d] of [[less, -1], [more, 1]]) {
       s.on(b, 'pointerdown', e => { if (e.button) return; halt(); held = false; const again = wait => { timer = s.after(wait, () => { held = true; if (by(d)) again(80); }); }; again(400); });
-      s.on(b, 'pointerup pointerleave pointercancel blur', halt); s.on(b, 'click', () => { if (held) { held = false; return; } by(d); });
+      s.on(b, 'pointerup pointerleave pointercancel blur', halt); s.on(b, 'click', e => { const used = held && e.detail; held = false; if (!used) by(d); });
+      s.on(b, 'contextmenu', e => { if (held) e.preventDefault(); });
     }
-    s.on(input, 'keydown', e => { const d = {ArrowUp: 1, ArrowDown: -1, PageUp: 10, PageDown: -10}[e.key]; if (d) { e.preventDefault(); by(d); } });
-    s.on(input, 'input', () => { if (input.value !== '') show.textContent = Math.round(input.value); });
-    s.on(input, 'change', () => { const v = Number(input.value); show.textContent = ''; set(v, false); });
-    set(Number(input.value), false); s.also(() => runs.forEach(r => r.cancel()));
+    s.on(input, 'keydown', e => { const d = {ArrowUp: 1, ArrowDown: -1, PageUp: 10, PageDown: -10}[e.key]; if (d) { e.preventDefault(); set((input.value === '' ? now : Number(input.value)) + d); edge(); } });
+    s.on(input, 'input', quiet); s.on(input, 'change', () => { set(input.value === '' ? now : Number(input.value), false); edge(); });
+    set(Number(input.value), false); s.also(quiet);
     return {set, by, destroy: s.destroy};
   }
   qfx.stepper = stepper;
@@ -467,7 +523,8 @@
     }
     s.on(button, 'pointerdown', e => { if (document.activeElement === input) e.preventDefault(); });   // the caret stays in the field
     s.on(button, 'click', () => peek(input.type === 'password')); s.on(input, 'input', check); if (input.form) s.on(input.form, 'submit', () => peek(false));
-    check(); return {peek, check, input, destroy: s.destroy};
+    check(); s.also(() => peek(false));                     // never left readable
+    return {peek, check, input, destroy: s.destroy};
   }
   qfx.password = password;
 
@@ -482,6 +539,7 @@
       const now = over ? 'over' : rest <= 10 ? 'near' : ''; if (now !== zone) { zone = now; if (now) say(root, words(rest)); }
     }
     s.on(input, 'input', check); s.on(input, 'scroll', () => { ghost.scrollTop = input.scrollTop; }); check();
+    s.also(() => { ghost.textContent = ''; input.removeAttribute('aria-invalid'); error.classList.remove('is-open'); go.disabled = false; });
     return {check, input, destroy: s.destroy};
   }
   qfx.counter = counter;
@@ -490,12 +548,15 @@
   function chips(root, {max = 5, valid = () => true}) {
     const s = scope(), list = $(root, 'list'), input = $(root, 'input'), model = root.querySelector('template'), note = $(root, 'note');
     const live = () => [...list.querySelectorAll('.q-fx-chip:not(.is-gone)')], x = chip => chip.querySelector('button');
-    function full() { const on = live().length >= max; input.disabled = on; face(note, on ? 'full' : 'rest'); }
+    function full() {
+      const on = live().length >= max; if (on && document.activeElement === input) x(live().at(-1)).focus({preventScroll: true});     // a disabled field would drop the focus
+      if (on && !input.disabled) say(root, note.querySelector('[data-face="full"]').textContent.trim()); input.disabled = on; face(note, on ? 'full' : 'rest');
+    }
     function add(value) {
       value = value.trim(); if (!value || live().length >= max) return false;
       const chip = model.content.firstElementChild.cloneNode(true); $(chip, 'text').textContent = value; x(chip).setAttribute('aria-label', `${x(chip).title} ${value}`);
-      if (!valid(value, live().map(c => $(c, 'text').textContent))) { chip.classList.add('is-bad'); $(chip, 'why').hidden = false; }
-      input.closest('li').before(chip); rise(chip, 'q-fx-rise--chip'); say(root, chip.textContent.trim()); full(); return true;
+      const bad = !valid(value, live().map(c => $(c, 'text').textContent)); chip.classList.toggle('is-bad', bad); $(chip, 'why').hidden = !bad;
+      input.closest('li').before(chip); rise(chip, 'q-fx-rise--chip'); say(root, bad ? `${value} ${$(chip, 'why').textContent.trim()}` : value); full(); return true;
     }
     function remove(chip) {
       if (chip.classList.contains('is-gone')) return; const all = live(), next = all[all.indexOf(chip) + 1] ?? all[all.indexOf(chip) - 1], focus = chip.contains(document.activeElement);
@@ -511,10 +572,15 @@
       if (e.key === 'Backspace' && !input.value && last) { if (last.classList.contains('is-marked')) remove(last); else last.classList.add('is-marked'); return; }
       if (e.key === 'ArrowLeft' && !input.selectionStart && last) { e.preventDefault(); x(last).focus(); } unmark();
     });
+    s.on(input, 'input', e => {                              // a pasted list, and phone keyboards that send no key for the comma
+      if (e.isComposing || !input.value.includes(',')) return; const parts = input.value.split(','), tail = parts.pop(); input.value = '';
+      while (parts.length && (!parts[0].trim() || add(parts[0]))) parts.shift(); input.value = [...parts, tail].join(',').trim(); unmark();
+    });
     s.on(input, 'blur', unmark);
     s.on(list, 'keydown', e => { const chip = e.target.closest('.q-fx-chip'); if (!chip) return; const all = live(), i = all.indexOf(chip);
       if (e.key === 'ArrowLeft' && i > 0) x(all[i - 1]).focus(); if (e.key === 'ArrowRight') (all[i + 1] ? x(all[i + 1]) : input).focus(); if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); remove(chip); } });
     s.on(list, 'click', e => { const chip = e.target.closest('.q-fx-chip'); if (chip && e.target.closest('button')) remove(chip); else if (e.target === list) input.focus(); });
+    s.also(() => { unmark(); for (const c of list.querySelectorAll('.q-fx-chip.is-gone')) c.remove(); });
     full(); return {add, remove, live, destroy: s.destroy};
   }
   qfx.chips = chips;
@@ -523,7 +589,9 @@
   function errors(root, {check, title}) {
     const s = scope(), form = $(root, 'form'), box = $(root, 'summary'), list = $(root, 'list'), head = $(root, 'title'); let sent = false; box.dataset.fx = ''; box.inert = true;
     const fields = () => [...form.querySelectorAll('[data-field]')];
-    function draw(field) { const why = check(field), out = document.getElementById(field.getAttribute('aria-describedby')); field.setAttribute('aria-invalid', !!why); if (why) out.firstElementChild.textContent = why; out.classList.toggle('is-open', !!why); return why; }
+    /** aria-describedby may name a hint as well: the error element is the part "why", else the last one. */
+    const place = field => { const all = (field.getAttribute('aria-describedby') ?? '').split(/\s+/).map(id => id && document.getElementById(id)).filter(Boolean); return all.find(el => el.dataset.part === 'why') ?? all.at(-1); };
+    function draw(field) { const why = check(field), out = place(field); field.setAttribute('aria-invalid', !!why); if (why && out) out.firstElementChild.textContent = why; out?.classList.toggle('is-open', !!why); return why; }
     function sum() {
       const bad = fields().filter(f => check(f)); if (bad.length) head.textContent = title(bad.length);
       const keep = new Set(bad.map(f => f.id)); for (const li of [...list.children]) if (!keep.has(li.dataset.for)) li.remove();
@@ -534,6 +602,8 @@
     s.on(form, 'submit', e => { e.preventDefault(); send(); });
     s.on(form, 'input', e => { if (sent && e.target.matches('[data-field]') && !check(e.target)) { draw(e.target); sum(); } }); s.on(form, 'focusout', e => { if (sent && e.target.matches('[data-field]')) { draw(e.target); sum(); } });
     s.on(list, 'click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); const f = document.getElementById(a.hash.slice(1)); f.focus({preventScroll: true}); f.scrollIntoView({block: 'nearest', behavior: still() ? 'auto' : 'smooth'}); });
+    s.also(() => { box.classList.remove('is-open'); box.inert = true; list.textContent = '';
+      for (const f of fields()) { f.removeAttribute('aria-invalid'); place(f)?.classList.remove('is-open'); } });
     return {send, sum, destroy: s.destroy};
   }
   qfx.errors = errors;
@@ -542,32 +612,43 @@
 
 /* confirm a risky action. Load after 0-core.js. */
 (() => {
-  const {$, face, ms, say, scope, shown, submit} = qfx;
+  const {$, face, fault, ms, patient, reset, say, scope, shown, still, submit} = qfx;
 
-  /* [M21] press and hold. A short press, or a click by assistive technology, calls ask() instead */
+  /* [M21] press and hold. A short press, a click by assistive technology, and any press under reduced motion call ask() instead.
+     confirm() may return a promise: "done" shows only after it. When it fails the button is back at rest and the part "error" or data-fail says why */
   function hold(root, {confirm = () => {}, ask}) {
     const s = scope(), button = $(root, 'button'), swap = $(root, 'swap'); let timer, back, since = 0, done = false;
-    function finish() { since = 0; done = true; s.stop(timer); s.stop(back); button.classList.remove('is-holding'); button.disabled = true; face(swap, 'done'); say(root, shown(swap)); confirm(); }
-    function press() { if (done || since) return; since = performance.now(); s.stop(back); button.classList.add('is-holding'); face(swap, 'holding'); timer = s.after(ms('--q-fx-hold'), finish); }
+    async function finish() {
+      if (done) return; since = 0; done = true; s.stop(timer); s.stop(back); fault(root, false);
+      button.classList.remove('is-holding'); button.setAttribute('aria-disabled', 'true'); button.setAttribute('aria-busy', 'true'); face(swap, 'rest');
+      let ok = true; try { await patient(s, confirm, () => { if (swap.querySelector('[data-face="busy"]')) face(swap, 'busy'); }); } catch { ok = false; }
+      if (s.ended) return; button.removeAttribute('aria-busy');
+      if (ok) { face(swap, 'done'); say(root, shown(swap)); } else { done = false; button.removeAttribute('aria-disabled'); face(swap, 'rest'); say(root, fault(root, true, button.dataset.fail)); }
+      return ok;
+    }
+    function press() { if (done || since || still()) return; fault(root, false); since = performance.now(); s.stop(back); button.classList.add('is-holding'); face(swap, 'holding'); timer = s.after(ms('--q-fx-hold'), finish); }
     function release(cancel) { if (!since) return; const time = performance.now() - since; since = 0; s.stop(timer); button.classList.remove('is-holding');
-      if (time < 250 && cancel !== true) { face(swap, 'rest'); return ask(); } face(swap, 'hint'); back = s.after(ms('--q-fx-note'), () => face(swap, 'rest')); }
+      if (time < 250 && cancel !== true) { face(swap, 'rest'); return ask(); } face(swap, 'hint'); say(root, shown(swap)); back = s.after(ms('--q-fx-note'), () => face(swap, 'rest')); }
     s.on(button, 'pointerdown', e => { if (!e.button) press(); }); s.on(button, 'pointerup', release); s.on(button, 'pointerleave pointercancel blur', () => release(true));
-    s.on(button, 'keydown', e => { if (e.key === 'Escape') return release(true); if (e.key !== ' ' && e.key !== 'Enter') return; e.preventDefault(); if (!e.repeat) press(); });
-    s.on(button, 'keyup', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); release(); } });
-    s.on(button, 'contextmenu', e => { if (since) e.preventDefault(); }); s.on(button, 'click', e => { if (!done && !e.detail) ask(); });
+    s.on(button, 'keydown', e => { if (e.key === 'Escape') return release(true); if (still() || (e.key !== ' ' && e.key !== 'Enter')) return; e.preventDefault(); if (!e.repeat) press(); });
+    s.on(button, 'keyup', e => { if (!still() && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); release(); } });
+    s.on(button, 'contextmenu', e => { if (since) e.preventDefault(); }); s.on(button, 'click', e => { if (!done && (!e.detail || still())) ask(); });
+    reset(s, swap); s.also(() => { button.classList.remove('is-holding'); button.removeAttribute('aria-disabled'); button.removeAttribute('aria-busy'); fault(root, false); });
     return {press, release, finish, destroy: s.destroy};
   }
   qfx.hold = hold;
 
   /* [M22] type the name to delete */
   function typed(root, {name, work, done = () => {}}) {
-    const s = scope(), dialog = $(root, 'dialog'), input = $(root, 'input'), go = $(root, 'button'), send = submit($(root, 'send'), {work});
+    const s = scope(), dialog = $(root, 'dialog'), input = $(root, 'input'), go = $(root, 'button'), cancel = $(root, 'cancel'); let busy = false;
+    const lock = on => { busy = on; input.readOnly = on; cancel.setAttribute('aria-disabled', on); };
+    const send = submit($(root, 'send'), {work: () => { lock(true); return work(); }, onend: end => { lock(false); if (end === 'fail') return; dialog.close(); send.rest(); done(); }});
     const check = () => { go.disabled = input.value.trim() !== name; };
-    const open = () => { input.value = ''; check(); dialog.showModal(); input.focus(); };
-    s.on($(root, 'open'), 'click', open); s.on($(root, 'cancel'), 'click', () => dialog.close()); s.on(input, 'input', check);
+    const open = () => { input.value = ''; send.rest(); check(); dialog.showModal(); input.focus(); };
+    s.on($(root, 'open'), 'click', open); s.on(cancel, 'click', () => { if (!busy) dialog.close(); }); s.on(input, 'input', check);
+    s.on(dialog, 'cancel', e => { if (busy) e.preventDefault(); });            // a delete that runs cannot be called off
     s.on(input, 'keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!go.disabled) go.click(); } });
-    const run = async () => { input.readOnly = true; const watch = () => { if (s.ended) return; if (go.hasAttribute('aria-busy')) return s.after(50, watch); input.readOnly = false; if (dialog.open && !root.classList.contains('is-failed')) { dialog.close(); done(); } }; s.after(50, watch); };
-    s.on(go, 'click', run); s.also(() => { send.destroy(); input.readOnly = false; if (dialog.open) dialog.close(); });
+    s.also(() => { send.destroy(); lock(false); if (dialog.open) dialog.close(); });
     return {open, check, input, destroy: s.destroy};
   }
   qfx.typed = typed;
@@ -576,38 +657,43 @@
 
 /* saved, unsaved, loading. Load after 0-core.js. */
 (() => {
-  const {$, $$, face, flash, patient, rest, say, scope, shown, submit} = qfx;
+  const {$, $$, face, flash, ms, patient, reset, rest, say, scope, shown, submit} = qfx;
 
   /* [M23] saved by itself. The host calls touch() on every input, run(work) for each save, offline(true / false) */
   function autosave(root) {
-    const s = scope(), swap = $(root, 'swap'); let turn = 0, off = false, last;
+    const s = scope(), swap = $(root, 'swap'), first = root.dataset.state; let turn = 0, off = false, last;
     const show = name => { if (root.dataset.state === name) return; root.dataset.state = name; face(swap, name); };
     async function run(work, sign = 'busy') {
-      last = work; const mine = ++turn; if (off) return show('off'); let ok = true;
+      last = work; const mine = ++turn; if (off) { if (root.dataset.state !== 'off') { show('off'); say(root, shown(swap)); } return; } let ok = true;
       try { await patient(s, work, () => { if (mine === turn) show(sign); }); } catch { ok = false; }
       if (mine !== turn || s.ended) return;              // newer text is already being saved
       if (ok) { last = null; for (const t of $$(root, 'time')) t.textContent = new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: false}); }
       show(ok ? 'done' : 'fail'); say(root, shown(swap));
     }
     function offline(on) { off = on; if (on) { turn++; if (last) { show('off'); say(root, shown(swap)); } } else if (last) run(last, 'sync'); }
-    rest(s, root); s.also(() => { turn++; });
+    rest(s, root); reset(s, swap); s.also(() => { turn++; if (first) root.dataset.state = first; else delete root.dataset.state; });
     return {run, offline, touch() { turn++; }, destroy: s.destroy};   // touch: a save still running no longer counts as the last one
   }
   qfx.autosave = autosave;
 
   /* [M24] unsaved changes */
   function unsaved(root, {save}) {
-    const s = scope(), form = $(root, 'form'), bar = $(root, 'bar'), number = $(root, 'number'), send = submit(bar, {work: save}); let leave, asking;
-    const value = f => f.type === 'checkbox' ? f.checked : f.value, fields = () => [...form.elements].filter(f => f.name); let first = new Map(fields().map(f => [f, value(f)]));
-    const changed = () => fields().filter(f => value(f) !== first.get(f));
-    function sync() { s.stop(leave); const n = changed().length; if (n) number.textContent = n; bar.classList.toggle('is-open', n > 0); bar.inert = !n; }
+    const s = scope(), form = $(root, 'form'), bar = $(root, 'bar'), number = $(root, 'number'), label = $(root, 'label'); let leave, asking, taken;
+    const tick = f => f.type === 'checkbox' || f.type === 'radio', value = f => tick(f) ? f.checked : f.type === 'select-multiple' ? [...f.options].map(o => Number(o.selected)).join('') : f.value, fields = () => [...form.elements].filter(f => f.name), all = () => new Map(fields().map(f => [f, value(f)])); let first = all();
+    const changed = () => fields().filter(f => value(f) !== first.get(f)), count = () => new Set(changed().map(f => f.type === 'radio' ? f.name : f)).size;     // one group of radio buttons is one change
+    const put = (f, v) => { if (tick(f)) f.checked = v; else if (f.type === 'select-multiple') [...f.options].forEach((o, i) => { o.selected = v[i] === '1'; }); else f.value = v; };
+    const send = submit(bar, {voice: root, work: () => { taken = all(); return save(); }, onend: end => { if (end === 'fail') return; first = taken; if (changed().length) return sync();
+      leave = s.after(ms('--q-fx-note') * .75, () => { if (bar.contains(document.activeElement)) fields()[0].focus({preventScroll: true}); sync(); }); }});
+    function sync() {
+      s.stop(leave); const n = count(), was = bar.classList.contains('is-open'); if (n) number.textContent = n; send.rest();
+      bar.classList.toggle('is-open', n > 0); bar.inert = !n; if (n && !was && label) say(root, label.textContent.trim());
+    }
     s.on(form, 'input change', sync); s.on(form, 'submit', e => e.preventDefault());
-    s.on($(root, 'reset'), 'click', () => { const all = changed(); for (const f of all) { if (f.type === 'checkbox') f.checked = first.get(f); else f.value = first.get(f); flash(s, f.closest('[data-line]')); } sync(); all[0]?.focus({preventScroll: true}); });
-    s.on($(bar, 'button'), 'click', () => { const now = new Map(fields().map(f => [f, value(f)])); const watch = () => { if ($(bar, 'button').hasAttribute('aria-busy')) return s.after(50, watch); if (bar.classList.contains('is-failed')) return; first = now;
-      if (changed().length) return sync(); leave = s.after(1500, () => { if (bar.contains(document.activeElement)) fields()[0].focus({preventScroll: true}); sync(); }); }; s.after(50, watch); });
+    s.on($(root, 'reset'), 'click', () => { const old = changed(); for (const f of old) put(f, first.get(f));
+      for (const line of new Set(old.map(f => f.closest('[data-line]')))) if (line) flash(s, line); (old.find(f => f.type !== 'radio' || f.checked) ?? old[0])?.focus({preventScroll: true}); sync(); });
     /** The host calls this when the user tries to leave: true = free to go. */
-    function tryLeave() { if (!changed().length) return true; bar.classList.add('is-asking'); $(bar, 'button').focus({preventScroll: true}); s.stop(asking); asking = s.after(1200, () => bar.classList.remove('is-asking')); return false; }
-    s.also(() => send.destroy()); sync(); return {sync, tryLeave, destroy: s.destroy};
+    function tryLeave() { if (!changed().length) return true; bar.classList.add('is-asking'); $(bar, 'button').focus({preventScroll: true}); s.stop(asking); asking = s.after(ms('--q-fx-note') * .75, () => bar.classList.remove('is-asking')); return false; }
+    s.also(() => { send.destroy(); bar.classList.remove('is-open', 'is-asking'); bar.inert = true; }); sync(); return {sync, tryLeave, destroy: s.destroy};
   }
   qfx.unsaved = unsaved;
 
@@ -617,16 +703,23 @@
     function count(left) { clock.textContent = word(left); if (left > 0) timer = s.after(1000, () => left > 1 ? count(left - 1) : run()); }
     async function run() {
       if (busy) return; busy = true; s.stop(timer); clock.textContent = word(-1); let ok = true; try { await load(); } catch { ok = false; } if (s.ended) return; busy = false;
-      if (ok) { n = 0; face(swap, 'data'); return say(root, word('back')); } const was = swap.querySelector('[data-face="fail"]').classList.contains('is-on'); face(swap, 'fail'); if (!was) say(root, word('lost')); count(waits[n++] ?? 0);
+      if (ok) { const here = swap.contains(document.activeElement); n = 0; face(swap, 'data'); if (here) { swap.tabIndex = -1; swap.focus({preventScroll: true}); } return say(root, word('back')); } const was = swap.querySelector('[data-face="fail"]').classList.contains('is-on'); face(swap, 'fail'); if (!was) say(root, word('lost')); count(waits[n++] ?? 0);
     }
-    s.on($(root, 'now'), 'click', run); return {run, destroy: s.destroy};
+    s.on($(root, 'now'), 'click', run); s.also(() => { clock.textContent = ''; }); return {run, destroy: s.destroy};
   }
   qfx.retry = retry;
 
   /* [M26] the skeleton gives way to the content in one step */
   function skeleton(root, {load, fill}) {
-    const s = scope(), swap = $(root, 'swap'); let turn = 0;
-    async function run() { const mine = ++turn; root.setAttribute('aria-busy', 'true'); face(swap, 'none'); const data = await patient(s, load, () => { if (mine === turn) face(swap, 'bones'); }); if (mine !== turn || s.ended) return; fill(data); root.setAttribute('aria-busy', 'false'); face(swap, 'data'); }
+    const s = scope(), swap = $(root, 'swap'); let turn = 0; reset(s, swap); s.also(() => { turn++; root.removeAttribute('aria-busy'); });
+    /** true = the content is shown; false = load() or fill() failed and the face "fail" is shown. */
+    async function run() {
+      const mine = ++turn; root.setAttribute('aria-busy', 'true'); face(swap, 'none'); let data, ok = true;
+      try { data = await patient(s, load, () => { if (mine === turn) face(swap, 'bones'); }); } catch { ok = false; }
+      if (mine !== turn || s.ended) return;
+      if (ok) try { await fill(data); } catch (e) { ok = false; console.error(e); } if (mine !== turn || s.ended) return;
+      root.removeAttribute('aria-busy'); face(swap, ok ? 'data' : 'fail'); if (!ok) say(root, shown(swap)); return ok;
+    }
     return {run, destroy: s.destroy};
   }
   qfx.skeleton = skeleton;
@@ -635,7 +728,7 @@
 
 /* an AI assistant at work. Load after 0-core.js. */
 (() => {
-  const {$, $$, face, fold, ms, rest, rise, say, scope, shown} = qfx;
+  const {$, $$, face, fold, ms, reset, rest, rise, say, scope, shown} = qfx;
 
   /* [M27] steps of a long task. steps = [{name, work(signal) → short result}] */
   function trail(root, {steps, word}) {
@@ -643,22 +736,23 @@
     const rows = steps.map(step => { const li = model.content.firstElementChild.cloneNode(true); $(li, 'name').textContent = step.name; list.append(li); return li; });
     const mark = (li, state, note = '') => { li.dataset.state = state; face(li.querySelector('.q-fx-swap'), state); const out = $(li, 'note'); if (out.textContent !== note) { out.textContent = note; if (note) rise(out, 'q-fx-word'); } };
     async function run() {
-      const mine = ctl = new AbortController(), t0 = performance.now(); folder.set(true); rows.forEach(r => mark(r, 'todo')); face(head, 'busy'); stop.classList.add('is-open'); let end = 'done';
+      const before = ctl, mine = ctl = new AbortController(), t0 = performance.now(); before?.abort(); folder.set(true); rows.forEach(r => mark(r, 'todo')); face(head, 'busy'); stop.classList.add('is-open'); let end = 'done';
       for (const [i, step] of steps.entries()) {
         mark(rows[i], 'busy'); say(root, step.name);
-        try { mark(rows[i], 'done', await step.work(mine.signal)); } catch (e) { if (s.ended || ctl !== mine) return; end = mine.signal.aborted ? 'stop' : 'fail'; mark(rows[i], 'fail', mine.signal.aborted ? word.stopped : e.message); rows.slice(i + 1).forEach(r => mark(r, 'todo', word.skipped)); break; }
+        try { mark(rows[i], 'done', await step.work(mine.signal)); } catch (e) { if (s.ended || ctl !== mine) return; end = mine.signal.aborted ? 'stop' : 'fail'; mark(rows[i], 'fail', mine.signal.aborted ? word.stopped : e?.message); rows.slice(i + 1).forEach(r => mark(r, 'todo', word.skipped)); break; }
         if (s.ended || ctl !== mine) return;
+        if (mine.signal.aborted && i < steps.length - 1) { end = 'stop'; rows.slice(i + 1).forEach(r => mark(r, 'todo', word.skipped)); break; }     // the step did not listen to the signal
       }
       if (stop.contains(document.activeElement)) $(root, 'button').focus({preventScroll: true});
       $(root, 'sum').textContent = word.sum(steps.length, Math.round((performance.now() - t0) / 1000)); stop.classList.remove('is-open'); face(head, end); say(root, shown(head)); if (end === 'done') folder.set(false);
     }
-    s.on(stop, 'click', () => ctl?.abort()); s.also(() => { ctl?.abort(); folder.destroy(); }); rest(s, root); return {run, destroy: s.destroy};
+    s.on(stop, 'click', () => ctl?.abort()); reset(s, head); s.also(() => { ctl?.abort(); folder.destroy(); rows.forEach(li => li.remove()); stop.classList.remove('is-open'); }); rest(s, root); return {run, destroy: s.destroy};
   }
   qfx.trail = trail;
 
   /* [M28] thinking */
   function thought(root) {
-    const s = scope(), swap = $(root, 'swap'), text = $(root, 'text'); let touched = false; const folder = fold(root, {onchange: () => { touched = true; }}); rest(s, root); s.also(folder.destroy);
+    const s = scope(), swap = $(root, 'swap'), text = $(root, 'text'); let touched = false; const folder = fold(root, {onchange: () => { touched = true; }}); rest(s, root); s.also(folder.destroy); reset(s, swap);
     return { start() { touched = false; text.textContent = ''; face(swap, 'busy'); }, add(t) { const w = document.createElement('span'); w.textContent = t; text.append(w); rise(w, 'q-fx-word'); },
       end(label) { $(root, 'sum').textContent = label; face(swap, 'done'); say(root, label); if (!touched) folder.set(false); }, set: folder.set, destroy: s.destroy };
   }
@@ -666,33 +760,36 @@
 
   /* [M29] an answer that arrives in pieces. ask(add, signal) returns a promise */
   function stream(root, {ask}) {
-    const s = scope(), box = $(root, 'box'), text = $(root, 'text'), button = $(root, 'button'), swap = $(root, 'swap'), jump = $(root, 'jump'), caret = $(root, 'caret'); let ctl, follow = true, last = 0;
+    const s = scope(), box = $(root, 'box'), text = $(root, 'text'), button = $(root, 'button'), swap = $(root, 'swap'), jump = $(root, 'jump'), caret = $(root, 'caret'), why = $(root, 'error'); let ctl, follow = true, last = 0;
     const leave = () => { follow = false; if (ctl) jump.classList.add('is-open'); };
     const end = () => box.scrollHeight - box.scrollTop - box.clientHeight < 8, down = () => { box.scrollTop = box.scrollHeight; };
     async function run() {
-      const mine = ctl = new AbortController(); text.textContent = ''; follow = true; caret.hidden = false; box.setAttribute('aria-busy', 'true'); face(swap, 'stop'); jump.classList.remove('is-open');
+      const mine = ctl = new AbortController(); text.textContent = ''; follow = true; caret.hidden = false; why?.classList.remove('is-open'); let failed = false; box.setAttribute('aria-busy', 'true'); face(swap, 'stop'); jump.classList.remove('is-open');
       const add = t => { if (ctl !== mine || mine.signal.aborted) return; const w = document.createElement('span'); w.textContent = t; text.append(w); rise(w, 'q-fx-word'); if (follow) down(); else jump.classList.add('is-open'); };
-      try { await ask(add, mine.signal); } catch {} if (s.ended || ctl !== mine) return; ctl = null; caret.hidden = true; text.textContent = text.textContent; box.setAttribute('aria-busy', 'false'); face(swap, 'again'); say(root, text.textContent);
+      try { await ask(add, mine.signal); } catch { failed = !mine.signal.aborted; } if (s.ended || ctl !== mine) return;
+      ctl = null; caret.hidden = true; text.textContent = text.textContent; box.removeAttribute('aria-busy'); face(swap, 'again'); why?.classList.toggle('is-open', failed);
+      say(root, failed && why ? `${text.textContent} ${why.textContent.trim()}` : text.textContent);
     }
     const halt = () => ctl?.abort();
     s.on(button, 'click', () => ctl ? halt() : run()); s.on(root, 'keydown', e => { if (e.key === 'Escape' && ctl) { e.preventDefault(); halt(); } });
     s.on(box, 'wheel', e => { if (e.deltaY < 0 && box.scrollTop > 0) leave(); }, {passive: true});     // at once: the next piece must not pull the text back
     s.on(box, 'scroll', () => { const up = box.scrollTop < last; last = box.scrollTop; if (end()) { follow = true; jump.classList.remove('is-open'); } else if (up) leave(); });
-    s.on(jump, 'click', () => { follow = true; down(); jump.classList.remove('is-open'); box.focus({preventScroll: true}); }); rest(s, root); s.also(halt); return {run, halt, destroy: s.destroy};
+    s.on(jump, 'click', () => { follow = true; down(); jump.classList.remove('is-open'); box.focus({preventScroll: true}); }); rest(s, root); reset(s, swap);
+    s.also(() => { halt(); ctl = null; caret.hidden = true; box.removeAttribute('aria-busy'); jump.classList.remove('is-open'); }); return {run, halt, destroy: s.destroy};
   }
   qfx.stream = stream;
 
   /* [M30] the assistant asks before it runs something. One question at a time */
   function approvals(root, {asks, run}) {
-    const s = scope(), list = $(root, 'list'), model = root.querySelector('template'); let i = 0;
-    function next() {
-      const ask = asks[i++]; if (!ask) return; const card = model.content.firstElementChild.cloneNode(true), swap = $(card, 'swap'), body = $(card, 'body'); body.dataset.fx = ''; body.classList.add('is-open');
-      for (const c of $$(card, 'command')) c.textContent = ask.command; list.append(card); rise(card, 'q-fx-rise'); say(root, `${shown(swap)} ${ask.command}`);
-      const answer = async yes => { const focus = card.contains(document.activeElement); body.inert = true; body.classList.remove('is-open'); face(swap, yes ? 'busy' : 'no'); if (focus) list.focus({preventScroll: true});
-        if (yes) { let note; try { note = await run(ask); } catch (e) { note = e.message; } if (s.ended) return; $(card, 'result').textContent = note; face(swap, 'done'); } say(root, shown(swap)); s.after(ms('--q-duration-control'), next); };
+    const s = scope(), list = $(root, 'list'), model = root.querySelector('template'); let i = 0, turn = 0;
+    function next(before = '') {                           // the last result and the next question are one announcement
+      const ask = asks[i++]; if (!ask) return say(root, before); const card = model.content.firstElementChild.cloneNode(true), swap = $(card, 'swap'), body = $(card, 'body'); body.dataset.fx = ''; body.classList.add('is-open');
+      for (const c of $$(card, 'command')) c.textContent = ask.command; list.append(card); rise(card, 'q-fx-rise'); say(root, `${before ? before + '. ' : ''}${shown(swap)} ${ask.command}`);
+      const mine = turn, answer = async yes => { const focus = card.contains(document.activeElement); body.inert = true; body.classList.remove('is-open'); face(swap, yes ? 'busy' : 'no'); if (focus) list.focus({preventScroll: true});
+        if (yes) { let note, end = 'done'; try { note = await run(ask); } catch (e) { note = e?.message; end = 'fail'; } if (s.ended || mine !== turn) return; if (note) $(card, end === 'done' ? 'result' : 'why').textContent = note; face(swap, end); } s.after(ms('--q-duration-control'), () => { if (mine === turn) next(shown(swap)); }); };
       s.on($(card, 'yes'), 'click', () => answer(true)); s.on($(card, 'no'), 'click', () => answer(false));
     }
-    rest(s, root); return {start() { list.textContent = ''; i = 0; next(); }, destroy: s.destroy};
+    rest(s, root); s.also(() => { list.textContent = ''; }); return {start() { turn++; list.textContent = ''; i = 0; next(); }, destroy: s.destroy};
   }
   qfx.approvals = approvals;
   /* [end] */

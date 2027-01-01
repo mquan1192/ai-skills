@@ -6,12 +6,21 @@ use crate::core::{Res, Row, Store, line_no, now, owned, relative, s, safe_path};
 use crate::engine::{self, Walk};
 use qlib::pyjson::{self, Opts, Value};
 use qlib::text::slice;
-use qlib::{fs, obj, xml};
+use qlib::{config, fs, i18n, kbcfg, obj, xml};
 use rusqlite::params;
 use std::collections::HashSet;
 use std::path::Path;
 
+/// `{{key}}` = a text of the page's language, `__TEXTS__` = all of them, `__DATA__` = the graph.
 const VIEWER: &str = include_str!("data/viewer.html");
+const THEME: &str = include_str!("data/page/theme.html");
+const BASE: &str = include_str!("data/page/base.css");
+const SWITCH: &str = include_str!("data/page/switch.html");
+const TEXTS: [(&str, &str); 3] = [
+    ("vi", include_str!("data/viewer/vi.json")),
+    ("en", include_str!("data/viewer/en.json")),
+    ("ja", include_str!("data/viewer/ja.json")),
+];
 
 /// `path.as_uri()` of an absolute path.
 fn file_uri(path: &Path) -> String {
@@ -74,6 +83,42 @@ fn graphml(nodes: &[Row], edges: &[Row]) -> String {
     out + "</graph></graphml>"
 }
 
+/// JSON for a `<script type="application/json">`: no character that could end the element or start a tag.
+fn embedded(data: &Value) -> String {
+    let mut out = pyjson::dumps(data, Opts::utf8());
+    for c in ['<', '>', '&', '\u{2028}', '\u{2029}'] {
+        out = out.replace(c, &format!("\\u{:04x}", u32::from(c)));
+    }
+    out
+}
+
+/// The language of the page: `language` of the project, else the main language of the KB content, else Vietnamese.
+fn page_language(store: &Store) -> String {
+    let common = || config::load(&store.root, None, &Row::new(), &[], config::COMMON_FILE).values;
+    let cfg = kbcfg::load(&store.root).unwrap_or_else(common);
+    let known = |v: Option<&Value>| v.and_then(Value::as_str).filter(|l| !matches!(*l, "auto" | "mixed")).map(str::to_owned);
+    let content = store.cfg.get("languages").and_then(|l| l.get("kb_content"));
+    config::resolve_language(known(cfg.get("language")).or_else(|| known(content)).as_deref(), None)
+}
+
+/// An offline page: a template with the texts of the project's language and its data. `__THEME__`, `__BASE__` and
+/// `__SWITCH__` are the parts that every page has.
+pub fn page(store: &Store, template: &str, tables: &[(&str, &str)], data: &Value) -> Res<String> {
+    let order = i18n::order(&page_language(store));
+    let table = order.iter().find_map(|code| tables.iter().find(|(c, _)| c == code));
+    let (lang, texts) = table.copied().unwrap_or(("vi", "{}"));
+    let texts = pyjson::loads(texts)?;
+    let mut html = template.replace("{{lang}}", lang);
+    for (mark, part) in [("__THEME__", THEME), ("__BASE__", BASE), ("__SWITCH__", SWITCH)] {
+        html = html.replace(mark, part.trim_end());
+    }
+    for (key, text) in texts.as_object().into_iter().flatten() {
+        html = html.replace(&format!("{{{{{key}}}}}"), &xml::esc_attr(text.as_str().unwrap_or("")));
+    }
+    // The data comes last: a mark inside it is not looked at again.
+    Ok(html.replace("__TEXTS__", &embedded(&texts)).replace("__DATA__", &embedded(data)))
+}
+
 fn take_rows(data: &mut Row, key: &str) -> Vec<Row> {
     let rows = data.get_mut(key).map(Value::take);
     let rows = rows.and_then(|v| v.as_array().cloned()).unwrap_or_default();
@@ -116,11 +161,7 @@ pub fn export_graph(store: &Store, kind: &str, node: Option<&str>, top: usize, d
             if kind == "json" {
                 ("json", pyjson::dumps(&data, Opts::utf8().indent(2)))
             } else {
-                let mut embedded = pyjson::dumps(&data, Opts::utf8());
-                for c in ['<', '>', '&', '\u{2028}', '\u{2029}'] {
-                    embedded = embedded.replace(c, &format!("\\u{:04x}", u32::from(c)));
-                }
-                ("html", VIEWER.replace("__DATA__", &embedded))
+                ("html", page(store, VIEWER, &TEXTS, &data)?)
             }
         }
     };

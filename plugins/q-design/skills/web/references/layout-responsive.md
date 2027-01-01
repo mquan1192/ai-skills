@@ -9,12 +9,12 @@ Extra width is spent in this order: a second or third region beside the main one
 
 | Tier | Frame (`--q-max`, page padding included) | Dashboard in `examples/` | Landing (`--q-max-landing`) |
 |---|---|---|---|
-| wide 1200–1599 | the window | 4 KPI; chart + side column; table below | 1280 |
+| wide 1200–1599 | the window | 4 KPI; urgent list; chart + side column; table below | 1280 |
 | wide-2 1600–2199 (1920 at 100 %, 2K at 125 / 150 %) | 1760 | 4 KPI; chart and table on the left, 380 px side panel that stays in view | 1440 |
 | ultra ≥ 2200 (2560 at 100 %) | 2360 | 4 KPI; chart, panel and table in one row | 1680 |
 
 - With a 240 px sidebar these frames leave no empty margin at 1920 and 2560; only wider screens get one, centred.
-- Regions follow DOM order from left to right, so keyboard and reading order match. What sits in a side panel must also be reachable on a phone: it stacks below.
+- Regions follow DOM order from left to right, so keyboard and reading order match. What sits in a side panel must also be reachable on a phone: it stacks below. A list that needs action does not go there: it stands before the first chart at every width, in the DOM too.
 - `--q-max-fluid` gives pages without a sidebar the same frame with a side margin. The 18px root (`--q-root-2k`) stays off unless `[data-q-2k]` is set.
 - Nothing useful to put in the extra region? Keep the narrower frame. Do not invent a widget to fill space.
 

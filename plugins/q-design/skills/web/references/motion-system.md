@@ -7,7 +7,7 @@ Ready-made optional effects per component, with timing, reduced-motion behaviour
 ## Rules
 
 - R-MO1: enter with ease-out; exit with ease-in, shorter than the entrance; movement within the screen with ease-in-out. No bounce / elastic in business UI.
-- R-MO2: most animations 100–500 ms; large changes such as a modal 200–300 ms.
+- R-MO2: one-off state changes 100–500 ms; large ones such as a modal or drawer 200–300 ms. We use the scale 120 / 180 / 280 / 420 ms through tokens. One named exception: the new-row flash E-ROW-3, `--q-duration-highlight` 1.8 s, because it must be noticed. Nothing else is longer.
 - R-MO3: never animate from `scale(0)`; start at 0.9–0.98 with opacity; popovers set `transform-origin` towards their trigger.
 - R-MO4: interactions stay interruptible; prefer `transition` (reverses from the current value) over `@keyframes`.
 - R-MO5: never `transition: all`; list the properties.
@@ -19,7 +19,7 @@ Sources and details: [design rules](design-rules.md) § Motion.
 ## Choose the smallest mechanism
 CSS transitions for one state change; CSS keyframes for a repeatable entrance; WAAPI for cancellable sequences needing runtime control. Use a library already present if a coordinated timeline, path morph or scroll scene cannot be expressed clearly otherwise. Never claim GSAP without direct evidence.
 
-Proposed presets: feedback 120ms; ordinary control 180ms; disclosure/dialog 280ms; chart reveal 420ms; short child stagger 40ms with at most 6 children and a 200ms cap. Exit may use the faster feedback duration. Prefer transform/opacity ([performance](performance.md) § 2). Do not animate height:auto with a guessed max-height; use a measured/interruptible height, `grid-template-rows: 0fr → 1fr`, or an existing accordion primitive. Layout resize such as a desktop rail is a deliberate exception: animate one shell column, keep text widths stable and profile the affected subtree.
+Proposed presets: feedback 120ms; ordinary control 180ms; disclosure, dialog and drawer 280ms; chart, gauge, reveal, sheen and hero zoom 420ms; short child stagger 40ms with at most 6 children and a 200ms cap. Exit may use the faster feedback duration. Prefer transform/opacity ([performance](performance.md) § 2). Do not animate height:auto with a guessed max-height; use a measured/interruptible height, `grid-template-rows: 0fr → 1fr`, or an existing accordion primitive. Layout resize such as a desktop rail is a deliberate exception: animate one shell column, keep text widths stable and profile the affected subtree.
 
 ## Lifecycle
 Trigger → initial → intermediate → final → interruption → reversal → cleanup. Use a single state source, cancel/reverse existing work, and ignore stale completion callbacks after unmount. Preserve visible progress when reversing; transitions naturally interpolate from the current computed value. Keep entering/leaving layers inert at the appropriate time. Do not delay a required focus change until an arbitrary timeout.
@@ -57,7 +57,7 @@ Recommended limits from one vendor's guidance (motion-design-skill, MIT); they a
 - Stagger: 20–40 ms per child for small items, 50–100 ms for larger ones; the whole sequence under 500 ms (our preset above is stricter: 6 children, 200 ms).
 - With three or more animated elements, at most one third move at the same time; start the next when the first has nearly settled.
 - Medical, financial and enterprise screens use low motion density: few moving elements, calm 200–400 ms values, no loops. The vendor suggests up to 600 ms for healthcare; we keep to 400 ms.
-- Note: the vendor puts a modal at 300–400 ms, R-MO2 at 200–300 ms. The project rule R-MO2 wins; the vendor range is the upper bound.
+- The vendor puts a modal at 300–400 ms. R-MO2 wins: ours is 280 ms (`--q-duration-modal`).
 
 ## Reduced motion
 Use @media(prefers-reduced-motion:reduce) to remove transforms, loops, reveal clips, smooth scroll and delays while preserving final visibility. JS matchMedia must also disable JS timelines/counters. Test mid-animation preference changes. No functionality may depend solely on animationend or transitionend firing.

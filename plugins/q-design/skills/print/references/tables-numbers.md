@@ -10,13 +10,14 @@ A table when the reader looks up exact values or compares many values across two
 2. **No merged or split cells in the body**, no empty cells used for layout, no blank spacer rows. Repeat the value or restructure the table instead. A grouped header (one cell over several columns) is allowed only in `<thead>` and only when it helps.
 3. **Caption above the table**: number, what it shows, period, unit when all cells share it ("Table 2. Hours by work type, Q1 (hours)").
 4. **Units in the column header**, not in each cell: `Cost (EUR)`, `Share (%)`.
-5. **Numbers right aligned** (`class="num"`, which also sets tabular figures); text left aligned; headers aligned like their column.
+5. **Numbers right aligned** (`class="num"`; the fonts of the template have digits of equal width, so add no `tabular-nums`: P11); text left aligned; headers aligned like their column.
 6. **Same number of decimals in a column**; choose the fewest that still show the difference that matters.
-7. **Order rows by meaning**: time order, the order of a process, or by size when the ranking is the message. Totals last, in `<tfoot>`, visibly set apart.
+7. **Order rows by meaning**: time order, the order of a process, or by size when the ranking is the message. Totals last, in `<tfoot>`, visibly set apart; the template prints them once, at the end of the table.
 8. **Light rules only**: one line under the header, thin lines between rows or none, no vertical lines unless the columns are dense numbers.
 9. **Status columns** carry a word ("On plan", "Late"); colour or a symbol may support the word, never replace it ("✓ On plan", not "✓"; H14).
-10. **Long tables** (more than about 25 rows) go to the appendix or are split by a meaningful group; keep a short summary table in the body.
-11. **Source line** under every table that does not come from the report's own method section.
+10. **One free column**: in a table with a column of sentences (description, note) put `class="text"` on the cells and the header of that column (on each, when there are two). It gets the free width; every other column is as wide as its longest value and never wraps. Without the class the browser spreads the width: labels break and rows grow to 4 lines (H20). Do not add widths or `<br>`.
+11. **Long tables** (more than about 25 rows) go to the appendix or are split by a meaningful group; keep a short summary table in the body. The template sets tighter rows from 26 rows on and narrower gaps from 6 columns on.
+12. **Source line** under every table that does not come from the report's own method section.
 
 ## Numbers
 
@@ -44,11 +45,11 @@ A table when the reader looks up exact values or compares many values across two
 ```html
 <table>
   <caption>Table 1. Hours by work type, Q1 (hours)</caption>
-  <thead><tr><th scope="col">Work type</th><th scope="col" class="num">January</th></tr></thead>
-  <tbody><tr><td>Design</td><td class="num">42.0</td></tr></tbody>
-  <tfoot><tr><td>Total</td><td class="num">42.0</td></tr></tfoot>
+  <thead><tr><th scope="col">Work type</th><th scope="col" class="text">What was done</th><th scope="col" class="num">January</th></tr></thead>
+  <tbody><tr><td>Design</td><td class="text">Screens of the order form, with one round of review</td><td class="num">42.0</td></tr></tbody>
+  <tfoot><tr><td>Total</td><td class="text"></td><td class="num">42.0</td></tr></tfoot>
 </table>
 <p class="source">Source: …</p>
 ```
 
-`q design report-check` checks rules 1, 2, 3 (caption present), 5 and 9 (H04, H05, H07, H11, H14); the others need a reader.
+`q design report-check` checks rules 1, 2, 3 (caption present), 5, 9 and 10 (H04, H05, H07, H11, H14, H20); the others need a reader.

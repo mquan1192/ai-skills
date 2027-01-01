@@ -5,7 +5,16 @@ argument-hint: "[write | scroll | react | audit] [file or topic]"
 allowed-tools: Bash(q motion gsap-lint *)
 disable-model-invocation: true
 metadata:
-  tier: typed
+  tier: signal
+  signals: |
+    name GSAP animation
+    words gsap; scrolltrigger
+    not /(?<!\w)(?:not|\w+n['’]t|never|no|without|avoid|remove|removing|uninstall|drop|get rid of|instead of|rather than|stop using)\s+(?:(?:use|using|add|adding|install|need|want|the|any|our)\s+){0,3}gsap(?=\s*(?:$|[,;:!?)\n]|\.(?!\w))|\s+(?:from|package|library|dependency|here|at|for|in|on|and|or|but|because|anymore|yet)(?!\w))/
+    not /(?<!\w)(?:không|đừng|chẳng|khỏi|bỏ|gỡ|xóa|xoá|tránh|thay|thay vì|ngừng|loại)\s+(?:(?:cần|muốn|nên|phải|dùng|xài|sử dụng|thêm|cài|bỏ|hẳn|thư viện|gói)\s+){0,3}gsap(?=\s*(?:$|[,;:!?)\n]|\.(?!\w))|\s+(?:ra|đi|khỏi|nữa|cho|ở|trong|và|mà|vì|bằng|luôn|nhé|nha|ạ)(?!\w))/
+    not /gsap\s*(?:は|を|も|の)?\s*(?:使わ|使用しな|使用しませ|使用せ|使いたくな|不要|いらな|要らな|外し|外す|削除|やめ|なし|無し|抜き|ではなく|じゃなく|でなく|禁止|ライセンス|料金|費用|価格|とは)/
+    not /gsap(?:['’]s)?\s+(?:licen[cs]\w+|pricing|prices?|costs?|là gì)(?!\w)|(?:licen[cs]e|price|cost) (?:of|for) gsap(?!\w)|(?:giấy phép|bản quyền|giá)(?: của)? gsap(?!\w)/
+    for .js .jsx .mjs .ts .tsx .vue .svelte .astro .html .htm
+    holds (?:\bfrom|\bimport|\brequire)\s*\(?\s*["']@?gsap["'/]|\bgsap\.(?:to|from|fromTo|set|timeline|context|matchMedia|registerPlugin)\(
 ---
 
 # gsap: web animation with GSAP
@@ -29,7 +38,7 @@ Write animation with GSAP so it is smooth, stops cleanly and respects users who 
 
 1. **Context.** Read the project first: framework, how gsap is installed (`package.json`, lock file), existing motion tokens or durations, the design rules in force. Reuse them.
 2. **Install.** Use the gsap package the project already has, or tell the user to install it from their own project or offline copy and pin the version. Never load gsap from a CDN or `@latest`, never run a network install yourself. Licence: the notes in `references/gsap-skills/` are MIT, the GSAP library is not. Its `package.json` names the "Standard 'no charge' license" (https://gsap.com/standard-license); its README says it is free, commercial use included. Tell the user to read that licence before redistributing GSAP or building a product around it. This kit ships no GSAP code.
-3. **Write the smallest thing**: one tween before a timeline; a timeline before a scroll scene. Animate `x`, `y`, `scale`, `rotation`, `opacity` only.
+3. **Write the smallest thing that does the job**: one tween before a timeline; a timeline before a scroll scene. Animate `x`, `y`, `scale`, `rotation`, `opacity` only. For a pinned or scrubbed scene the job is to show the subject: decide what the picture is before writing code (`references/scrolltrigger.md` § 3).
 4. **Add the two safety parts every time**: reduced-motion handling (`gsap.matchMedia`) and cleanup (`kill` / `revert` / `gsap.context`).
 5. **Check** (below), fix every FAIL, look at every CHECK.
 6. **Hand over** with the result lines and what was not checked.
@@ -53,6 +62,7 @@ Without q: in each file, check that ScrollTrigger is passed to `gsap.registerPlu
 Without q: check that every tween moves `x`, `y`, `scale`, `rotation` or `opacity` only, that `prefers-reduced-motion` is handled, and that each effect and each `repeat: -1` has a `revert`, `kill` or `pause`.
 
 - `q motion gsap-lint PATH [PATH ...] [--json] [--max N]` (file or folder) reads only and prints a summary line, then `FAIL|CHECK G<nn> line <n>: <message>` (with the file name when there are several). Exit 1 = at least one FAIL, 2 = path not found. Fix every FAIL; fix each CHECK or say why it stays. A deliberate exception: comment `gsap-lint: ignore G07` on or above the line.
+- A scroll scene, in a browser: one picture per step at desktop and phone width, side by side. Can you tell the steps apart with the text covered? Is the screen used, or is it a small group in an empty page?
 - By eye or in a browser: does it stop on unmount; does it end in the right state with reduced motion on; is the page still usable if the script fails?
 
 ## Hand-over

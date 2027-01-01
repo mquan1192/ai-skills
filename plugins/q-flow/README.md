@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # 🔄 q-flow: quy trình card cho code và script, một phiên là đủ
 
-Phiên bản 4.2.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Chi tiết kỹ thuật: [docs/details.md](docs/details.md).
+Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Chi tiết kỹ thuật: [docs/details.md](docs/details.md).
 
 ## 🪪 Phiếu gói
 
@@ -66,7 +66,7 @@ Mọi lệnh chạy từ gốc dự án: `q flow <lệnh>`.
 1. Tạo card: chép `_TEMPLATE/` sang `<paths.cards>/<NNN>-<tên>/`, ghi vùng được sửa, đường dẫn bảo vệ, tiêu chí đạt.
 2. Baseline: `manifest <card> --baseline --as SOLO` ghi `baseline.manifest` (SHA-256 từng file trong vùng), chỉ một lần, trước khi sửa; bộ kiểm cũng được khóa từ lúc này.
 3. Gate: `gate <card>` chạy mọi `test_*.py` trong vùng, các lệnh `gate.tests` và quét bí mật (chỉ in file, dòng, quy tắc; không in giá trị), rồi ghi `receipts/gate.json`. Không có test nào, hoặc không có file nào đổi so với baseline, thì không qua.
-4. Đóng băng và review: `ticket send … --to REVIEW` đóng băng manifest và digest; một sub-agent chỉ có Read, Grep, Glob đọc bản đóng băng, trả PASS hoặc FAIL; vé PASS phải kèm file báo cáo. File đổi sau đóng băng thì review thành `OUTDATED`. FAIL được một vòng sửa; hai vòng cùng một vấn đề thì dừng, xem lại thiết kế.
+4. Đóng băng và review: `review start` chạy gate, đóng băng manifest và digest; một sub-agent chỉ có Read, Grep, Glob đọc bản đóng băng, trả PASS hoặc FAIL; vé PASS cần báo cáo không trái với PASS. File đổi sau đóng băng thì review thành `OUTDATED`. FAIL được một vòng sửa; hai vòng cùng một vấn đề thì dừng, xem lại thiết kế.
 5. Phát hành: `release <card> --if-safe` từ chối, không ghi gì, khi thiếu một điều kiện: gate PASS ở digest hiện tại, review PASS hoặc FIX-VERIFIED ở digest đó, dòng duyệt do người duyệt tự gõ cho mỗi đường dẫn bảo vệ đã đổi. Đủ thì card thành `RELEASED`, `log.md` và `PROGRESS.md` được cập nhật.
 6. Release chỉ chép trong dự án; push, merge, deploy, ghi lên production nằm ngoài quy trình.
 
@@ -82,7 +82,7 @@ Chế độ `solo` (mặc định) dùng `/q-flow:card`, vai trò `SOLO`. Chế 
 | ⌨️ Gọi tay | skill `tasks` | Chế độ `multi`: tạo và nhận việc bằng file, hạn giữ, lệnh dừng, tiếp quản, mức kiểm, bảng quyết định, chọn tầng model, API (trả phí) | [README skill](skills/tasks/README.md) |
 | ⌨️ Gọi tay | skill `require` (beta) | Làm rõ yêu cầu | [SKILL.md](skills/require/SKILL.md) |
 | 🪝 Hook | `flow-clearguard` | Chặn clear phiên khác (tắt mặc định). Dòng nhắc ngữ cảnh do router `q-core` in (mục `context`). Tùy chọn của bộ cài: `--turnlog`, `--donewatch`. Cài bằng thư mục: không có hook ở luồng cloud của Projects | [Hook](docs/details.md#hook) |
-| 📜 Script | `q flow` | Lệnh card và việc: `intake`, `manifest`, `gate`, `ticket`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `skills`, `task`, `autonomy`, `ma-run`, … | [README skill](skills/card/README.md) |
+| 📜 Script | `q flow` | Lệnh card và việc: `intake`, `manifest`, `gate`, `ticket`, `review`, `release`, `scope-check`, `outscan`, `board`, `trash`, `daily`, `skills`, `task`, `autonomy`, `ma-run`, … | [README skill](skills/card/README.md) |
 | 🩺 doctor | `q doctor` | Kiểm cài đặt, vì sao hook im lặng; chỉ đọc | [Hook](docs/details.md#hook) |
 
 ## 📦 Cài, kiểm, gỡ
@@ -147,7 +147,7 @@ Bảng đầy đủ (`zones`, `release`, `clearguard`, `trash`, `daily`, `outsca
 
 Nâng cấp: chạy lại bộ cài; file bạn đã sửa được giữ và báo xung đột. Từ 3.x: cấu hình chuyển sang schema 3; `/q-flow:tasks` thay skill `team`, `lead`. Chi tiết: [docs/details.md](docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ).
 
-Kiểm thử: `cargo test --locked -p qflow` (trong `rust/`) → 404 test đạt (Linux, 24/12/2026); ca thử trong phiên thật ở `tests/smoke/`.
+Kiểm thử: `cargo test --locked -p qflow` (trong `rust/`); ca thử trong phiên thật ở `tests/smoke/`.
 
 Giấy phép Apache License 2.0. Gói không kèm mã của bên thứ ba.
 

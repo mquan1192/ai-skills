@@ -22,10 +22,42 @@
   }
  },
  "duration": {
-  "modal": "350ms",
-  "drawer": "450ms",
-  "live": "900ms",
+  "$description": "One-off state changes are steps of the shared scale in motion.json (R-MO2). Values measured on the reference demos: references/effects-catalog.md section 1.",
+  "modal": {
+   "value": "280ms",
+   "alias": "motion.duration.disclosure",
+   "measured": "350ms (M-10)"
+  },
+  "drawer": {
+   "value": "280ms",
+   "alias": "motion.duration.disclosure",
+   "measured": "450ms (M-11)"
+  },
+  "live": {
+   "value": "420ms",
+   "alias": "motion.duration.chart",
+   "measured": "900ms (M-07)"
+  },
+  "long": {
+   "value": "420ms",
+   "alias": "motion.duration.chart",
+   "use": "sheen, stamp, scroll reveal, hero zoom"
+  },
+  "highlight": {
+   "value": "1.8s",
+   "use": "new-row flash E-ROW-3 only; named exception in R-MO2",
+   "measured": "2.4s (M-20)"
+  },
   "ping": "1.7s"
+ },
+ "loop": {
+  "spin": "1s",
+  "sweep": "1.4s",
+  "aurora": "32s",
+  "marquee": "36s"
+ },
+ "delay": {
+  "tooltip": "400ms"
  },
  "space": {
   "10": "40px",

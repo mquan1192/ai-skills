@@ -172,27 +172,56 @@ pub fn stack(project: &Path) -> Vec<Skill> {
     rows(STACK).filter_map(hit).collect()
 }
 
+/// Does the prompt hold a word of this skill? What `not` names is out: "add a test user" asks for no test, "no liquid
+/// glass" for no glass. An entry between two `/` is a pattern; those are compiled only when a word is there.
+fn said(row: &Value, prompt: &str) -> bool {
+    let words = strs(jget(row, &["words"]));
+    if words.is_empty() {
+        return false;
+    }
+    let hit = |t: &str| words.iter().any(|w| has_keyword(t, w, Edge::Router));
+    let pattern = |n: &&str| n.len() > 2 && n.starts_with('/') && n.ends_with('/');
+    let (patterns, phrases): (Vec<&str>, Vec<&str>) = strs(jget(row, &["not"])).into_iter().partition(pattern);
+    let mut low = asked(prompt, &phrases);
+    if !hit(&low) {
+        return false;
+    }
+    for re in patterns.iter().filter_map(|p| Re::new(p.get(1..p.len() - 1)?, 0).ok()) {
+        low = re.sub_fn(&low, 0, |_| " ".to_owned());
+    }
+    hit(&low)
+}
+
 /// The skills for the files at hand (paths inside the project) and the words of a prompt, best first: words, then file by
-/// file in the order they were named. For one file: what the project root shows about a file of that kind (the framework),
-/// then a folder of the path, then the name of the file, and last its extension; a file that fits by its name does not
-/// count again by its extension, so a Blade page brings no PHP rules.
+/// file in the order they were named. For one file: what it says itself (`holds`), what the project root shows about a file
+/// of that kind (the framework), then a folder of the path, then the name of the file, and last its extension; a file that
+/// fits by its name does not count again by its extension, so a Blade page brings no PHP rules.
 /// Two of one kind stand in the order of the table, by name: the next event brings the second.
-fn fitting(rows: &[&'static Value], project: &Path, files: &[String], prompt: &str) -> Vec<Skill> {
-    let low = if prompt.is_empty() { String::new() } else { asked(prompt, &[]) };
-    let by_word = |row: &&&Value| strs(jget(row, &["words"])).iter().any(|w| has_keyword(&low, w, Edge::Router));
+/// `work`: the user named the files or a tool wrote them; one that is only read or run is not enough for `edited`.
+fn fitting(rows: &[&'static Value], project: &Path, files: &[String], prompt: &str, work: bool) -> Vec<Skill> {
+    let by_word = |row: &&&Value| !prompt.is_empty() && said(row, prompt);
     let mut found: Vec<&'static Value> = rows.iter().filter(by_word).copied().collect();
     let root = Root::new(project);
     for rel in files {
         let (at, base) = rel.rsplit_once('/').unwrap_or(("", rel));
         let list = |row: &'static Value, key: &str| jget(row, &[key]).as_array().map_or(&[][..], Vec::as_slice);
         let scoped = |rule: &Value| rule.get("for").is_none_or(|w| listed(w, base));
+        let page = OnceCell::new();
+        let says = |rule: &Value| {
+            let text = || page.get_or_init(|| read_small(&project.join(rel))).as_deref().unwrap_or("");
+            let pattern = jget(rule, &["holds"]).as_str().filter(|_| scoped(rule));
+            pattern.is_some_and(|p| Re::new(p, flags::I | flags::M).is_ok_and(|r| r.is_match(text())))
+        };
+        let by_content = |row: &'static Value| list(row, "content").iter().any(says);
         let by_project = |row: &'static Value| list(row, "project").iter().any(|r| scoped(r) && root.shows(r));
         let inside = |rule: &Value| strs(jget(rule, &["dirs"])).iter().any(|d| format!("/{at}/").contains(&format!("/{d}/")));
         let by_folder = |row: &'static Value| list(row, "folders").iter().any(|r| scoped(r) && inside(r));
         let by_name = |row: &'static Value| strs(jget(row, &["files"])).iter().any(|w| name_fits(base, w));
         let named = table().iter().chain(rows.iter().copied()).any(by_name);
-        let by_ext = |row: &'static Value| !named && listed(jget(row, &["files"]), base);
-        let stages: [&dyn Fn(&'static Value) -> bool; 4] = [&by_project, &by_folder, &by_name, &by_ext];
+        let by_ext = |row: &'static Value| {
+            !named && (listed(jget(row, &["files"]), base) || work && listed(jget(row, &["edited"]), base))
+        };
+        let stages: [&dyn Fn(&'static Value) -> bool; 5] = [&by_content, &by_project, &by_folder, &by_name, &by_ext];
         for fits in stages {
             found.extend(rows.iter().copied().filter(|r| fits(r)));
         }
@@ -208,6 +237,48 @@ fn fitting(rows: &[&'static Value], project: &Path, files: &[String], prompt: &s
 re_static!(FILE_END, r"\.[A-Za-z][A-Za-z0-9]{0,9}(?![A-Za-z0-9_])|Dockerfile(?![A-Za-z0-9_])");
 // a program that is only run is not the code at hand
 re_static!(RUNS, r"(?:^|[\s;&|(/\\])(?:python[\d.]*|py|node|bun|tsx|ts-node|php|ruby)(?:\.exe)?(?:\s+-\S+)*\s+[\x22']?$");
+
+// two words side by side, or a line: no argument of a call
+re_static!(REMARK, r"\w\s+\w|^\s*[Ll]\d+");
+// "viết script x.sh", "add a check to x.sh": the verb, then only words that lead to the name, or a word such as "to"
+re_static!(
+    WRITE_IT,
+    concat!(
+        r"(?<!\w)(?:write|rewrite|create|make|generate|add|fix|change|edit|update|modify|refactor",
+        r"|viết|viet|tạo|tao|thêm|them|sửa|sua|chỉnh|đổi|cập nhật|bổ sung|soạn|làm)(?!\w)",
+        r"(?:(?:\s+(?:me|us|a|an|the|this|new|our|my|small|simple|shell|bash|posix|script|file|bug|lại|giúp|cho|em|anh|mình|một|cái",
+        r"|tệp|lỗi|mới|nội|dung|hàm|trong))*|[^.!?;\n]{0,60}\s(?:to|into|in|as|named|called|script|file|vào|trong|tên|tệp))\s+[\x22'`*]*$",
+    ),
+    flags::I
+);
+// "x.shを作成", "x.sh を新しく書いて", "x.sh に引数の確認を追加", "x.sh の修正"
+re_static!(
+    WRITTEN,
+    concat!(
+        r"^[\x22'`*」』]*\s*(?:という(?:名前の)?\s*)?(?:シェル)?(?:スクリプト|ファイル)?\s*",
+        r"(?:を\s*(?:新しく|新規に?|少し)?\s*(?:作|書|直|修正|追加|変更|更新|編集|改修|生成)",
+        r"|に[^。、\n]{0,20}を(?:追加|書き足|入れ|足)|の\s*(?:作成|修正|変更|更新|編集|改修)(?!者|日|元|点|情報|履歴|内容))",
+    )
+);
+// "add a link to bun.sh", "tạo tài khoản trong fly.sh", "一覧に bun.sh を追加": the name is an address ..
+re_static!(
+    LINK_TO,
+    concat!(
+        r"(?:(?<!\w)(?:links?|url|host|domain|accounts?|liên kết|đường dẫn|tài khoản|máy chủ|tên miền|địa chỉ)",
+        r"\s+(?:to|into|in|on|at|for|vào|trong|trên|sang|tới|đến|thành)|(?:リスト|一覧|表|リンク集?|ページ)に)\s*[\x22'`*「『]*$",
+    ),
+    flags::I
+);
+// .. "add bun.sh to the list", "fix the bun.sh link", "thêm bun.sh vào bảng"
+re_static!(
+    ON_A_LIST,
+    concat!(
+        r"^[\x22'`*]*\s+(?:links?|urls?|accounts?",
+        r"|(?:in)?to\s+(?:(?:the|a|an|this|our|my)\s+)?(?:\w+\s+)?(?:lists?|table|comparison|links|bookmarks|menu|footer|readme)",
+        r"|vào\s+(?:bảng|danh sách|menu|readme|trang|bài)(?!\s*tính))(?!\w)",
+    ),
+    flags::I
+);
 
 /// Names that end like a file but are products.
 const PRODUCTS: [&str; 27] = [
@@ -270,6 +341,30 @@ fn no_file(s: &str, at: usize, name: &str) -> bool {
         || ["(\"", "('", "()"].iter().any(|c| after.starts_with(c))
 }
 
+/// Extensions that are method names too: `db.sql(query)`, `this.state.go(1)`, `$(row).css(style)`.
+const METHODS: [&str; 5] = [".sql", ".go", ".css", ".html", ".less"];
+
+/// Is this a call with an argument? Not asked about a file that exists: `main.go(120)` can name a line of it. Words in
+/// the brackets are a remark on a file: `style.css(12行目)`, `schema.sql(bảng users)`, `index.html(line 12)`.
+fn method(s: &str, at: usize, name: &str) -> bool {
+    let argument = s.get(at + name.len()..).and_then(|after| after.strip_prefix('('));
+    let code = |a: &str| {
+        let a = a.split([')', '\n']).next().unwrap_or("");
+        a.is_ascii() && (a.contains(|c| "([{=>+*\"'".contains(c)) || !REMARK.get().is_some_and(|r| r.is_match(a)))
+    };
+    argument.is_some_and(code) && !name.contains('/') && METHODS.contains(&ext_of(name).as_str())
+}
+
+/// A bare `x.sh` is as often an address (`bun.sh`) as a script. Where the project has no such file, it counts when the
+/// prompt asks to write or change it.
+fn address(s: &str, at: usize, name: &str) -> bool {
+    let before = text::slice(s.get(..at).unwrap_or(""), -MAX_RUN, None);
+    let after = text::slice(s.get(at + name.len()..).unwrap_or(""), 0, Some(MAX_RUN));
+    let work = || WRITE_IT.get().is_some_and(|r| r.is_match(before)) || WRITTEN.get().is_some_and(|r| r.is_match(after));
+    let listed = || LINK_TO.get().is_some_and(|r| r.is_match(before)) || ON_A_LIST.get().is_some_and(|r| r.is_match(after));
+    ext_of(name) == ".sh" && !name.contains('/') && (!work() || listed())
+}
+
 /// The files that a prompt or a shell command names, as paths inside the project. A prompt may name one that is still
 /// to be written; of a command only files that exist count, and not the program it runs.
 fn named_files(project: &Path, s: &str, base: Option<&str>, command: bool) -> Vec<String> {
@@ -291,7 +386,7 @@ fn named_files(project: &Path, s: &str, base: Option<&str>, command: bool) -> Ve
             !exists || run()
         } else {
             let stem = name.rsplit('/').next().and_then(|n| n.rsplit_once('.')).map_or("", |(stem, _)| stem).to_lowercase();
-            !exists && PRODUCTS.contains(&stem.as_str())
+            !exists && (PRODUCTS.contains(&stem.as_str()) || method(s, at, &name) || address(s, at, &name))
         };
         if !skip {
             out.push(rel);
@@ -357,11 +452,13 @@ fn body(file: &Path) -> Option<String> {
 /// The whole text for one skill: a line that says where it comes from, its body, the rules that go along.
 fn full_text(s: &Skill, folder: &Path, lang: &str) -> Option<String> {
     let mut out = line_text("skill-insert", lang, &[("skill", s.name), ("what", &s.what)]);
-    if folder.join("references").is_dir() {
-        out.push_str(&format!("\nThe files it names under references/ are in {}", folder.join("references").display()));
+    let place = folder.display().to_string();
+    if ["references", "assets"].iter().any(|d| folder.join(d).is_dir()) {
+        out.push_str(&format!("\nThe files it names (references/, assets/) are in {place}"));
     }
     out.push_str("\n\n");
-    out.push_str(&body(&folder.join("SKILL.md"))?);
+    // Claude Code fills this in for a skill that it opens itself; here nobody else does
+    out.push_str(&body(&folder.join("SKILL.md"))?.replace("${CLAUDE_SKILL_DIR}", &place));
     let rules = strs(jget(s.row, &["rules"]));
     if !rules.is_empty() {
         out.push_str(&format!("\n\nRules of this skill for the code you write or change (`3.10+`: from that version on):\n- {}", rules.join("\n- ")));
@@ -462,6 +559,7 @@ pub fn insertion(data: &Obj, event: &str, caller: &str, project: &Path, store: &
     let agent = agent_session(data).then(|| py_str(data.get("agent_id")));
     let who = agent.as_deref().unwrap_or(MAIN);
     let mut prompt = "";
+    let mut work = event == "UserPromptSubmit";
     let mut files = match event {
         "UserPromptSubmit" => {
             prompt = text::strip(data.get("prompt").and_then(Value::as_str).unwrap_or(""));
@@ -479,6 +577,7 @@ pub fn insertion(data: &Obj, event: &str, caller: &str, project: &Path, store: &
             } else if SHELL_TOOLS.contains(&tool) {
                 named_files(project, command_text(data), cwd, true)
             } else if tool == "Read" || EDIT_TOOLS.contains(&tool) {
+                work = tool != "Read";
                 Some(rel_inside(project, tool_path(data), None)).filter(|r| !r.is_empty()).into_iter().collect()
             } else {
                 vec![]
@@ -508,7 +607,7 @@ pub fn insertion(data: &Obj, event: &str, caller: &str, project: &Path, store: &
             && !said.iter().any(|s| s.trim_start_matches(MUTE) == name)
     };
     let rows: Vec<&Value> = table().iter().filter(open).collect();
-    let next = fitting(&rows, project, &files, prompt).into_iter().next()?;
+    let next = fitting(&rows, project, &files, prompt, work).into_iter().next()?;
     let lang = language(project, data.get("prompt").and_then(Value::as_str));
     let whole = folder(next.name, project, &entry).and_then(|f| full_text(&next, &f, &lang));
     // no user could type it in a sub-agent: recorded, so that the folder is not looked for again, but not said
@@ -527,8 +626,8 @@ pub fn insertion(data: &Obj, event: &str, caller: &str, project: &Path, store: &
 }
 
 /// Static patterns of this module, for the `force_all` test.
-pub fn statics() -> [&'static qlib::re::StaticRe; 2] {
-    [&FILE_END, &RUNS]
+pub fn statics() -> [&'static qlib::re::StaticRe; 5] {
+    [&FILE_END, &RUNS, &REMARK, &WRITE_IT, &WRITTEN]
 }
 
 #[cfg(test)]
@@ -651,7 +750,7 @@ mod tests {
     }
 
     fn first(files: &[(&str, &str)], rel: &str) -> Vec<&'static str> {
-        fitting(&table().iter().collect::<Vec<_>>(), &project(files).0, &[rel.to_owned()], "").into_iter().map(|s| s.name).collect()
+        fitting(&table().iter().collect::<Vec<_>>(), &project(files).0, &[rel.to_owned()], "", false).into_iter().map(|s| s.name).collect()
     }
 
     #[test]
@@ -687,6 +786,128 @@ mod tests {
     }
 
     #[test]
+    fn a_script_counts_when_it_is_the_work() {
+        let of = |rel: &str, work: bool| -> Vec<&str> {
+            let files = [rel.to_owned()];
+            fitting(&table().iter().collect::<Vec<_>>(), &project(&[]).0, &files, "", work).into_iter().map(|s| s.name).collect()
+        };
+        for rel in ["tools/build.sh", "a.bash", "a.PS1", "lib.psm1", "run.bat", "run.cmd"] {
+            assert_eq!(of(rel, true), ["q-code:script"], "{rel}");
+            assert!(of(rel, false).is_empty(), "{rel} is only read");
+        }
+        for rel in ["a.shtml", "sh", "script.md", "a.fish"] {
+            assert!(of(rel, true).is_empty(), "{rel}");
+        }
+        for rel in ["out/film.srt", "film.vi.vtt"] {
+            assert_eq!(of(rel, false), ["q-video:subtitle"], "{rel}");
+        }
+        assert!(of("film.ass", true).is_empty() && of("srt", true).is_empty());
+    }
+
+    #[test]
+    fn gsap_comes_with_a_file_that_uses_it() {
+        let deps = ("package.json", r#"{"dependencies": {"react": "1", "gsap": "3"}}"#);
+        for (rel, body) in [
+            ("a.tsx", "import { useRef } from 'react';\nimport gsap from \"gsap\";\n"),
+            ("a.jsx", "import { useGSAP } from '@gsap/react'"),
+            ("a.js", "import { ScrollTrigger } from 'gsap/ScrollTrigger';"),
+            ("a.mjs", "const { gsap } = require('gsap/dist/gsap');"),
+            ("a.ts", "const m = await import('gsap');"),
+            ("a.vue", "<script setup>\nimport 'gsap'\n</script>"),
+            ("a.html", "<script>gsap.timeline().to('.a', {x: 1})</script>"),
+        ] {
+            assert_eq!(first(&[deps, (rel, body)], rel).first(), Some(&"q-motion:gsap"), "{rel}");
+        }
+        // the project has gsap, this file does not
+        for (rel, body) in [
+            ("a.tsx", "import React from 'react';\n// no gsap here"),
+            ("a.js", "import x from './gsap-config'; import y from 'gsapify'; mygsap.to(1)"),
+            ("a.html", "<p>gsap</p>"),
+            ("a.md", "import gsap from 'gsap'"),
+        ] {
+            assert!(!first(&[deps, (rel, body)], rel).contains(&"q-motion:gsap"), "{rel}");
+        }
+        assert!(!first(&[deps], "new.tsx").contains(&"q-motion:gsap"), "a file still to be written");
+        assert_eq!(first(&[deps, ("a.tsx", "import gsap from 'gsap'")], "a.tsx"), ["q-motion:gsap", "q-stack:frontend", "q-lang:typescript"]);
+    }
+
+    #[test]
+    fn a_call_is_no_file() {
+        let p = project(&[("main.go", "")]);
+        let of = |s: &str| named_files(&p.0, s, None, false);
+        for s in ["db.sql(query) trả sai", "why does this.state.go(1) fail?", "el.css(style)を直す", "$.html(x)", "history.go(-1)"] {
+            assert!(of(s).is_empty(), "{s}: {:?}", of(s));
+        }
+        assert_eq!(of("fix main.go(120)"), ["main.go"], "a file that is there, with a line");
+        assert_eq!(of("viết db.sql (bảng đơn) và src/a.sql(mới)"), ["db.sql", "src/a.sql"]);
+        assert_eq!(of("a.py(12行目) [x](q.sql)"), ["a.py", "q.sql"]);
+        for (s, file) in [
+            ("style.css(12行目)を直す", "style.css"),
+            ("sửa schema.sql(bảng users)", "schema.sql"),
+            ("index.html(12行目)の色", "index.html"),
+            ("sửa style.css(dòng 12) và gửi lại", "style.css"),
+            ("fix index.html(line 12)", "index.html"),
+            ("fix index.html(L12-20)", "index.html"),
+            ("schema.sql(bang don hang)", "schema.sql"),
+        ] {
+            assert_eq!(of(s), [file], "{s}");
+        }
+        for s in ["$.html(a, b)", "x.go(a + b)", "db.sql(new Query(x))", "el.css({color: red})", "db.sql(q => q)", "el.css(style"] {
+            assert!(of(s).is_empty(), "{s}: {:?}", of(s));
+        }
+    }
+
+    #[test]
+    fn an_address_that_ends_in_sh_is_no_script() {
+        let p = project(&[("b.sh", "")]);
+        let of = |s: &str| named_files(&p.0, s, None, false);
+        for s in [
+            "bun.sh là gì",
+            "astral.sh の料金を比較して",
+            "so sánh fly.sh với render",
+            "viết bài so sánh bun.sh với deno",
+            "write a post about astral.sh",
+            "is bun.sh down?",
+            "bun.sh の記事を書いて",
+            "tạo tài khoản. fly.sh có miễn phí không?",
+            "add a link to astral.sh",
+            "add bun.sh to the list",
+            "add `bun.sh` to our comparison table",
+            "change host to fly.sh",
+            "fix astral.sh link in README",
+            "create an account in fly.sh",
+            "thêm bun.sh vào bảng",
+            "thêm liên kết tới bun.sh",
+            "tạo tài khoản trên fly.sh",
+            "bun.sh の更新情報を教えて",
+            "astral.sh の作成者は誰",
+            "一覧に bun.sh を追加して",
+        ] {
+            assert!(of(s).is_empty(), "{s}: {:?}", of(s));
+        }
+        for (s, file) in [
+            ("viết deploy.sh giúp em", "deploy.sh"),
+            ("tạo script tên `backup.sh`", "backup.sh"),
+            ("thêm kiểm tra tham số vào deploy.sh", "deploy.sh"),
+            ("fix build.sh", "build.sh"),
+            ("Write a shell script named backup.sh", "backup.sh"),
+            ("add a dry run to deploy.sh", "deploy.sh"),
+            ("backup.shを作成して", "backup.sh"),
+            ("deploy.sh に引数の確認を追加して", "deploy.sh"),
+            ("deploy.sh の更新をお願い", "deploy.sh"),
+            ("add a flag to list hosts to deploy.sh", "deploy.sh"),
+            ("create list.sh in the docs folder", "list.sh"),
+            ("thêm bước kiểm tra tài khoản và quyền vào deploy.sh", "deploy.sh"),
+            ("b.sh chạy lỗi gì?", "b.sh"),
+            ("so sánh tools/build.sh với bản cũ", "tools/build.sh"),
+            ("what does scripts/new.sh do", "scripts/new.sh"),
+            ("run.bat là gì", "run.bat"),
+        ] {
+            assert_eq!(of(s), [file], "{s}");
+        }
+    }
+
+    #[test]
     fn the_framework_comes_before_the_language() {
         let web = [("package.json", r#"{"dependencies": {"react": "1"}}"#), ("manage.py", "")];
         assert_eq!(first(&web, "src/a.tsx"), ["q-stack:frontend", "q-lang:typescript"]);
@@ -700,7 +921,7 @@ mod tests {
         let flask = project(&[("requirements.txt", "flask\n")]);
         let of = |files: &[&str]| -> Vec<&str> {
             let files: Vec<String> = files.iter().map(|f| (*f).to_owned()).collect();
-            fitting(&table().iter().collect::<Vec<_>>(), &flask.0, &files, "").into_iter().map(|s| s.name).collect()
+            fitting(&table().iter().collect::<Vec<_>>(), &flask.0, &files, "", false).into_iter().map(|s| s.name).collect()
         };
         assert_eq!(of(&["static/a.css", "app.py"]), ["q-lang:css", "q-stack:backend", "q-lang:python"]);
         assert_eq!(of(&["app.py", "static/a.css"]), ["q-stack:backend", "q-lang:python", "q-lang:css"]);
@@ -726,7 +947,7 @@ mod tests {
         let p = project(&[]);
         let of = |file: &str, prompt: &str| -> Vec<&str> {
             let files: Vec<String> = Some(file.to_owned()).filter(|f| !f.is_empty()).into_iter().collect();
-            fitting(&rows.iter().collect::<Vec<_>>(), &p.0, &files, prompt).into_iter().map(|s| s.name).collect()
+            fitting(&rows.iter().collect::<Vec<_>>(), &p.0, &files, prompt, false).into_iter().map(|s| s.name).collect()
         };
         for file in [".gitlab-ci.yml", "sub/.dockerignore", "a.PY"] {
             assert_eq!(of(file, ""), ["q-x:ci"], "{file}");
@@ -863,14 +1084,74 @@ mod tests {
             let mut found = std::collections::BTreeMap::new();
             for case in jget(&cases, &["cases"]).as_array().unwrap() {
                 let get = |key: &str| jget(case, &[key]).as_str().unwrap_or("");
-                let hit = has_word(get("query"), &strs(jget(row, &["words"])));
+                let hit = said(row, get("query"));
                 if jget(case, &["on_topic"]).as_bool() == Some(true) {
+                    // requests for tests come in few forms: each case is one that was missed before
+                    assert!(hit || skill != "test", "{}: {}", get("id"), get("query"));
                     *found.entry(get("lang")).or_insert(0) += usize::from(hit);
                 } else {
                     assert!(!hit, "{}: {}", get("id"), get("query"));
                 }
             }
             assert!(found.len() == 3 && found.values().all(|n| *n > 0), "{skill}: {found:?}");
+        }
+    }
+
+    #[test]
+    fn a_refused_thing_brings_no_skill() {
+        let row = table().iter().find(|r| jget(r, &["skill"]).as_str() == Some("q-design:liquid-glass")).unwrap();
+        let hit = |q: &str| said(row, q);
+        for q in [
+            "Turn the header into liquid glass",
+            "Replace the toolbar background with liquid glass",
+            "I don't know how to add liquid glass to the dock, help",
+            "Don't use a flat bar, make it liquid glass",
+            "Bỏ nền đặc, thay bằng liquid glass",
+            "Không biết cách thêm liquid glass vào navbar, giúp mình",
+            "リキッドグラスのドックの影を消してください",
+        ] {
+            assert!(hit(q), "{q}");
+        }
+        for q in [
+            "Do not use liquid glass here, keep it flat",
+            "Get rid of the liquid glass effect",
+            "Bỏ hiệu ứng liquid glass đi, dùng nền đặc",
+            "リキッドグラスはやめて、普通の背景にしてください",
+            "What is liquid glass?",
+            "Liquid glass coating for car windows",
+        ] {
+            assert!(!hit(q), "{q}");
+        }
+    }
+
+    #[test]
+    fn a_refusal_of_gsap_or_its_price_brings_no_skill() {
+        let row = table().iter().find(|r| jget(r, &["skill"]).as_str() == Some("q-motion:gsap")).unwrap();
+        for (q, want) in [
+            ("viết hiệu ứng cuộn bằng gsap", true),
+            ("không dùng CSS, dùng gsap", true),
+            ("sao gsap không chạy trên mobile?", true),
+            ("animation không chạy với gsap, sửa giúp", true),
+            ("bỏ marker trong gsap timeline", true),
+            ("thay hiệu ứng CSS bằng gsap", true),
+            ("remove the gsap markers and fix the timeline", true),
+            ("don't use gsap.from in a loop, use a stagger", true),
+            ("no css transitions, use gsap", true),
+            ("the page does not animate with gsap", true),
+            ("GSAPでスクロールアニメーションを作って", true),
+            ("GSAPのタイムラインが動かない", true),
+            ("gỡ gsap ra khỏi dự án", false),
+            ("đừng dùng GSAP, chỉ CSS thôi", false),
+            ("thay gsap bằng css", false),
+            ("do not use gsap", false),
+            ("Don't use GSAP here. CSS only", false),
+            ("fade the card in without gsap", false),
+            ("remove gsap from package.json", false),
+            ("GSAPは使わないで、CSSだけで", false),
+            ("GSAP のライセンス費用は", false),
+            ("gsap license for a paid product?", false),
+        ] {
+            assert_eq!(said(row, q), want, "{q}");
         }
     }
 
@@ -882,7 +1163,7 @@ mod tests {
             let at = folder(s.name, Path::new("x"), &Obj::new()).unwrap_or_else(|| panic!("{}", s.name));
             for lang in ["vi", "en", "ja"] {
                 let t = full_text(&s, &at, lang).unwrap_or_else(|| panic!("{} is too long", s.name));
-                assert!(t.contains(s.name) && !t.contains("$ARGUMENTS") && !t.contains("disable-model-invocation"), "{t}");
+                assert!(t.contains(s.name) && !t.contains("$ARGUMENTS") && !t.contains("${CLAUDE_") && !t.contains("disable-model-invocation"), "{t}");
                 assert!(text::len(&t) > 1000, "{}", s.name);
                 let rules = strs(jget(row, &["rules"]));
                 assert_eq!(t.contains("\n\nRules of this skill for the code"), !rules.is_empty(), "{}", s.name);

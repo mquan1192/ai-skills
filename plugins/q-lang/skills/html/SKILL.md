@@ -7,7 +7,7 @@ metadata:
   tier: signal
   baseline: "none"
   upstream-docs: "https://github.com/web-platform-dx/web-features/releases"
-  rules: "HTML-ACC-03 HTML-CORE-04 HTML-CORE-05 HTML-FORM-03 HTML-FORM-04 HTML-SEC-01 HTML-SEC-05 HTML-SEC-07"
+  rules: "HTML-ACC-03 HTML-CORE-04 HTML-CORE-05 HTML-CORE-07 HTML-FORM-03 HTML-FORM-04 HTML-SEC-01 HTML-SEC-05 HTML-SEC-07"
   signals: |
     name HTML
     file .html .htm .xhtml .ejs .hbs .njk .cshtml .razor .vue .svelte .astro *.blade.php *.html.j2 *.html.jinja *.html.jinja2 *.html.erb
@@ -55,6 +55,7 @@ Without q: work from the rules below and the pitfalls file.
 - Data for a script: JSON with `<` written as `\u003c` inside `<script type="application/json">`, or an escaped `data-` attribute. HTML escaping inside `<script>` gives broken JSON.
 - The server checks everything again: `required`, `pattern` and `maxlength` are help for the user, not protection.
 - `lang` on `<html>` is the language of the text; a Japanese part in a Vietnamese page has its own `lang="ja"`.
+- Light and dark theme of its own: `color-scheme` is `only light` or `only dark`, always the theme shown, in the `<meta>` and in the CSS; the theme script stands before the style sheets. Details and a ready switch: `/q-design:web`.
 - Images have `width` and `height`. The main picture has no `loading="lazy"`.
 
 ## Browser support (web-features data of 2026-12-24)

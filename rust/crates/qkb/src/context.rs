@@ -3,7 +3,7 @@
 //! Merge the chunks of one section in a result list; expand one hit to its neighbours.
 
 use crate::core::{Res, Row, Store, int, object, s, val};
-use crate::engine;
+use crate::{engine, notes};
 use qlib::obj;
 use qlib::pyjson::{Map, Value};
 use rusqlite::params;
@@ -55,7 +55,7 @@ pub fn expand(store: &Store, id: &str, around: usize) -> Res<Value> {
         let keys = ["id", "section_id", "path", "heading", "start", "end", "hash", "source_status"];
         let mut chunk: Map<String, Value> = keys.iter().map(|k| ((*k).to_owned(), val(&result, k))).collect();
         let current = s(&result, "source_status") == "CURRENT";
-        chunk.insert("content".into(), if current { val(sec, "content") } else { Value::Null });
+        chunk.insert("content".into(), if current { Value::from(&*notes::visible(s(sec, "content"))) } else { Value::Null });
         chunk.insert("requested".into(), Value::from(rows.iter().any(|r| s(r, "id") == s(sec, "id"))));
         chunks.push(chunk);
     }

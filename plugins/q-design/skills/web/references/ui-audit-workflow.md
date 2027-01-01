@@ -14,7 +14,7 @@ For every actionable finding include route/component, trigger, expected behavior
 When the owner asks for a design critique rather than a defect list, walk the screen through Nielsen's ten usability heuristics as a frame: visibility of system status; match with the real world; user control and freedom; consistency and standards; error prevention; recognition rather than recall; flexibility and efficiency; aesthetic and minimalist design; help users recognize, diagnose and recover from errors; help and documentation. For each heuristic note what works, what does not, and the smallest change. Do not give scores or grades; the frame structures observations, it does not measure quality. Heuristic list: NN/g (prior knowledge, not re-opened 2026-11-11).
 
 ## Eye tests and the review pass (3.0.1)
-Three quick looks before any finding list or hand-over; each takes a minute and needs only a screenshot.
+Three quick looks before any finding list or hand-over; each takes a minute and needs only a screenshot (`q design shot PAGE.html`).
 - **Grey test**: view the screen in greyscale (DevTools rendering emulation, or a desaturated screenshot). Order of importance, states and every status must still read; a difference that disappears was carried by colour alone (fix with text, icon, weight or position).
 - **Blur test**: blur or squint at the screenshot. One or two elements should still stand out, and they should be the primary content or action. If everything is equal, or a decoration wins, fix the hierarchy before the details.
 - **Named review pass**: (1) write the promise of the page in one sentence: who uses it and for what; (2) look at it once as a stranger, with no notes, and record what you understood in the first seconds; (3) make the **cut list first** (what can go) and only then the fix list; (4) also look at the screens few people check: error, empty, loading, the last page of a list, a printout. Cutting comes before polishing.
@@ -43,7 +43,7 @@ End an audit with a short block "Optional upgrades", set apart from the defects:
 |---|---|---|---|
 | Micro animation | small feedback on an [action, a form](effects-actions.md) or a [status](effects-status.md) | mode `effects` | "Add micro animations to the buttons and the form on the settings page" |
 | Micro transition | how a state, a view or the theme changes over: [catalog](effects-catalog.md) § 3, [motion system](motion-system.md) | mode `motion` | "Add a micro transition between the list and the detail view" |
-| Liquid glass | glass on a control of a landing page, a card on an image or a floating control bar, nowhere else | `/q-design:liquid-glass` | "Make the bottom bar liquid glass" |
+| Liquid glass | glass on a control of a landing page, a card on an image or a floating control bar, nowhere else | `/q-design:liquid-glass` | "`/q-design:liquid-glass` for the bottom bar" |
 
 - Suggest only; apply nothing until the user asks.
 - Skip what the page already has and what was offered or declined earlier in this conversation.

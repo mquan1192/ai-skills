@@ -168,7 +168,7 @@
       "id": "kotlin-ja-n08",
       "lang": "ja",
       "should_trigger": false,
-      "near": "docs",
+      "near": "web",
       "query": "利用中のコルーチンライブラリの最新版で Dispatcher の扱いがどう変わったか、公式ドキュメントを調べてまとめてください。"
     }
   ]

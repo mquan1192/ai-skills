@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-lab: xưởng làm skill, để tạo, soát, thử, nhận nguồn ngoài và đóng gói một skill hoặc plugin
 
-Phiên bản 4.2.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -20,16 +20,16 @@ Phiên bản 4.2.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 | Bạn gõ | Claude làm | Bạn thấy gì |
 |---|---|---|
 | `/q-lab:new invoice-check` | Chạy thử việc dựng thư mục skill từ mẫu, chưa ghi | `new_skill: DRY RUN (nothing written), 1 file(s)` rồi danh sách file |
-| `/q-lab:lint plugins/q-lang` | Soát chỉ đọc skill và plugin | `skill_lint: OK (0 error(s), 0 warning(s) in 12 skill(s); descriptions the model may call: 0 characters)` |
+| `/q-lab:lint plugins/q-lang` | Soát chỉ đọc skill và plugin | `skill_lint: OK (0 error(s), 12 warning(s) in 12 skill(s); descriptions the model may call: 0 characters)` |
 | `/q-lab:eval plan plugins/q-lab --lang en --skill lint` | Liệt kê lệnh `claude -p` và ước tính chi phí, chưa chạy | `plan: 8 case(s) x 3 run(s) = 24 claude run(s); about 600,000 input tokens at 25000 per run (estimate; measure one run first)` |
 | `/q-lab:import scan nguon.zip` | Quét 5 loại rủi ro và giấy phép của nguồn ngoài, không giải nén, không chạy | `import_source: REVIEW (nguon: 18 file(s); HIGH 0, MEDIUM 1, LOW 0; licence: Apache-2.0 = permissive)` |
-| `/q-lab:pack build plugins/q-lab` | Kiểm 5 điều kiện rồi nói sẽ ghi zip nào, chưa ghi | `pack_plugin: DRY RUN (nothing written) dist/q-lab-v4.2.0.zip (… file(s), … bytes, SHA-256 …, new)` |
+| `/q-lab:pack build plugins/q-lab` | Kiểm 5 điều kiện rồi nói sẽ ghi zip nào, chưa ghi | `pack_plugin: DRY RUN (nothing written) dist/q-lab-v4.3.0.zip (… file(s), … bytes, SHA-256 …, new)` |
 
 ## 🔬 Bên trong chạy thế nào
 
 Công nghệ: các lệnh `q lab …` trong một chương trình Rust duy nhất, không cài thêm gói, không gọi mạng. Vòng làm skill: `new` → `lint` → `eval` → `import` → `pack`; mỗi skill một lệnh.
 
-1. 🧱 **new** (`q lab new-skill`): kiểm tên (chữ thường, số, gạch nối), dựng danh sách file, từ chối nếu thư mục hoặc file đã có, chỉ ghi khi có `--apply`. 💡 Khung ca thử cố ý chứa câu hỏi giữ chỗ để `eval validate` không cho qua đến khi bạn viết câu thật. Lỗi gặp phải khi làm thử việc ấy lúc chưa có skill được lưu thành ca thử (`evals/<ca>/`); skill giữ kỷ luật có thêm ca áp lực: gấp giờ, đã làm dở, người có quyền bảo bỏ qua.
+1. 🧱 **new** (`q lab new-skill`): kiểm tên (chữ thường, số, gạch nối), dựng danh sách file, từ chối nếu thư mục hoặc file đã có, chỉ ghi khi có `--apply`. 💡 Khung ca thử cố ý chứa câu hỏi giữ chỗ để `eval validate` không cho qua đến khi bạn viết câu thật. Lỗi gặp phải khi làm thử việc ấy lúc chưa có skill được lưu thành ca thử (`evals/<ca>/`); skill giữ kỷ luật có thêm ca áp lực: gấp giờ, đã làm dở, người có quyền bảo bỏ qua. Skill cá nhân trong `.claude/skills` thì gọn hơn: chỉ thư mục skill và `lint`, ca thử là tùy chọn. Bước không hoàn tác được (gửi, xóa, đăng) đứng sau một lời đồng ý trong cùng lượt, nên Claude vẫn tự mở được skill.
 2. 🩺 **lint** (`q lab skill-lint`): đọc SKILL.md (frontmatter, mô tả, cỡ), từng file con (file được nhắc tên có thật không, bí mật, kết thúc dòng, cú pháp script Python) và plugin.json. 💡 Kỹ thuật khó: **mỗi luật một mã, từ `QL01` đến `QL34`**; lỗi nặng in trước, mỗi lỗi kèm mã và cách sửa (bảng luật: [lint-rules.md](skills/lint/references/lint-rules.md)). Có lệnh `claude` thì chạy thêm `claude plugin validate`, bộ kiểm của chính nền tảng.
 3. 🧪 **eval** (`q lab trigger-eval`): kiểm file ca thử (mỗi ngôn ngữ đủ 5 ca nên gọi, 3 ca không nên gọi), rồi chấm điểm. 💡 Kỹ thuật khó:
    - **Chia train / test 60 / 40 ổn định**: ca vào nhóm nào do băm SHA-256 của mã ca, không dùng số ngẫu nhiên, nên chia lại vẫn ra đúng như cũ.
@@ -37,6 +37,7 @@ Công nghệ: các lệnh `q lab …` trong một chương trình Rust duy nhấ
    - Mỗi lần chạy trong **thư mục rỗng mới**; kết quả mỗi ca ghi ngay khi xong nên `--resume` chạy tiếp được.
 4. 📥 **import** (`q lab import-source`): đọc zip hoặc thư mục tại chỗ, không giải nén, không chạy. 💡 Kỹ thuật khó:
    - **5 kiểm code** (bí mật, mạng và cài đặt, lệnh nguy hiểm, nhị phân và mã bị làm rối, chỉ dẫn nhắm vào agent) cộng **nhận dạng giấy phép**; kết quả **PASS** / **REVIEW** (người đọc rồi quyết) / **FAIL** (không dùng; thoát mã 0 / 3 / 1).
+   - Báo cáo nêu tên file đã đọc mà không thấy gì và file không đọc; PASS nghĩa là không thấy mẫu đã biết, không phải "an toàn".
    - Đường dẫn trong zip có `..` hoặc ổ đĩa bị coi là không an toàn; mỗi file chỉ đọc 1 MiB đầu.
    - `copy` từ chối khi FAIL, khi REVIEW mà chưa có `--reviewed`, hoặc khi giấy phép là copyleft hay hạn chế (CC BY-NC, CC BY-ND, source-available: chỉ lấy ý, không chép); chép đúng từng byte và thêm một dòng ghi công có commit hoặc tag và địa chỉ nguồn.
 5. 📦 **pack** (`q lab pack-plugin`): kiểm plugin (P1–P5), rồi dựng zip. 💡 Kỹ thuật khó:
@@ -64,7 +65,7 @@ Công nghệ: các lệnh `q lab …` trong một chương trình Rust duy nhấ
 
 ### ✅ Kiểm đã chạy
 
-- [x] Trong `rust/`: `cargo test --locked -p qopt` → 74 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 22/12/2026).
+- [x] Trong `rust/`: `cargo test --locked -p qopt` → 75 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 30/12/2026).
 - [x] `claude plugin validate plugins/q-lab --strict` thoát với mã 0 (22/12/2026).
 - [ ] Chưa thử `eval run` với Claude thật (tốn token, cần bạn đồng ý).
 
@@ -77,7 +78,7 @@ Công nghệ: các lệnh `q lab …` trong một chương trình Rust duy nhấ
 | Lớp | Độ lớn | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 0 (cả 5 skill đặt `disable-model-invocation: true`) | `q lab skill-lint plugins/q-lab` in số ký tự mô tả mà model được gọi |
-| Khi gõ lệnh (thân `SKILL.md`) | từ khoảng 2.800 đến 4.500 byte mỗi skill | `wc -c plugins/q-lab/skills/*/SKILL.md` |
+| Khi gõ lệnh (thân `SKILL.md`) | từ khoảng 2.800 đến 4.600 byte mỗi skill | `wc -c plugins/q-lab/skills/*/SKILL.md` |
 | Hook | Không có hook | |
 
 ## 🔒 An toàn

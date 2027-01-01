@@ -7,10 +7,20 @@
   --q-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --q-ease-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
   --q-ease-stamp: cubic-bezier(0.3, 1.6, 0.5, 1);
-  --q-duration-modal: 350ms;          /* M-10 */
-  --q-duration-drawer: 450ms;         /* M-11 */
-  --q-duration-live: 900ms;           /* M-07 */
+  /* one-off state changes take a step of the shared scale 120 / 180 / 280 / 420 ms (design-tokens.css), so they follow
+     R-MO2 and end at once under reduced motion. The times measured on the reference demos are in effects-catalog.md. */
+  --q-duration-modal: var(--q-duration-disclosure);    /* 280 ms: dialog and its backdrop */
+  --q-duration-drawer: var(--q-duration-disclosure);   /* 280 ms */
+  --q-duration-live: var(--q-duration-chart);          /* 420 ms: live bars, gauge */
+  --q-duration-long: var(--q-duration-chart);          /* 420 ms: sheen, stamp, reveal, hero zoom */
+  --q-duration-highlight: 1.8s;       /* the only one-off time above 500 ms (named exception in R-MO2): new-row flash E-ROW-3 */
+  /* waiting loops and one delay: no state changes, so outside the scale */
   --q-duration-ping: 1.7s;            /* M-14, M-20 (1.6-1.8 s) */
+  --q-loop-spin: 1s;                  /* one turn of a busy ring; one blink of a caret */
+  --q-loop-sweep: 1.4s;               /* skeleton, waiting bar, thinking line */
+  --q-loop-aurora: 32s;
+  --q-loop-marquee: 36s;
+  --q-delay-tooltip: 400ms;           /* the pointer rests this long before the first tooltip shows */
 
   /* spacing additions for large sections and wide screens */
   --q-space-10: 40px;
@@ -71,5 +81,5 @@
   :root { --q-glass-clear-blur: var(--q-glass-clear-blur-touch); }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root { --q-duration-modal: 0ms; --q-duration-drawer: 0ms; --q-duration-live: 0ms; --q-duration-ping: 0ms; }
+  :root { --q-duration-highlight: 0ms; --q-duration-ping: 0ms; --q-delay-tooltip: 0ms; }   /* the scale itself is 0 in design-tokens.css */
 }

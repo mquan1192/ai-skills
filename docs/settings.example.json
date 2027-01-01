@@ -14,6 +14,8 @@
     "q-write@qkit": true,
     "q-design@qkit": true,
     "q-review@qkit": true,
-    "q-code@qkit": true
+    "q-code@qkit": true,
+    "q-lang@qkit": true,
+    "q-stack@qkit": true
   }
 }

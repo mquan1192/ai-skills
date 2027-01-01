@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # print: báo cáo in được, HTML và PDF, có lệnh kiểm
 
-Skill của gói `q-design`, phiên bản 4.2.0. Đường dẫn trong README này tính từ thư mục skill (`plugins/q-design/skills/print/`), trừ khi ghi rõ khác.
+Skill của gói `q-design`, phiên bản 4.3.0. Đường dẫn trong README này tính từ thư mục skill (`plugins/q-design/skills/print/`), trừ khi ghi rõ khác.
 
 ## 1. Skill làm gì, khi nào dùng
 
@@ -60,7 +60,7 @@ Ba lệnh con của `q` (đi cùng gói `q-core`), chạy từ gốc dự án, k
 
 | Lệnh | Việc | Mã thoát |
 |---|---|---|
-| `q design report-check FILE.html FILE.pdf [--pages N] [--quiet]` | Kiểm HTML (H01–H18) và PDF (P01–P10); in `FAIL\|CHECK\|WAIVED <quy tắc> <file>: <thông báo>` | 0 không có FAIL · 1 có FAIL · 2 lỗi cách dùng |
+| `q design report-check FILE.html FILE.pdf [--pages N] [--quiet]` | Kiểm HTML (H01–H21) và PDF (P01–P11); in `FAIL\|CHECK\|WAIVED <quy tắc> <file>: <thông báo>` | 0 không có FAIL · 1 có FAIL · 2 lỗi cách dùng |
 | `q design html-to-pdf FILE.html [--out FILE.pdf] [--browser PATH] [--timeout 120] [--force] [--net-log FILE.json]` | In PDF bằng trình duyệt không giao diện (headless) | 0 đã ghi · 1 lỗi chuyển · 2 lỗi cách dùng · 3 không có trình duyệt · 4 có H08 / H12, không ghi gì |
 | `q design svg-chart --data FILE.csv --type bar\|line\|stacked --x COL --y COL[,COL] --title "…" --out FILE.svg [--unit U] [--source TEXT] [--lang vi\|en\|ja] [--decimal-comma] [--allow-gaps] [--force]` | Vẽ biểu đồ cột, cột nhóm (nhiều cột `--y`), đường, cột chồng | 0 đã ghi · 1 lỗi dữ liệu (kèm số dòng CSV) · 2 lỗi cách dùng |
 
@@ -74,11 +74,12 @@ Ba lệnh con của `q` (đi cùng gói `q-core`), chạy từ gốc dự án, k
 - **Chữ Việt và Nhật**: đặt `lang` cho trang (và cho đoạn khác ngôn ngữ) thì mẫu đổi font, độ cao dòng và cách ngắt dòng: tiêu đề tiếng Việt giãn dòng để dấu không chạm nhau, chữ Nhật dùng font Nhật và ngắt dòng theo luật chặt.
 - **Chặn mạng hai lớp khi in**: `html-to-pdf` dừng trước khi mở trình duyệt nếu HTML có tài nguyên từ mạng (H08) hoặc mã chạy (H12); trình duyệt chạy với hồ sơ tạm và không ra được mạng. `--net-log` ghi nhật ký mạng để kiểm.
 - **Ghi an toàn**: in ra file tạm, chỉ thay file đích khi file tạm là PDF; không ghi đè khi thiếu `--force`.
-- **Số liệu đúng nguồn**: mọi giá trị vẽ là một ô của CSV. Ô trống hoặc không phải số thì dừng và báo số dòng; `--allow-gaps` để thành khoảng hở và ghi rõ trong dòng nguồn. Số trên biểu đồ viết theo ngôn ngữ của `--lang` (tiếng Việt `1.234,5`; Anh và Nhật `1,234.5`). Trục cột bắt đầu từ 0, tối đa 6 chuỗi, đường khác nhau cả kiểu nét để đọc được khi in đen trắng.
+- **Số liệu đúng nguồn**: mọi giá trị vẽ là một ô của CSV. Ô trống hoặc không phải số thì dừng và báo số dòng; `--allow-gaps` để thành khoảng hở và ghi rõ ở dòng chú thích dưới hình. Số trên biểu đồ viết theo ngôn ngữ của `--lang` (tiếng Việt `1.234,5`; Anh và Nhật `1,234.5`). Trục cột bắt đầu từ 0, tối đa 6 chuỗi, đường khác nhau cả kiểu nét để đọc được khi in đen trắng.
 - **Quy tắc kiểm** (bảng đủ kèm mức và cách sửa: `references/quality-gates.md`):
-  - HTML H01–H18: ngôn ngữ, tiêu đề tài liệu, thứ tự đề mục, bảng, chữ thay ảnh, chú thích, tài nguyên mạng, `@page`, mã chạy, khối meta và các phần, class của mẫu, id bị lặp (H18).
-  - PDF P01–P10: số trang, ngôn ngữ, tiêu đề, font nhúng, thẻ cho trình đọc màn hình, ô trống thay chữ (P07), chữ tràn ra ngoài trang hoặc bị cắt (P08), chữ Nhật vẽ bằng font Trung hoặc Hàn (P09), ảnh dưới 200 px mỗi inch khi in (P10).
-- **Ngắt trang**: đề mục không đứng cuối trang; dòng bảng, hình, hộp tóm tắt không bị cắt; đầu bảng lặp lại mỗi trang. Khổ A4 dọc mặc định, A4 ngang cho loại một trang và bảng rộng. PDF có dấu trang (bookmark) theo đề mục.
+  - HTML H01–H21: ngôn ngữ, tiêu đề tài liệu, thứ tự đề mục, bảng, chữ thay ảnh, chú thích, tài nguyên mạng, `@page`, mã chạy, khối meta và các phần, class của mẫu, id bị lặp (H18), dòng tổng không bằng tổng của cột (H19), cột câu dài chưa đánh dấu (H20), chữ mẫu của template còn sót (H21); H19 và H20 chỉ CHECK.
+  - PDF P01–P11: số trang, ngôn ngữ, tiêu đề, font nhúng, thẻ cho trình đọc màn hình, ô trống thay chữ (P07), chữ tràn ra ngoài trang hoặc bị cắt (P08), chữ Nhật vẽ bằng font Trung hoặc Hàn (P09), ảnh dưới 200 px mỗi inch khi in (P10), chữ số lưu bằng mã riêng nên trình đọc khác chép ra ký tự lạ (P11).
+- **Ngắt trang**: đề mục không đứng cuối trang; dòng bảng, hình, hộp tóm tắt không bị cắt; đầu bảng lặp lại mỗi trang, dòng tổng chỉ in một lần ở cuối bảng. Khổ A4 dọc mặc định, A4 ngang cho loại một trang và bảng rộng. PDF có dấu trang (bookmark) theo đề mục.
+- **Bảng nhiều cột**: ô của cột câu dài mang class `text` thì cột đó nhận phần rộng còn trống, các cột ngắn vừa khít giá trị dài nhất và không xuống dòng. Bảng từ 26 dòng có dòng thấp hơn.
 - **Số trong bảng**: chỉ làm tròn khi hiển thị, tổng tính từ giá trị chưa làm tròn; giá trị thiếu ghi "–" hoặc "n/a" kèm chú thích, không ghi 0.
 
 ## 5. Cài đặt
@@ -114,7 +115,7 @@ Không có khóa cấu hình riêng. Có thể đặt biến môi trường `REP
 | PDF không bị ghi đè | Thêm `--force` |
 | P07 báo ô trống | Không font nào trên máy có ký tự đó; đổi font stack hoặc ký tự |
 | P09 báo chữ Nhật | Giữ font stack của mẫu, hoặc cài một font Nhật (Noto Sans CJK JP, IPAexGothic) |
-| `svg-chart` dừng ở một dòng CSV | Ô trống, không phải số, hoặc có dấu phân cách hàng nghìn; sửa ô, hoặc dùng `--allow-gaps` / `--decimal-comma` |
+| `svg-chart` dừng ở một dòng CSV | Ô trống hoặc không phải số; sửa ô, hoặc dùng `--allow-gaps` / `--decimal-comma` |
 
 ### Kiểm thử
 - `cargo test --locked -p qdesign` (trong `rust/`): test của các lệnh thiết kế, gồm kiểm báo cáo, biểu đồ, xuất PDF.

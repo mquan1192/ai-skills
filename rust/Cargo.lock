@@ -427,7 +427,7 @@ dependencies = [
 
 [[package]]
 name = "q"
-version = "4.2.0"
+version = "4.3.0"
 dependencies = [
  "qcode",
  "qdesign",
@@ -443,7 +443,7 @@ dependencies = [
 
 [[package]]
 name = "qcode"
-version = "4.2.0"
+version = "4.3.0"
 dependencies = [
  "qlib",
  "similar",
@@ -451,7 +451,7 @@ dependencies = [
 
 [[package]]
 name = "qdesign"
-version = "4.2.0"
+version = "4.3.0"
 dependencies = [
  "flate2",
  "qlib",
@@ -462,7 +462,7 @@ dependencies = [
 
 [[package]]
 name = "qdev"
-version = "4.2.0"
+version = "4.3.0"
 dependencies = [
  "qlib",
  "zip",
@@ -470,22 +470,23 @@ dependencies = [
 
 [[package]]
 name = "qflow"
-version = "4.2.0"
+version = "4.3.0"
 dependencies = [
  "qlib",
 ]
 
 [[package]]
 name = "qhook"
-version = "4.2.0"
+version = "4.3.0"
 dependencies = [
+ "qkb",
  "qlib",
  "rusqlite",
 ]
 
 [[package]]
 name = "qkb"
-version = "4.2.0"
+version = "4.3.0"
 dependencies = [
  "qlib",
  "roxmltree",
@@ -495,7 +496,7 @@ dependencies = [
 
 [[package]]
 name = "qlib"
-version = "4.2.0"
+version = "4.3.0"
 dependencies = [
  "chrono",
  "fancy-regex",
@@ -514,7 +515,7 @@ dependencies = [
 
 [[package]]
 name = "qopt"
-version = "4.2.0"
+version = "4.3.0"
 dependencies = [
  "qlib",
  "zip",
@@ -522,7 +523,7 @@ dependencies = [
 
 [[package]]
 name = "qreview"
-version = "4.2.0"
+version = "4.3.0"
 dependencies = [
  "qlib",
  "similar",
@@ -530,7 +531,7 @@ dependencies = [
 
 [[package]]
 name = "qsetup"
-version = "4.2.0"
+version = "4.3.0"
 dependencies = [
  "qlib",
 ]
@@ -546,7 +547,7 @@ dependencies = [
 
 [[package]]
 name = "qwrite"
-version = "4.2.0"
+version = "4.3.0"
 dependencies = [
  "qlib",
  "roxmltree",

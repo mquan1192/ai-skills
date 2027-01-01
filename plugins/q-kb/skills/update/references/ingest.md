@@ -5,8 +5,8 @@ Only new or changed sources are read. One document = one lock = one staged file.
 
 ## 1. Paths
 
-- Sources: `<projects_root>/<project>/<part>/docs/` and `src/`, or the file / folder the user names (any path inside
-  the project). Target: `<kb_root>/<project>/<part>/`, written via `<staging_folder>/<kb_root>/<project>/<part>/`.
+- Sources: `<projects_root>/<project>/<part>/docs/` and `src/`, the `document_folders` of `kb.config.json`, or the file /
+  folder the user names (any path inside the project). Target: `<kb_root>/<project>/<part>/`, written via `<staging_folder>/<kb_root>/<project>/<part>/`.
   `<project>` alone → `<kb_root>/<project>/shared/` (sources given by the user).
 - Below, `KB/` = the target folder.
 
@@ -17,13 +17,17 @@ Only new or changed sources are read. One document = one lock = one staged file.
 
 ## 3. Scan (no content reading yet)
 
-- Sources inside the index scope: run `q kb changes` first (add `--deep` when a file may have changed without a new
-  size or date). It compares the sha256 of each file with the index and lists only new / changed / deleted files;
-  it writes nothing. Read only the files it lists. Nothing listed → no source to ingest.
+- Run `q kb changes` first; it writes nothing. `not ingested <path>`: a source that no `_sources.md` names yet, `src/<tree>/`
+  for a source tree (`--format json`: the whole list in `not_ingested`). `new` / `changed` / `deleted`: files of the index
+  scope, by sha256 (`--deep` when a file may have changed without a new size or date). `0 file(s)` is about the index alone.
+- `q kb changes` does not see that an ingested document outside the index scope changed: compare its size and date with its
+  row in `_sources.md`. Nothing not ingested and nothing changed → no source to ingest.
 - A file in `skipped`: the engine could not read its text (not UTF-8, UTF-16, Shift_JIS, EUC-JP or ISO-2022-JP). Report the
   path and offer two ways: the user saves it as UTF-8, or its path goes into `.qkbignore`. Never convert a source yourself.
-- Sources outside the index scope, or no index: `docs/`: one row per file (path, size, modified date). `src/`: one
+- For `_sources.md`: `docs/`: one row per file (path, size, modified date). `src/`: one
   row per source tree and per module folder (path, file count, total size, newest modified date).
+- `q kb pending --format json` → pages whose sources changed or are gone since they were written, function by function:
+  update these pages first. `moved` alone = only the line numbers are old.
 - Compare with `_sources.md` → new, changed, removed, unchanged. Unchanged sources are not read again. `_sources.md`
   is written as before (§ 6); after publish, `q kb update` (the `next:` line) brings the index to the new state.
 - A newer version of a document or tree replaces an older one → the old one becomes historical (`conventions.md` § 2).
@@ -38,9 +42,12 @@ Only new or changed sources are read. One document = one lock = one staged file.
 
 ## 5. Write
 
-- Language: `languages.kb_content` (default `en`). Keep official terms, UI strings, IDs and original-language terms
+- Language: `languages.kb_content` (setup writes the language the user chose; missing → `en`). Keep official terms, UI strings, IDs and original-language terms
   unchanged. Facts only, each with a ref. Never invent.
 - Page shapes and front matter: `page-templates.md`; set `verified` to today on every page you compared with its source. Paths: `conventions.md` § 1. Markers: `conventions.md` § 4.
+- Module pages: `q kb brief <folder>/` gives who calls the module and what it calls; fill `Dependencies` from it and keep the marks
+  (`likely`). `q kb brief` finds nothing → write what the source shows.
+- Every section: `kb-ask`, where needed `kb-words` (`conventions.md` § 5). Edited section → read its old questions again.
 - Open points: one issue line per point (`conventions.md` § 3) when `issue_id_patterns` is set; else a plain `⚠️` bullet.
 - Topics (`KB/topics/<topic>.md`): cross-source synthesis; conflicts list every version and the priority rule; never
   pick one silently.

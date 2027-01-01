@@ -1,13 +1,14 @@
 //! Port of plugins/q-video/skills/cut/scripts/cutlist_check.py @a75a22bf85ff.
 //!
 //! Read-only check of a cut list: `source | in | out | label` per line, `#` starts a comment. Findings
-//! `FAIL C<nn> line <n>: <message>`. Exit 0 = no FAIL, 1 = at least one FAIL, 2 = unreadable input.
+//! `FAIL|CHECK C<nn> line <n>: <message>`. Exit 0 = no FAIL, 1 = at least one FAIL, 2 = unreadable input. With ffmpeg on
+//! PATH the length of every source is read too (C08).
 
 use super::{Emit, Finding, dirname, read_utf8_sig};
 use qlib::args::{self, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::re::StaticRe;
-use qlib::{fs, num, out, re_static, text};
+use qlib::{fs, num, out, proc, re_static, text};
 use std::path::Path;
 
 re_static!(TC_RX, r"^(?:(?:(\d+):)?(\d{1,2}):)?(\d+(?:\.\d{1,3})?)$");
@@ -35,6 +36,9 @@ pub(crate) struct Cut {
     pub(crate) start_text: String,
     pub(crate) end_text: String,
 }
+
+/// Seconds between the asked and the real length that need no word (one AAC frame per part is normal).
+pub(crate) const LENGTH_TOLERANCE: f64 = 0.5;
 
 /// Seconds, or `None` when the text is not a timecode.
 pub(crate) fn parse_timecode(s: &str) -> Option<f64> {
@@ -148,28 +152,68 @@ pub(crate) fn check(cuts: &[Cut], base_dir: &str) -> Vec<Finding> {
             ));
         }
     }
-    // dict in order of first appearance
-    let mut by_source: Vec<(String, Vec<&Cut>)> = Vec::new();
-    for cut in cuts.iter().filter(|c| c.end > c.start) {
-        let key = resolve(base_dir, &cut.source);
-        match by_source.iter_mut().find(|(k, _)| *k == key) {
-            Some((_, g)) => g.push(cut),
-            None => by_source.push((key, vec![cut])),
+    // C03: a part that comes again later (an opening taken from the clip) is cut on its own and plays as asked: CHECK. Two
+    // cuts that follow each other, where the second starts inside the first and goes on, jump back at the join: FAIL
+    let keys: Vec<String> = cuts.iter().map(|c| resolve(base_dir, &c.source)).collect();
+    let real = |c: &Cut| c.end > c.start;
+    for (j, (b, key)) in cuts.iter().zip(&keys).enumerate().filter(|(_, (c, _))| real(c)) {
+        let before = cuts.iter().zip(&keys).enumerate().take(j);
+        let mut same = before.filter(|(_, (a, k))| real(a) && *k == key && a.start < b.end && b.start < a.end).map(|(i, (a, _))| (i, a));
+        let Some((first, a)) = same.next() else { continue };
+        let last = same.next_back().unwrap_or((first, a));
+        if last.0 + 1 == j && last.1.start < b.start && last.1.end < b.end {
+            let twice = format_timecode(last.1.end - b.start);
+            out.push(Finding::new(
+                "FAIL",
+                "C03",
+                b.line,
+                format!(
+                    "cut at line {} overlaps the cut at line {} of the same source: the join jumps back and shows {twice} twice; start it at {}",
+                    b.line, last.1.line, last.1.end_text
+                ),
+            ));
+        } else {
+            out.push(Finding::new(
+                "CHECK",
+                "C03",
+                b.line,
+                format!(
+                    "cut at line {} shows a part of the same source again that the cut at line {} shows; right for an opening or a repeat, otherwise change one of the two",
+                    b.line, a.line
+                ),
+            ));
         }
     }
-    for (_, group) in &mut by_source {
-        group.sort_by(|a, b| a.start.total_cmp(&b.start).then(a.end.total_cmp(&b.end)));
-        for pair in group.windows(2) {
-            if let (Some(a), Some(b)) = (pair.first(), pair.get(1))
-                && b.start < a.end
-            {
-                out.push(Finding::new(
-                    "FAIL",
-                    "C03",
-                    a.line.max(b.line),
-                    format!("cut at line {} overlaps the cut at line {} of the same source", b.line, a.line),
-                ));
+    out
+}
+
+/// C08: a cut that leaves the source, whose length `seconds` tells (`None` = not known, no finding).
+pub(crate) fn check_lengths(cuts: &[Cut], base_dir: &str, seconds: &dyn Fn(&str) -> Option<f64>) -> Vec<Finding> {
+    let mut known: Vec<(String, Option<f64>)> = Vec::new();
+    let mut out = Vec::new();
+    for cut in cuts.iter().filter(|c| c.end > c.start) {
+        let path = resolve(base_dir, &cut.source);
+        let length = match known.iter().find(|(p, _)| *p == path) {
+            Some((_, l)) => *l,
+            None => {
+                let l = if Path::new(&path).is_file() { seconds(&path) } else { None };
+                known.push((path, l));
+                l
             }
+        };
+        let Some(length) = length else { continue };
+        let shown = format_timecode(length);
+        if cut.start >= length {
+            let msg = format!("in ({}) is at or after the end of the source ({shown}): the part would be empty", cut.start_text);
+            out.push(Finding::new("FAIL", "C08", cut.line, msg));
+        } else if cut.end > length + LENGTH_TOLERANCE {
+            let msg = format!(
+                "out ({}) is after the end of the source ({shown}): the part would be {:.2} s long, not {:.2} s",
+                cut.end_text,
+                length - cut.start,
+                cut.end - cut.start
+            );
+            out.push(Finding::new("CHECK", "C08", cut.line, msg));
         }
     }
     out
@@ -198,11 +242,16 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
     let (cuts, errors) = parse_cutlist(&src);
     let mut findings = errors;
     findings.extend(check(&cuts, &base));
+    let ffmpeg = proc::which("ffmpeg").map(|p| p.to_string_lossy().into_owned());
+    if let Some(ffmpeg) = &ffmpeg {
+        findings.extend(check_lengths(&cuts, &base, &|f| super::cut_commands::length(ffmpeg, f)));
+    }
+    let unread = if ffmpeg.is_none() { "; no ffmpeg: length of the sources not checked" } else { "" };
     let kept: f64 = cuts.iter().filter(|c| c.end > c.start).map(|c| c.end - c.start).fold(0.0, |a, b| a + b); // Python `sum` starts at int 0, not -0.0
     let e = Emit {
         tool: "cutlist_check",
-        summary: format!("{} cut(s), {kept:.1} s kept", cuts.len()),
-        with_check: false,
+        summary: format!("{} cut(s), {kept:.1} s kept{unread}", cuts.len()),
+        with_check: true,
         out_file: a.value("out").filter(|s| !s.is_empty()),
         force: a.flag("force"),
         json: a.flag("json"),
@@ -233,18 +282,61 @@ mod tests {
         assert_eq!(format_timecode(1.9996), "00:00:02.000");
     }
 
+    /// The findings of a list without C01 (the clips do not exist).
+    fn found(list: &str) -> Vec<String> {
+        let (cuts, errs) = parse_cutlist(list);
+        assert!(errs.is_empty());
+        check(&cuts, ".").iter().filter(|f| f.code != "C01").map(|f| f.text()).collect()
+    }
+
     #[test]
     fn overlap_and_range() {
-        let (cuts, errs) = parse_cutlist("a.mp4 | 0 | 5\na.mp4 | 4 | 9 | x # note\n# only a comment\nb | 9 | 3\n");
-        assert!(errs.is_empty());
-        assert_eq!(cuts.len(), 3);
-        let c: Vec<String> = check(&cuts, ".").iter().filter(|f| f.code != "C01").map(|f| f.text()).collect();
         assert_eq!(
-            c,
+            found("a.mp4 | 0 | 5\na.mp4 | 4 | 9 | x # note\n# only a comment\nb | 9 | 3\n"),
             vec![
                 "FAIL C02 line 4: out (3) must be later than in (9)".to_owned(),
-                "FAIL C03 line 2: cut at line 2 overlaps the cut at line 1 of the same source".to_owned()
+                "FAIL C03 line 2: cut at line 2 overlaps the cut at line 1 of the same source: the join jumps back and shows 00:00:01.000 twice; start it at 5".to_owned()
             ]
         );
+        assert_eq!(found("a | 0 | 5\na | 5 | 9\nb | 2 | 4\n"), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_part_used_again_is_only_a_check() {
+        for list in [
+            "a | 0:02 | 0:03 | teaser\na | 0:00 | 0:04 | full\n",
+            "a | 0 | 2\na | 0 | 9\n",
+            "a | 0 | 4\na | 0 | 4\n",
+            "a | 0 | 9\na | 2 | 3\n",
+            "a | 0 | 5\nb | 0 | 1\na | 4 | 9\n",
+        ] {
+            let f = found(list);
+            assert!(f.len() == 1 && f[0].starts_with("CHECK C03 line "), "{list}: {f:?}");
+        }
+        // an opening, and further down a real slip
+        let f = found("a | 7 | 8\na | 0 | 5\na | 4 | 9\n");
+        assert!(f.len() == 1 && f[0].starts_with("FAIL C03 line 3: cut at line 3 overlaps the cut at line 2"), "{f:?}");
+    }
+
+    #[test]
+    fn a_cut_after_the_end_of_its_source_is_found_before_rendering() {
+        let dir = fs::temp_dir("cl_").unwrap();
+        std::fs::write(dir.join("a.mp4"), "x").unwrap();
+        let base = dir.to_string_lossy().into_owned();
+        let of = |list: &str, seconds: Option<f64>| -> Vec<String> {
+            check_lengths(&parse_cutlist(list).0, &base, &|_| seconds).iter().map(Finding::text).collect()
+        };
+        assert_eq!(
+            of("a.mp4 | 1 | 8.5\n", Some(5.0)),
+            ["CHECK C08 line 1: out (8.5) is after the end of the source (00:00:05.000): the part would be 4.00 s long, not 7.50 s"]
+        );
+        assert_eq!(
+            of("a.mp4 | 0:06 | 0:08\n", Some(5.0)),
+            ["FAIL C08 line 1: in (0:06) is at or after the end of the source (00:00:05.000): the part would be empty"]
+        );
+        assert_eq!(of("a.mp4 | 0 | 5.04\n", Some(5.0)), Vec::<String>::new());
+        assert_eq!(of("a.mp4 | 0 | 9\n", None), Vec::<String>::new());
+        assert_eq!(of("gone.mp4 | 0 | 9\n", Some(5.0)), Vec::<String>::new());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

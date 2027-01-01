@@ -166,12 +166,12 @@ fn a_baseline_after_the_change_is_warned_about() {
     assert!(t.exists(&card_file("baseline.manifest")), "a warning, not a refusal");
     t.cmd("intake 001-fake", &[]).has("note: the baseline came after 2 change(s) in the zones");
     let t = in_git("clean");
-    write_baseline(&t, &[]).ok().lacks("WARN");
+    write_baseline(&t, &[]).ok().lacks("git shows");
     // no repository: nothing is said
     let t = solo_tree("no-git");
     t.card(C, NewCard { zones: &["src"], ..NewCard::default() });
     t.write("src/a.txt", "a\n");
-    write_baseline(&t, &[]).ok().lacks("WARN");
+    write_baseline(&t, &[]).ok().lacks("git shows");
 }
 
 #[test]
@@ -257,7 +257,7 @@ fn a_report_is_the_answer_of_a_reviewer() {
     let digest = t.digest(C);
     t.ticket(C, 3, "BUILD", "REVIEW", "REVIEW", "ACCEPTED", Hand { digest: &digest, ..Hand::default() });
     done(&t, "FIX-VERIFIED ok", &["--report", REPORT]).refused("already the report of H-02");
-    t.write("notes/second.md", "PASS, all closed\n");
+    t.write("notes/second.md", "src/a.py:1 is right now.\nPASS, all closed\n");
     done(&t, "FIX-VERIFIED ok", &["--report", "notes/second.md"]).ok();
 }
 

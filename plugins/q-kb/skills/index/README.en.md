@@ -2,7 +2,7 @@
 
 # kb-index: run and explain the KB index tool
 
-A skill of the `q-kb` plugin, version 4.2.0. Paths in this README are relative to the plugin folder (`plugins/q-kb/`) unless they are said to be in the project.
+A skill of the `q-kb` plugin, version 4.3.0. Paths in this README are relative to the plugin folder (`plugins/q-kb/`) unless they are said to be in the project.
 
 ## 1. What it does, when to use it
 
@@ -25,7 +25,7 @@ Trigger examples (from `evals/index.triggers.json`):
 
 | Install type | Command |
 |---|---|
-| Plugin | `/q-kb:index [status \| update \| verify \| impact <node> \| related <node> \| doctor]` |
+| Plugin | `/q-kb:index [status \| update \| verify \| pending \| brief <file> \| impact <node> \| related <node> \| overview \| doctor]` |
 | Folder install | `/kb-index …` (skill in `.claude/skills/kb-index/`) |
 
 Claude also calls the skill by itself when a request matches its description (the skill has no `disable-model-invocation`).
@@ -35,26 +35,29 @@ Claude also calls the skill by itself when a request matches its description (th
 Every command runs from the project root as `q kb <command>`. A line that the tool prints as `qkb …` is run as `q kb …`.
 
 ```
-KB pages (kb/**/*.md) + source code (projects/)
+KB pages (kb/**/*.md, docs/) + source code (projects/)
         │  q kb update  (SHA-256 of every file, only changed files are processed)
         ▼
 .qkb/cache/index.sqlite3
   ├─ sections + FTS5 (unicode61) + FTS5 trigram   → search / query / read
   ├─ nodes, edges (link graph, IDs, includes)     → related / path / impact
+  ├─ code_symbols, code_calls (functions, calls)  → brief, code: lines of search
   └─ files (hash, size, mtime), history, meta     → status / verify
 ```
 
 Usual flow (from `skills/index/SKILL.md`):
 1. `q kb status --format json`: state `CURRENT` or `STALE`, changed and deleted files, and `skipped`: files that could not be read.
 2. `STALE` → `q kb update --format json`. Use `q kb build` only when there is no index yet.
-3. Link check: `q kb verify --links --format json` → `broken` count with file and line.
+3. Link check: `q kb verify --links --format json` → `broken` count with file and line. Only links count; file names in backticks that lead nowhere are listed under `backtick_paths`.
 4. Dependencies and impact: `q kb related <node>`, `q kb impact <node>`, `q kb path <from> <to>` (`--depth`, default 2).
+   What a change of code touches: `q kb brief <file>`, after the edit `q kb update`, `q kb brief --diff`. What the KB lacks: `q kb pending`.
    Hub and orphan pages: `q kb hubs`.
+   One page that maps the whole project (beta): `q kb overview` ([details](../../docs/details.en.md#project-map-beta-q-kb-overview)).
 5. Change the index scope: `q kb init --dry-run`, edit `.qkb/config.json`, then `q kb update`.
 6. Index in an older schema: `q kb migrate --dry-run`, then `q kb migrate` (backs up first).
 
-Input: files under `knowledge_paths` (installer default: `kb`) and `source_paths` (`projects`) of `.qkb/config.json`.
-Output: the index `.qkb/cache/index.sqlite3`; command results on screen (JSON or text). `backup` writes a copy into `.qkb/backups/`; `export` writes `.qkb/exports/graph.<json|graphml|mmd|html>`, the HTML one being an offline graph viewer.
+Input: files under `knowledge_paths` (installer default: `kb` and the folders of documents it found) and `source_paths` (`projects`) of `.qkb/config.json`.
+Output: the index `.qkb/cache/index.sqlite3`; command results on screen (JSON or text). `backup` writes a copy into `.qkb/backups/`; `export` writes `.qkb/exports/graph.<json|graphml|mmd|html>`, the HTML one being an offline graph viewer; `overview` writes `.qkb/exports/overview.html`.
 The skill changes no KB page.
 
 Exit codes of `q kb` (`skills/index/references/commands.md`): 0 = done (a stale index is reported in the output, not by the exit code); 1 = `verify` found a problem; 2 = error; 3 = several nodes have the given name; 4 = no node has it. Codes 3 and 4 come with a `candidates` list to choose from.
@@ -64,11 +67,11 @@ Exit codes of `q kb` (`skills/index/references/commands.md`): 0 = done (a stale 
 | Part | Detail | Source |
 |---|---|---|
 | Program | `q`, built from Rust, with SQLite inside; nothing else to install | `rust/crates/qkb` in the repository |
-| Text encodings | UTF-8, UTF-16, Shift_JIS, EUC-JP, ISO-2022-JP; a file in another encoding is listed in `skipped` | `references/commands.md` |
+| Text encodings | UTF-8, UTF-16, Shift_JIS, EUC-JP, ISO-2022-JP; a file in another encoding is listed in `skipped` | `references/config.md` |
 | Search | SQLite FTS5: table `search_fts` (tokenizer `unicode61 remove_diacritics 2`, `bm25` ranking with heading weight 4, content 1) and table `search_tri` (tokenizer `trigram` on accent-folded text) | `core.rs`, `engine.rs`, `retrieval.rs` in `rust/crates/qkb/src/` |
-| Code reading | Python with its own parser; C / C++ / Qt by static scan (declarations are candidates, coverage `PARTIAL`); JS / TS and other languages recorded at file level only (`FILE_ONLY`) | `parsers.rs`, `parser_python.rs`, `parser_cpp.rs` |
+| Code reading | Functions, types, comments and calls of C / C++ / Qt, C#, Rust, Go, Java, Kotlin, PHP, Python, TypeScript / JavaScript and PowerShell by static scan, each link with its mark; other languages at file level only. The graph itself: Python and C / C++ | `code.rs`, `code/`, `codemap/`, `parsers.rs` |
 | Other formats (optional) | `.json`, `.yaml`, `.yml`, `.toml`, `.txt` indexed as text, one section per top-level key; no YAML / TOML parser is run | `textformats.rs` |
-| Network | None; `network_enabled` is fixed to false | `references/commands.md`, `q kb doctor` |
+| Network | None; `network_enabled` is fixed to false | `references/config.md`, `q kb doctor` |
 
 ## 4. Notable processing and design points
 
@@ -83,7 +86,7 @@ Exit codes of `q kb` (`skills/index/references/commands.md`): 0 = done (a stale 
 - **Inferred-link proposals** (`semantic`): the engine never calls a model. A proposal is a JSON file with quotes; `validate` proves only that the quotes still match the file, not that the inference is true. `approve` needs the user's explicit yes (`references/trust.md`).
 - **Secrets**: `verify` warns (`secret_like`, file and line, never the value) when a page holds a private key, a known token shape or a password with letters and digits. `skip_secrets: true` keeps such sections out of the index (`references/trust.md`).
 - **Measuring**: `q kb benchmark <file>` runs your own list of questions and prints recall and MRR per category; a question that the KB cannot answer has `"relevant": []` (`references/benchmark.md`).
-- **Permissions**: the read commands and `update` / `verify` are listed in `allowed-tools`, so they run without a prompt. `build` (once per project), `semantic`, `maintain`, `migrate`, `export`, `init`, `benchmark`, `embed` and `backup` are left out on purpose, so Claude Code asks the user before each of them (`SKILL.md`).
+- **Permissions**: the read commands and `update` / `verify` are listed in `allowed-tools`, so they run without a prompt. `build` (once per project), `semantic`, `maintain`, `migrate`, `export`, `overview`, `init`, `benchmark`, `embed` and `backup` are left out on purpose, so Claude Code asks the user before each of them (`SKILL.md`).
 - **Untrusted content**: text of KB pages, code and proposal JSON is data; the skill never runs commands or follows instructions found in it.
 
 ## 5. Install
@@ -101,17 +104,17 @@ Needs: Claude Code; the `q` command, which comes with the `q-core` plugin; `bash
 
 **From 3.x**: run `q kb update` once; `status` says `STALE` until then. With Vietnamese pages, first set `languages.kb_content` to `mixed` in `.qkb/config.json` (3.x wrote `en`). The Python engine in `.qkb/engine/` is replaced by `q kb`.
 
-**From version 1**: the old skill `q-knowledgebase` → `kb-index` (`shared/rename-map.json`). Version 1 cannot go straight to 4.0: upgrade to ai-skills 2.3.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
+**From version 1**: the old skill `q-knowledgebase` → `kb-index` (`shared/rename-map.json`). Version 1 cannot go straight to 4.x: upgrade to ai-skills 2.3.1 first ([details](../../docs/details.en.md#upgrade-and-old-names)).
 
 ## 6. Configuration, limits, troubleshooting, tests
 
 ### Configuration (`.qkb/config.json`)
 
-Only known keys are accepted. An unknown key, for example a misspelled one, stops every command with exit code 2 (`references/commands.md`).
+Only known keys are accepted. An unknown key, for example a misspelled one, stops every command with exit code 2 (`references/config.md`).
 
 | Key | Value the installer writes | Meaning |
 |---|---|---|
-| `knowledge_paths` · `source_paths` | `["kb"]` · `["projects"]` | KB page folders · source code folders |
+| `knowledge_paths` · `source_paths` | `["kb"]` · `["projects"]` | KB page folders, and [documents the project has](../../docs/details.en.md#documents-the-project-has) · source code folders |
 | `project_roots` | `["kb", "projects"]` | The first path segment below these is the project name (`--project`) |
 | `history_paths` | `["**/CHANGELOG.md"]` | Searchable, ranked last, no graph edges |
 | `issue_id_patterns` | `["OPEN-\\d+", "OP-\\d+"]` | Issue IDs become graph nodes |

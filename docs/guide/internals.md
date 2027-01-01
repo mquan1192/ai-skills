@@ -41,19 +41,20 @@ File nguồn trong ngoặc.
 
 ## Chi phí ngữ cảnh
 
-Mô tả của skill tự động và luật trong `CLAUDE.md` được nạp vào mọi phiên, kể cả khi không dùng tới. Bật hết các gói thì phần này là 5.175 ký tự mô tả (trần 5.200) và 561 ký tự luật (trần 1.600). Luật chỉ được ghi bởi bản cài kiểu thư mục và các bộ cài mà bạn chạy. Gói đang tắt không tốn gì. Skill chỉ gõ tay và skill do router đưa vào thì không tính ở đây; skill do router đưa vào tốn khoảng 1.500 đến 2.000 token khi tới, tối đa năm skill mỗi ngữ cảnh.
+Mô tả của skill tự động và luật trong `CLAUDE.md` được nạp vào mọi phiên, kể cả khi không dùng tới. Bật hết các gói thì phần này là 5.189 ký tự mô tả (trần 5.200) và 900 ký tự luật (trần 1.600). Luật chỉ được ghi bởi các bộ cài mà bạn chạy (`q setup`). Gói đang tắt không tốn gì. Skill chỉ gõ tay và skill do router đưa vào thì không tính ở đây; skill do router đưa vào tốn khoảng 1.500 đến 2.000 token khi tới, tối đa năm skill mỗi ngữ cảnh.
 
 | Gói | Mô tả skill | Luật `CLAUDE.md` | Cộng |
 |---|---:|---:|---:|
-| `q-write` | 1.631 | 284 | 1.915 |
-| `q-design` | 1.284 | 0 | 1.284 |
+| `q-write` | 1.800 | 284 | 2.084 |
+| `q-design` | 1.092 | 0 | 1.092 |
 | `q-code` | 707 | 0 | 707 |
 | `q-review` | 773 | 0 | 773 |
 | `q-flow` | 296 | 277 | 573 |
-| `q-kb` | 484 | 0 | 484 |
-| `q-core` và sáu gói tùy chọn | 0 | 0 | 0 |
+| `q-kb` | 521 | 0 | 521 |
+| `q-core` | 0 | 339 | 339 |
+| `q-lang`, `q-stack` và bốn gói tùy chọn | 0 | 0 | 0 |
 
-Đo bằng `qdev budget-check` ngày 28/12/2026.
+Đo bằng `qdev budget-check` ngày 01/01/2027.
 
 ## Thời gian của hook
 

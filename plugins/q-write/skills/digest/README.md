@@ -72,12 +72,12 @@ Chỉ đọc file tham chiếu của chế độ đã chọn (`summary.md`, `com
 cũ và mới; mục không ghép được ghi vào "Unclear". Ở mọi khuôn, mục không có nội dung thì bỏ, không độn.
 
 **Tự soát trước khi trả lời:** mọi số, ngày, tên, mã trong kết quả có trong nguồn và không đổi; không sót điều quan
-trọng (quyết định, điểm mở, rủi ro, điều kiện, ngoại lệ); suy luận đã đánh dấu; mâu thuẫn đã liệt kê; mục rỗng đã bỏ. Kết quả là file văn bản thì chạy
+trọng (quyết định, điểm mở, rủi ro, điều kiện, ngoại lệ); suy luận đã đánh dấu; mâu thuẫn đã liệt kê; mục rỗng đã bỏ. Kết quả là file văn bản hoặc `.docx` thì chạy
 thêm `q write fact-check --mode summary`.
 
 ## 3. Công nghệ dùng
 
-- Skill là văn bản Markdown: `skills/digest/SKILL.md` (3.766 byte) và 3 file tham chiếu `summary.md`, `compare.md`,
+- Skill là văn bản Markdown: `skills/digest/SKILL.md` (3.930 byte) và 3 file tham chiếu `summary.md`, `compare.md`,
   `minutes.md` (1.113, 1.173 và 4.399 byte). Skill không có hook riêng; bước kiểm máy là `q write fact-check --mode summary`.
 - Cách đọc file nguồn (Markdown, Word, PDF, transcript) dùng công cụ đọc file sẵn có của Claude Code; skill không kèm bộ
   chuyển định dạng. Suy luận: định dạng đọc được phụ thuộc vào công cụ của phiên Claude Code, không phụ thuộc gói.
@@ -91,14 +91,14 @@ thêm `q write fact-check --mode summary`.
   `minutes`. Bộ thử kích hoạt có câu "gần" (`near: edit`): rút gọn một đoạn văn thuộc `edit`, không thuộc `digest`.
 - **Không phụ thuộc dự án.** `SKILL.md` và các file tham chiếu không nhắc
   `kb/`, `CLAUDE.md`, `in/`, `out/` hay tên skill `q-doc-…`.
-- **Chi phí ngữ cảnh** (README của gói): mô tả luôn nạp 229 ký tự; khi dùng thêm `SKILL.md` 3.766 byte và một file tham
+- **Chi phí ngữ cảnh** (README của gói): mô tả luôn nạp 229 ký tự; khi dùng thêm `SKILL.md` 3.930 byte và một file tham
   chiếu tối đa 4.399 byte.
 
 ## 5. Cài đặt
 
 **Chỉ gói `q-write`** (skill `digest` đi cùng gói, không cài riêng được):
 
-1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v4.2.0.zip`; từ GitHub: `mquan1192/ai-skills`)
+1. `/plugin marketplace add <thư mục bộ>` (thư mục đã giải nén `qkit-v4.3.0.zip`; từ GitHub: `mquan1192/ai-skills`)
 2. `/plugin install q-write@qkit`
 3. Mở phiên mới. Danh sách skill hiện `q-write:digest` cùng sáu skill khác của gói.
 
@@ -122,7 +122,7 @@ Gói không có cài bằng thư mục. Thiếu lệnh `q` thì skill soát bằ
 - `compare` so hai phiên bản; tài liệu có nhiều hơn hai bản thì người dùng cần nêu cặp cần so. Suy luận: skill không mô
   tả cách so ba bản trở lên.
 - Chất lượng biên bản phụ thuộc vào transcript: skill không sửa chỗ nghe nhầm, chỉ thêm ghi chú "to confirm".
-- `q write fact-check` chỉ chạy khi kết quả là file văn bản, và chỉ so số, ngày, mã, tên file, câu trích; tên người và nghĩa dựa
+- `q write fact-check` chỉ chạy khi kết quả là file văn bản hoặc `.docx`, và chỉ so số, ngày, mã, tên file, câu trích (mốc thời gian và số lượt lời của transcript được bỏ ra, giờ trong câu thì vẫn so); tên người và nghĩa dựa
   vào bước tự soát của mô hình.
 
 **Xử lý sự cố**

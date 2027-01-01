@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-stack: quy tắc làm việc theo họ framework (beta)
 
-Phiên bản 4.2.0 · Apache License 2.0 · **Beta** · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
+Phiên bản 4.3.0 · Apache License 2.0 · **Beta** · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
 ## 🪪 Phiếu gói
 
@@ -72,7 +72,7 @@ Một skill bỏ nhãn beta khi mọi dòng của bảng kiểm đã chạy bằ
 | Lớp | Độ lớn | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 0 (cả 5 skill đặt `disable-model-invocation: true`) | `q lab skill-lint plugins/q-stack` in số ký tự mô tả mà model được gọi |
-| Khi skill vào hoặc khi gõ lệnh (cả file `SKILL.md`) | từ 7.772 đến 9.936 byte mỗi skill | `wc -c plugins/q-stack/skills/*/SKILL.md` |
+| Khi skill vào hoặc khi gõ lệnh (cả file `SKILL.md`) | từ 7.772 đến 9.938 byte mỗi skill | `wc -c plugins/q-stack/skills/*/SKILL.md` |
 | Khi việc cần bảng kiểm | thêm từ 4.291 đến 7.827 byte mỗi file | `wc -c plugins/q-stack/skills/*/references/*.md` |
 | Hook | Không có hook | |
 
@@ -90,6 +90,6 @@ Một skill bỏ nhãn beta khi mọi dòng của bảng kiểm đã chạy bằ
 - **Beta**: tài liệu và phiên bản đổi nhanh. Bảng kiểm đúng với phiên bản đã ghi; với phiên bản khác, xem mỗi dòng là gợi ý.
 - Danh sách lệnh được phép là lời dặn cho Claude, không phải hàng rào kỹ thuật. Quyền thật của tài khoản và phần cấp phép của Claude Code vẫn là lớp chặn chính.
 - Chưa có phần cho Android XML views, Kotlin Multiplatform, app đồng hồ, TV, ô tô.
-- Không có bộ rule, lệnh kiểm, mẫu quét cho framework trong 4.2.0.
+- Không có bộ rule, lệnh kiểm, mẫu quét cho framework trong 4.3.0.
 - Chạy trên thiết bị thật hoặc emulator (`mobile`) là bước tay; skill báo rằng bước đó chưa làm.
 - Bộ skill chính hãng của từng nền tảng được nêu tên trong `hosted-platforms.md`; Claude không tự cài. Bộ của Shopify gửi dữ liệu sử dụng theo mặc định, file có ghi cách tắt. Bộ skill bên ngoài cho các họ khác (tự cài nếu muốn): Terraform [hashicorp/agent-skills](https://github.com/hashicorp/agent-skills) (MPL-2.0), dbt [dbt-labs/dbt-agent-skills](https://github.com/dbt-labs/dbt-agent-skills) (Apache-2.0), PostgreSQL [supabase/agent-skills](https://github.com/supabase/agent-skills) (MIT), Expo [expo/skills](https://github.com/expo/skills) (MIT), Flutter [flutter/skills](https://github.com/flutter/skills) (BSD-3-Clause), Google Cloud [google/skills](https://github.com/google/skills) (Apache-2.0), Vue [vuejs-ai/skills](https://github.com/vuejs-ai/skills) (MIT, của cộng đồng).

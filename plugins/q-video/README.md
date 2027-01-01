@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-video: làm video từ văn bản, gồm kịch bản, cắt ghép, phụ đề và dựng từ HTML
 
-Phiên bản 4.2.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Gói này **tắt mặc định**: chỉ bật khi bạn làm video.
+Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Gói này **tắt mặc định**: chỉ bật khi bạn làm video.
 
 ## 🪪 Phiếu gói
 
@@ -10,8 +10,8 @@ Phiên bản 4.2.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 |---|---|
 | Làm gì | Viết kịch bản và storyboard; cắt ghép clip có sẵn bằng ffmpeg; làm và kiểm phụ đề SRT / VTT; dựng MP4 từ cảnh HTML |
 | Hợp khi | Bạn làm video hướng dẫn, giới thiệu, teaser và muốn máy kiểm phần kiểm được: số cảnh, thời lượng, mốc cắt, độ dài và tốc độ đọc của phụ đề |
-| Không hợp khi | Bạn cần phần mềm dựng phim có giao diện, hiệu ứng phức tạp hoặc giọng đọc tự động: gói không làm các việc đó |
-| Tự chạy khi | Tắt mặc định. Sau khi bật, cả 4 skill chỉ chạy khi bạn gõ lệnh; không có hook |
+| Không hợp khi | Bạn cần phần mềm dựng phim có giao diện, hiệu ứng phức tạp hoặc giọng đọc tự động |
+| Tự chạy khi | Tắt mặc định. Khi bật, `subtitle` tự vào khi gặp file `.srt`, `.vtt`; 3 skill kia phải gõ |
 | Ghi vào đâu | Chỉ ghi khi có `--run` (`cut`, `render`) hoặc `--out` (bộ kiểm). Không ghi đè file đã có; bộ kiểm chỉ ghi đè khi có `--force` |
 | Cần gì | Claude Code và lệnh `q` của gói q-core (Windows x64, Linux x64); thiếu `q` thì skill nêu cách kiểm tay. Ngoài ra: `cut` và `render` cần **ffmpeg**; `render` cần thêm **Microsoft Edge hoặc Google Chrome** đã cài |
 
@@ -40,7 +40,7 @@ Cả 4 skill theo cùng một nếp: **Claude viết, một lệnh `q video …`
 | Skill | Kiểm gì | Lệnh |
 |---|---|---|
 | `script` | Có cảnh; số cảnh liên tục; mỗi cảnh có thời lượng và lời dẫn; tổng so với mục tiêu (lệch hơn 10% là FAIL, hơn 5% là CHECK); thời gian đọc ước tính (EN 150 từ, VI 160 âm tiết, JA 300 chữ mỗi phút) | `q video storyboard-check` |
-| `cut` | Mốc `SS`, `MM:SS`, `HH:MM:SS` (tối đa 3 số lẻ); file nguồn có thật; `ra` sau `vào`; hai đoạn của cùng một nguồn không chồng nhau | `q video cutlist-check` |
+| `cut` | Mốc `SS`, `MM:SS`, `HH:MM:SS` (≤ 3 số lẻ); file nguồn có thật; `ra` sau `vào`, không quá cuối clip; đoạn không lùi vào đoạn ngay trước | `q video cutlist-check` |
 | `subtitle` | Số thứ tự cue, dòng giờ, chồng cue (với VTT là CHECK), 1 đến 7 giây, tối đa 2 dòng, độ dài dòng (EN / VI 42, JA 16 ký tự), Unicode NFC (FAIL); tốc độ đọc (EN / VI 17, JA 4 đến 8 ký tự mỗi giây) và dòng tiếng Nhật mở đầu bằng `。` hay dấu tương tự chỉ là CHECK | `q video srt-check` |
 
 ### 🧩 Kỹ thuật khó: cảnh HTML thành video không cần phần mềm dựng
@@ -79,7 +79,7 @@ Thiếu ffmpeg khi chưa `--run`: không phải lỗi, chỉ ghi chú (`CHECK R0
 |---|---|---|---|
 | ⌨️ Gọi tay | skill `script` | Kịch bản và storyboard | [README](skills/script/README.md) |
 | ⌨️ Gọi tay | skill `cut` | Cắt, ghép clip bằng ffmpeg | [README](skills/cut/README.md) |
-| ⌨️ Gọi tay | skill `subtitle` | Làm và kiểm phụ đề | [README](skills/subtitle/README.md) |
+| ⚡ Theo file | skill `subtitle` | Làm và kiểm phụ đề | [README](skills/subtitle/README.md) |
 | ⌨️ Gọi tay | skill `render` | Cảnh HTML thành MP4 | [README](skills/render/README.md) |
 | 📜 Lệnh | `q video storyboard-check`, `cutlist-check`, `cut-commands`, `srt-check`, `render-plan` | Kiểm hoặc lập lệnh | `cargo test -p qopt` (trong `rust/`) |
 
@@ -93,7 +93,7 @@ Thiếu ffmpeg khi chưa `--run`: không phải lỗi, chỉ ghi chú (`CHECK R0
 
 Ngày 22/12/2026, trên Linux với `q video`, ffmpeg 6.1.1 và Chromium: ghép ba clip khác dạng (một clip câm) với `--size`, `--fps` (hình 6,00 giây, tiếng 6,02 giây); cảnh chạy bằng CSS animation và GSAP; file âm thanh ngắn hơn hình; phụ đề bật tắt được và phụ đề gắn cứng, tiếng Việt và tiếng Nhật. Trên Windows (máy của GitHub, ffmpeg và trình duyệt thật): cắt và ghép hai clip, dựng một cảnh.
 
-Trong `rust/`: `cargo test --locked -p qopt` → 74 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 22/12/2026).
+Trong `rust/`: `cargo test --locked -p qopt` → 75 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 30/12/2026).
 
 - [ ] Chưa thử các skill với Claude thật (`eval run`, tốn token).
 

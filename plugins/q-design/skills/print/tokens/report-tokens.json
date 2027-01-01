@@ -34,7 +34,7 @@
     "chart-other": "#77849b"
   },
   "font": {
-    "latin": "\"Segoe UI\", \"Noto Sans\", \"Helvetica Neue\", Arial, sans-serif",
+    "latin": "\"Liberation Sans\", \"Segoe UI\", \"Noto Sans\", \"Helvetica Neue\", Arial, sans-serif",
     "ja": "\"Yu Gothic UI\", \"Yu Gothic\", \"Hiragino Sans\", \"Noto Sans JP\", \"Noto Sans CJK JP\", \"IPAexGothic\", \"IPAPGothic\", \"IPAGothic\", sans-serif",
     "mono": "Consolas, \"Cascadia Mono\", Menlo, monospace"
   },

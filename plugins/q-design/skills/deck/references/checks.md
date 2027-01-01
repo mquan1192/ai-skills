@@ -1,6 +1,7 @@
 # Deck checks
 
 Rules of `q design deck-check` (HTML and PDF, no browser) and `q design deck-pdf` (browser measure, print, PDF). FAIL must be fixed; CHECK needs a person to look. Rule IDs are never reused.
+These two commands, and `q design contrast-gate` after a palette change, are the checks of a deck. `q design render-check` is not: it asks a page to fit 375 and 768 px, and a slide is 1280 px wide by design.
 
 | Rule | Level | What it finds | Fix |
 |---|---|---|---|
@@ -24,9 +25,14 @@ Rules of `q design deck-check` (HTML and PDF, no browser) and `q design deck-pdf
 | D21 | FAIL | PDF page count differs from the slide count | fix D20 lines; keep `break-after: page` on `.slide` |
 | D22 | FAIL | a PDF page that is not 16:9 | keep the `@page` size; print with `deck-pdf` |
 | D23 | FAIL / CHECK | a colour pair of `:root` below its contrast: text pairs 4.5:1; `--c-on-dark` on `--c-accent` and `--c-dominant` on `--c-support` 3:1. FAIL when a slide shows the pair, CHECK when none does yet or a colour is not written as hex or `rgb()` | make one of the two colours darker or lighter |
+| D24 | FAIL / CHECK | `deck-pdf`: text smaller than 15 px as the slide shows it, also inside a scaled SVG; FAIL below 10 px | a larger figure, or draw it again at that size (`--width-mm`, `--height-mm`) |
+| D25 | FAIL / CHECK | `deck-pdf`: text on a plain colour, also of a table row or column, below 4.5:1 (large text 3:1); FAIL below 3:1 | a darker or lighter colour |
+| D26 | FAIL / CHECK | `deck-pdf`: a block lies over text (FAIL when half of it or more is covered), or two texts lie over each other (CHECK) | move or shrink one of them |
+| D27 | CHECK | `deck-pdf`: a content slide with almost nothing under its title | add the evidence, or merge the slide |
 | P01–P08 | as in the print skill | not a PDF, fonts not embedded (P05 FAIL), missing glyphs (P07 FAIL), text cut off at its page or clip box (P08 FAIL), no title or language (CHECK) | installed fonts with the needed characters; shorter text |
 | P09 | CHECK | `lang` is Japanese and a Chinese or Korean font draws Japanese text | the font stack of the template; install a Japanese font |
 | P10 | CHECK | an image below 144 px per inch of the PDF page (1.5 image px per slide px) | a larger image, or show it smaller |
+| P11 | CHECK | a font stores digits, hyphens or icons under private-use codes, which some PDF readers cannot copy or search | the font stack and the `.num` rule of the template, no `tabular-nums` |
 
 ## Exit codes
 
@@ -41,4 +47,4 @@ Linux containers: the command looks for `microsoft-edge`, `google-chrome` and `c
 
 ## What the commands cannot see
 
-Overlap of two elements inside a slide, contrast of text on images, reading order, a chart that misleads. Look at the pages, or ask a fresh reviewer to look; the eye tests (greyscale, blur) are at the end of [slide design](slide-design.md) § 5.
+Contrast of text on images and gradients, reading order, a chart that misleads. Look at the pages (`q design shot DECK.html --page all`), or ask a fresh reviewer to look; the eye tests (greyscale, blur) are at the end of [slide design](slide-design.md) § 5.

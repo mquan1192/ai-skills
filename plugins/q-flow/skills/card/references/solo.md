@@ -23,19 +23,21 @@ review. Over about 1000 changed lines, or two unrelated goals: split into severa
 ## 2. Commands
 
 As `q flow <command>` from the project root; `<card>` is `NNN-slug` or `retro-YYYY-Www`. R = only reads, W = writes: this
-column is the one list of both. Options: `q flow <command> --help`; do not guess them.
+column lists both. Options: `--help`; do not guess them.
 
 | Purpose | Command | |
 |---|---|---|
 | Baseline | `manifest <card> --baseline --as SOLO` (`--keep-copy`: card-flow.md section 1) | W |
 | Current manifest and digest | `manifest <card>` | R |
-| Files changed outside the zones | `scope-check <card>` | R |
+| Files changed outside the zones | `scope-check <card>` (`--ignored`: also those git ignores) | R |
 | Checkpoint | `checkpoint <card> --as SOLO --done "..." --doing "..." --next "..." --check "..."` | W |
 | Gate | `gate <card> --as SOLO` | W |
+| scope-check, gate, send, accept in one | `review start <card> --as SOLO` (after a `FAIL`: phase `VERIFY-FIX`) | W |
+| scope-check, verdict, release checks in one | `review done <card>` with the options of `ticket done` | W |
 | Freeze, send to review | `ticket send <card> --as SOLO --to REVIEW --phase REVIEW` | W |
 | Take the review | `ticket accept <card> --as SOLO` | W |
 | Record the verdict | `ticket done <card> --as SOLO --agent "subagent:<model>" --report receipts/review-NN.md --note "PASS ..."` (`FAIL ...`, `OUTDATED ...`: no report needed) | W |
-| Verify a fix | gate again, `ticket send <card> --as SOLO --to REVIEW --phase VERIFY-FIX`, accept, done with `FIX-VERIFIED` and a new `--report` | W |
+| Verify a fix | `review start`, then done with `FIX-VERIFIED` and a new `--report` | W |
 | What release would do | `intake <card>`; `release <card> --if-safe --as SOLO --dry-run` | R |
 | Release | `release <card> --if-safe --as SOLO` | W |
 | Progress table | `board` (rewrites `PROGRESS.md`) | W |
@@ -43,8 +45,10 @@ column is the one list of both. Options: `q flow <command> --help`; do not guess
 | Trash, look | `trash list` | R |
 | Trash, move or take back | `trash move <path> --reason "..."`, `trash restore <id>` | W |
 
-`scope-check` skips the files Q Kit itself writes (the task folder, `STATUS.md`, `status.json`, `PROGRESS.md`), so look
-at every OUTSIDE line. Release does not run it for you: a test outside the zones that was weakened shows only here.
+`scope-check` skips the files Q Kit itself writes (the task folder, `STATUS.md`, `status.json`, `PROGRESS.md`) and, in a git
+project, new files that git ignores (`target/`); one line counts them. An ignored file still shows when it was in the
+baseline, is a protected path or is named in `CARD.md`. Look at every OUTSIDE line: `review start` and `review done` stop on
+them, `release` does not look, and a weakened test outside the zones shows only here.
 
 ## 3. Zones
 
@@ -72,22 +76,26 @@ No Python 3 on the machine: such a file FAILs the gate; run those tests through 
 
 ## 5. Independent review
 
-- Give the reviewer: card path, digest, changed files, and the old copy or diff. Do not give your reasoning, and never
+- Give the reviewer: card path, digest, changed files, and the old copy or diff. Give no reasoning, and never
   write "do not flag" or "this is only minor".
 - The reviewer reads only, starts no sub-agent, and returns: one row per acceptance item (Met / Not met / Cannot verify,
   with `file:line`); findings Critical / Important / Minor with `file:line`; `Not judged` with the reason; last line PASS
-  or FAIL. It cannot hash files: `manifest <card>` before and after is your step.
+  or FAIL. It cannot hash files.
 - A brief that names a skill for other work of the card (`Use the skill q-code:rust to ...`) asks for the line `Skills
   opened: <names, or none>` before the last line; `q flow skills <brief>` checks the names. The reviewer above has no Skill
   tool: name none.
-- Save the answer unchanged as `receipts/review-NN.md` and pass that path to `--report`. No file: no PASS. The session
-  writes this file, so it is a record to open, not machine proof.
-- Resolve every `Cannot verify` yourself before closing. A review with no `file:line` at all is not a review: run it again.
-- `/q-review:code <card>` gives the same table with separate reviewers; use it for medium and critical cards.
+- For a pass the command refuses a report with another verdict, an item `Not met`, `Partly` or `FAIL`, an open Critical
+  or Major finding, or no `file:line`. A `WARN` names an unclear line: open it. It skips prose: read that. Never edit the
+  report: record `FAIL`, or review again.
+- Save the answer unchanged as `receipts/review-NN.md` for `--report`. No file: no PASS. The session writes this file: a
+  record to open, not machine proof.
+- Resolve every `Cannot verify` before closing: no command stops on it.
+- `/q-review:code <card>` gives the same table: separate reviewers for medium and critical cards, `/q-review:code light` for
+  a low one.
 
 `--report` is required for `PASS` and `FIX-VERIFIED`; the ticket keeps its hash. It refuses a file inside the zones and a
 report already used for another ticket; a relative path is looked up in the card folder first. With a `subagent:` agent the
-ticket also names the run that the sub-agent log of Q Kit shows; no such line: the command says there is no machine proof.
+ticket also names the run that the sub-agent log of Q Kit shows; no such line: it says there is no machine proof.
 The same line names the skills it opened; `q flow skills --runs` counts them over the last runs.
 
 A waiver needs the approver's typed line `-> waives review`; the gate is still required, and no changed path may be shared

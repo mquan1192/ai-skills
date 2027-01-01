@@ -6,12 +6,17 @@
 //! read by static scan: names and lines are candidates. Other code files are listed, never guessed. No literal content reaches the output.
 
 mod blank;
+pub mod calls;
 mod cfamily;
 mod facts;
 mod golang;
 mod index;
+mod jvm;
+mod locals;
 mod lookup;
+pub mod objects;
 mod pages;
+mod php;
 mod powershell;
 mod pyast;
 mod pylex;
@@ -19,6 +24,7 @@ mod python;
 mod pyunparse;
 mod rustlang;
 mod scan;
+mod templates;
 #[cfg(test)]
 mod tests;
 mod util;
@@ -43,11 +49,11 @@ const MAX_SCREEN_LINES: usize = 40;
 const MAX_SCREEN_CHARS: usize = 30_000;
 const CHANGED_PATHS_MAX: usize = 50;
 /// The parsers recurse as deep as the code nests.
-const STACK: usize = 256 * 1024 * 1024;
+pub const STACK: usize = 256 * 1024 * 1024;
 
 /// A language that is read.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Lang {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Lang {
     Cpp,
     Cs,
     Py,
@@ -55,10 +61,13 @@ enum Lang {
     Ps1,
     Rust,
     Go,
+    Java,
+    Kt,
+    Php,
 }
 
 impl Lang {
-    fn of_extension(ext: &str) -> Option<Lang> {
+    pub fn of_extension(ext: &str) -> Option<Lang> {
         Some(match ext {
             ".c" | ".cc" | ".cpp" | ".cxx" | ".h" | ".hh" | ".hpp" | ".hxx" | ".inl" | ".ipp" => Lang::Cpp,
             ".cs" => Lang::Cs,
@@ -67,15 +76,23 @@ impl Lang {
             ".ps1" | ".psm1" => Lang::Ps1,
             ".rs" => Lang::Rust,
             ".go" => Lang::Go,
+            ".java" => Lang::Java,
+            ".kt" | ".kts" => Lang::Kt,
+            ".php" => Lang::Php,
             _ => return None,
         })
     }
 
-    fn of_key(key: &str) -> Option<Lang> {
-        [Lang::Cpp, Lang::Cs, Lang::Py, Lang::Js, Lang::Ps1, Lang::Rust, Lang::Go].into_iter().find(|l| l.key() == key)
+    pub fn of_key(key: &str) -> Option<Lang> {
+        [Lang::Cpp, Lang::Cs, Lang::Py, Lang::Js, Lang::Ps1, Lang::Rust, Lang::Go, Lang::Java, Lang::Kt, Lang::Php].into_iter().find(|l| l.key() == key)
     }
 
-    fn key(self) -> &'static str {
+    /// Java and Kotlin call each other.
+    pub fn family(self) -> Lang {
+        if self == Lang::Kt { Lang::Java } else { self }
+    }
+
+    pub fn key(self) -> &'static str {
         match self {
             Lang::Cpp => "cpp",
             Lang::Cs => "cs",
@@ -84,10 +101,13 @@ impl Lang {
             Lang::Ps1 => "ps1",
             Lang::Rust => "rs",
             Lang::Go => "go",
+            Lang::Java => "java",
+            Lang::Kt => "kt",
+            Lang::Php => "php",
         }
     }
 
-    fn title(self) -> &'static str {
+    pub fn title(self) -> &'static str {
         match self {
             Lang::Cpp => "C/C++",
             Lang::Cs => "C#",
@@ -96,23 +116,26 @@ impl Lang {
             Lang::Ps1 => "PowerShell",
             Lang::Rust => "Rust",
             Lang::Go => "Go",
+            Lang::Java => "Java",
+            Lang::Kt => "Kotlin",
+            Lang::Php => "PHP",
         }
     }
 }
 
 /// A class, function, constant, … of a source file. Lines start at 1.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Sym {
+pub struct Sym {
     /// With its classes and namespaces.
-    name: String,
-    kind: Cow<'static, str>,
+    pub name: String,
+    pub kind: Cow<'static, str>,
     /// The line of the name.
-    line: usize,
-    begin: usize,
-    end: usize,
-    sig: String,
+    pub line: usize,
+    pub begin: usize,
+    pub end: usize,
+    pub sig: String,
     /// First line of the comment right above.
-    doc: Option<usize>,
+    pub doc: Option<usize>,
 }
 
 impl Sym {
@@ -202,6 +225,10 @@ fn parse_file(text: &str, lang: Lang) -> (Vec<Sym>, bool) {
         Lang::Ps1 => powershell::symbols(text),
         Lang::Rust => rustlang::symbols(text),
         Lang::Go => golang::symbols(text),
+        Lang::Java | Lang::Kt | Lang::Php => {
+            let s = objects::scan(text, lang);
+            (s.syms, s.partial)
+        }
         _ => cfamily::symbols(text, lang).unwrap_or_else(|| (Vec::new(), true)),
     };
     syms.sort_by(|a, b| (a.line, a.begin, b.end, &a.name).cmp(&(b.line, b.begin, a.end, &b.name)));

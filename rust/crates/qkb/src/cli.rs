@@ -9,7 +9,7 @@ use crate::core::{
 use crate::engine::{self, Search, Walk};
 use crate::gist::one_line;
 use crate::semantic::{self, Review};
-use crate::{benchmark, context, exports, migrate, ops, reports, router, usage, vectors};
+use crate::{benchmark, brief, context, exports, ingest, migrate, ops, overview, pending, reports, router, sources, usage, vectors};
 use qlib::args::{self, Args, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Opts, Value};
@@ -78,6 +78,8 @@ const COMMANDS: &[Command] = commands! {
     "export", "Bounded offline JSON/GraphML/Mermaid/HTML export",
         [TOP, DEPTH, Opt::value("kind").choices(&["json", "graphml", "mermaid", "html"]).help("Default html"),
          Opt::value("node").help("Start node")], [];
+    "overview", "Beta: one offline page of the whole project: its parts, who uses whom, their files, tests and pages, and what no page describes",
+        [Opt::flag("worksheet").help("First create .qkb/overview.json, or add the parts that it lacks: there a reader writes summaries, flows and the reading route")], [];
     "benchmark", "Run labeled local retrieval benchmark against a text baseline", [],
         [Pos::one("questions").help("Repository-relative JSON file containing labeled questions")];
     "backup", "Create a consistent SQLite backup inside .qkb/backups", [], [];
@@ -88,7 +90,15 @@ const COMMANDS: &[Command] = commands! {
         [Pos::one("action").help("prune-history")];
     "query", "Route one question to search / explore / related / impact / path (route and reason shown)",
         [SEMANTIC, TOP, DEPTH, PROJECT], [Pos::one("question")];
-    "changes", "List-only: files new / changed / deleted since the last update (writes nothing)", [DEEP], [];
+    "changes", "List-only: files new / changed / deleted since the last update, and documents that no page took in yet (writes nothing)", [DEEP], [];
+    "brief", "Before a change: who uses this file, folder or symbol, its tests, and what the KB says about it; --diff: the same for changed code",
+        [Opt::flag("diff").help("The functions that differ from --base (working files, new files included)"),
+         Opt::value("base").help("Commit, branch or tag for --diff (default HEAD)")],
+        [Pos::optional("target").help("path, path:line, folder/, symbol name or ID")];
+    "stamp", "Keep at the end of a page the state of the sources it cites, right after the page was compared with them; verify then names what changed",
+        [APPLY], [Pos::one_or_more("page")];
+    "pending", "What the KB lacks: folders of code without a page, the most used first, and pages whose sources changed; --asks: sections without example questions",
+        [TOP, Opt::flag("asks").help("Sections that have no kb-ask line")], [];
     "hubs", "Hub pages (linked from the most other pages) and orphan pages (no inbound link)", [TOP, PROJECT], [];
 };
 
@@ -109,7 +119,7 @@ pub struct Call {
 impl Call {
     /// The question or node of a lookup command.
     pub fn subject(&self) -> &str {
-        ["query", "question", "node"].iter().find_map(|k| self.args.pos(k)).unwrap_or("")
+        ["query", "question", "node", "target"].iter().find_map(|k| self.args.pos(k)).unwrap_or("")
     }
 
     fn number(&self, name: &str) -> Option<usize> {
@@ -240,13 +250,23 @@ fn hit_line(n: usize, r: &Row) -> String {
     clean(&format!("{n}. {score} {} {span}{flag} — {}", clean(id, 64), clean(title, 80)), 200)
 }
 
+/// `code: name (kind) path:start-end id — comment`.
+fn code_line(r: &Row) -> String {
+    let line = |key: &str| int(r, key).map_or_else(|| "?".to_owned(), |n| n.to_string());
+    let status = s(r, "source_status");
+    let flag = if matches!(status, "" | "CURRENT") { String::new() } else { format!(" [{}]", clean(status, 12)) };
+    let place = format!("{}:{}-{}{flag}", clean(s(r, "path"), 120), line("start"), line("end"));
+    let note = if s(r, "comment").is_empty() { s(r, "signature") } else { s(r, "comment") };
+    clean(&format!("code: {} ({}) {place} {} — {}", clean(s(r, "label"), 80), s(r, "kind"), clean(s(r, "id"), 64), clean(note, 100)), 240)
+}
+
 /// Adds `summary` (one line per item) and `next` (exact commands) to search / query / changes results. `next` is built
 /// only from engine identifiers and the caller's own arguments, never from page text.
 fn summarize(data: &mut Row, call: &Call, cfg: &Cfg) {
     if data.contains_key("error") {
         return;
     }
-    let (mut lines, mut next) = (Vec::new(), Vec::new());
+    let (mut lines, mut next, mut code_lines) = (Vec::new(), Vec::new(), Vec::<String>::new());
     if call.command == "changes" {
         for (label, key) in [("new", "new"), ("changed", "changed"), ("deleted", "deleted")] {
             let paths = val(data, key);
@@ -255,15 +275,20 @@ fn summarize(data: &mut Row, call: &Call, cfg: &Cfg) {
         let skipped = val(data, "skipped");
         let line = |v: &Value| v.as_object().map(|f| format!("skipped {}: {}", clean(s(f, "path"), 160), s(f, "reason")));
         let skipped: Vec<String> = skipped.as_array().into_iter().flatten().filter_map(line).collect();
-        if !lines.is_empty() || on(data, "config_changed") || on(data, "text_format_old") {
+        if !lines.is_empty() || on(data, "config_changed") || on(data, "text_format_old") || on(data, "link_rules_old") || on(data, "code_index_old") {
             next.push("qkb update".to_owned());
         }
+        let waiting = val(data, "not_ingested");
+        lines.extend(crate::core::texts(&waiting).into_iter().map(|p| format!("not ingested {}", clean(p, 160))));
         lines.extend(skipped);
     } else if matches!(call.command, "search" | "query") && data.get("results").is_some_and(Value::is_array) {
         let results = hits(data);
         lines.extend(results.iter().enumerate().map(|(i, r)| hit_line(i + 1, r)));
         let safe = |id: &&str| (8..=64).contains(&id.len()) && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
-        if let Some(best) = results.iter().map(|r| hit_id(r)).find(safe) {
+        let code = val(data, "code");
+        let code: Vec<&Row> = code.as_array().into_iter().flatten().filter_map(Value::as_object).collect();
+        code_lines = code.iter().map(|r| code_line(r)).collect();
+        if let Some(best) = results.iter().chain(&code).map(|r| hit_id(r)).find(safe) {
             next.push(format!("qkb read {best}"));
         }
         let top = call.number("top").unwrap_or_else(|| size(cfg, "query_top_k"));
@@ -276,6 +301,9 @@ fn summarize(data: &mut Row, call: &Call, cfg: &Cfg) {
     }
     data.insert("summary".into(), Value::from(lines));
     data.insert("next".into(), Value::from(next));
+    if !code_lines.is_empty() {
+        data.insert("code_summary".into(), Value::from(code_lines));
+    }
 }
 
 /// Text output of search / query / changes: at most 40 short lines; the full result is `--format json`.
@@ -284,7 +312,8 @@ fn render_summary(data: &Row, call: &Call, limit: usize) -> String {
     let changes = call.command == "changes";
     let head = if changes {
         let config = if on(data, "config_changed") { " · config changed" } else { "" };
-        format!("changes: {} file(s) · state: {}{config}", int(data, "count").unwrap_or(0), shown(data, "state"))
+        let waiting = int(data, "not_ingested_count").filter(|n| *n > 0).map_or_else(String::new, |n| format!(" · {n} source(s) not ingested yet"));
+        format!("changes: {} file(s) · state: {}{config}{waiting}", int(data, "count").unwrap_or(0), shown(data, "state"))
     } else {
         let of = int(data, "candidates").map_or_else(String::new, |n| format!(" of {n} candidates"));
         let route = s(data, "route");
@@ -300,7 +329,7 @@ fn render_summary(data: &Row, call: &Call, limit: usize) -> String {
     // The gist (one quoted sentence) under each hit, only while the whole text stays within 40 lines.
     let gists: Vec<&str> = if changes { Vec::new() } else { results.iter().map(|r| s(r, "gist")).collect() };
     let stale = results.iter().filter(|r| matches!(s(r, "source_status"), "STALE" | "BROKEN")).count();
-    let mut tail = Vec::new();
+    let mut tail = lines("code_summary");
     if stale > 0 {
         tail.push(format!(
             "⚠ Source is STALE: {stale} of {} result(s) changed after indexing; the KB may be out of date",
@@ -483,6 +512,18 @@ pub fn fitted(data: Value, limit: usize, tokens: Option<usize>, json: bool) -> R
 fn emit(mut data: Row, call: &Call, cfg: &Cfg) -> Res<()> {
     let limit = call.max_chars.unwrap_or_else(|| size(cfg, "query_max_chars"));
     summarize(&mut data, call, cfg);
+    if call.command == "brief" && !call.json() && !data.contains_key("error") {
+        out::line(&brief::text::render(&data, limit));
+        return Ok(());
+    }
+    if call.command == "pending" && !call.json() && !data.contains_key("error") {
+        out::line(&pending::render(&data, limit));
+        return Ok(());
+    }
+    if call.command == "overview" && !call.json() && !data.contains_key("error") {
+        out::line(&overview::render(&data, limit));
+        return Ok(());
+    }
     let listed = matches!(call.command, "search" | "query") && data.contains_key("results") || call.command == "changes";
     let text = if listed && !call.json() && !data.contains_key("error") {
         render_summary(&data, call, limit)
@@ -570,7 +611,11 @@ fn dispatch(call: &Call, root: &Path, cfg: &Cfg) -> Res<Row> {
         "doctor" => return doctor(root, cfg),
         "init" => return initialize(root, cfg, args.flag("dry-run")),
         "status" | "changes" if !safe_path(root, INDEX)?.exists() => {
-            return Ok(row(obj! {"state" => "UNVERIFIED", "note" => "Index missing; use init --dry-run before build"}));
+            let mut none = row(obj! {"state" => "UNVERIFIED", "note" => "Index missing; use init --dry-run before build"});
+            if name == "changes" {
+                add_waiting(&mut none, root, cfg);
+            }
+            return Ok(none);
         }
         _ => {}
     }
@@ -601,6 +646,15 @@ fn dispatch(call: &Call, root: &Path, cfg: &Cfg) -> Res<Row> {
     run(call, &store, top, depth)
 }
 
+/// The documents that no page took in yet (`changes`): beside `count`, which is about the index alone.
+fn add_waiting(data: &mut Row, root: &Path, cfg: &Cfg) {
+    let waiting = ingest::waiting(root, cfg);
+    if !waiting.is_empty() {
+        data.insert("not_ingested_count".into(), Value::from(waiting.len()));
+        data.insert("not_ingested".into(), Value::from(waiting));
+    }
+}
+
 /// The commands that use the index.
 fn run(call: &Call, store: &Store, top: usize, depth: usize) -> Res<Row> {
     let args = &call.args;
@@ -614,7 +668,11 @@ fn run(call: &Call, store: &Store, top: usize, depth: usize) -> Res<Row> {
             ops::prune_history(store, days, args.flag("apply")).map(row)
         }
         "build" | "update" => engine::update(store, args.flag("full")).map(row),
-        "changes" => engine::changes(store, args.flag("deep")).map(row),
+        "changes" => {
+            let mut found = engine::changes(store, args.flag("deep")).map(row)?;
+            add_waiting(&mut found, &store.root, &store.cfg);
+            Ok(found)
+        }
         "status" if args.flag("quick") => engine::quick_status(store),
         "status" => engine::status(store, args.flag("deep")),
         "search" => engine::search(store, word("query"), opts),
@@ -633,14 +691,24 @@ fn run(call: &Call, store: &Store, top: usize, depth: usize) -> Res<Row> {
         "hubs" => reports::hub_report(store, top, project).map(row),
         "related" => engine::traverse(store, word("node"), &walk(args.value("direction").unwrap_or("both"), false)),
         "impact" => engine::traverse(store, word("node"), &walk("in", true)),
+        "brief" => match args.pos("target") {
+            Some(_) if args.flag("diff") => Err(KErr::q("Give a target or --diff, not both")),
+            None if args.flag("diff") => brief::changed::brief(store, args.value("base").unwrap_or("HEAD")),
+            Some(target) => brief::brief(store, target),
+            None => Err(KErr::q("Give a file, folder or symbol, or --diff for the code that you changed")),
+        },
         "path" => {
             engine::find_path(store, word("source"), word("target"), depth, args.value("direction").unwrap_or("out"))
         }
+        "stamp" => sources::stamp(store, args.pos_all("page"), args.flag("apply")),
+        "pending" if args.flag("asks") => pending::asks(store, top),
+        "pending" => pending::report(store, top),
         "verify" => engine::verify(store, args.flag("links"), top),
         "semantic" => review(call, store).map(row),
         "export" => {
             exports::export_graph(store, args.value("kind").unwrap_or("html"), args.value("node"), top, depth).map(row)
         }
+        "overview" => overview::overview(store, args.flag("worksheet")),
         "benchmark" => benchmark::run(store, word("questions")).map(row),
         "backup" => {
             let out = format!(".qkb/backups/index-{}.sqlite3", now().replace(':', "").replace('+', "_"));

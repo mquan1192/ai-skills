@@ -7,12 +7,12 @@
 //! at the frozen digest (else OUTDATED, no verdict). Mode solo: --as SOLO does every step and --to may be the sender's
 //! own role; a REVIEW verdict needs --agent 'subagent:<model>' (logged, not proven). Mode multi: SOLO is refused.
 
-use crate::cards::{self, Card, Step, Ticket};
+use crate::cards::{self, Card, FileEntry, Step, Ticket};
 use crate::core::{
     self, ARROW, DASH, DOT, Name, PHASES, Project, VERDICTS, one_line, out, prop, refuse, s, short, to_name, warn,
 };
 use crate::skills::{AGENT_RUNS, opened};
-use crate::{baseline, board};
+use crate::{baseline, board, gate, report};
 use qlib::err::QErr;
 use qlib::pyjson::{Value, truthy};
 use qlib::text;
@@ -32,6 +32,8 @@ pub struct Opts<'a> {
     pub report: &'a str,
     pub freeze: bool,
     pub session_map: &'a str,
+    /// Called by `q flow review`, which prints the next step itself.
+    pub joined: bool,
 }
 
 /// A card without an open ticket (often: the first ticket H-01 was never sent) -> say which command opens one.
@@ -183,7 +185,7 @@ fn send(p: &Project, r: Request, tickets: &[Ticket]) -> Result<(), QErr> {
     let more = frozen.map_or(String::new(), |m| format!(", manifest {digest}, {} line(s)", m.lines.len()));
     out(format!("OK: {} written ({role} {ARROW} {to}, {phase}, SENT{more}).", cards::ticket_name(&t)));
     if solo {
-        if to == "REVIEW" {
+        if to == "REVIEW" && !r.opts.joined {
             out(format!(
                 "mode solo: give the frozen manifest {digest} to an independent read-only sub-agent; then ticket \
                  accept, and ticket done --agent 'subagent:<model>' --note 'PASS ...' --report <file> (or FAIL ...)."
@@ -282,9 +284,21 @@ fn review_report(p: &Project, r: &Request, tickets: &[Ticket]) -> Result<(String
              file of its own."
         ));
     }
-    if text::strip(&core::read_text(&full)?).is_empty() {
+    let body = core::read_text(&full)?;
+    if text::strip(&body).is_empty() {
         return refuse(format!("--report '{given}' is empty."));
     }
+    let read = report::read(&body)?;
+    if !read.against.is_empty() {
+        return refuse(format!(
+            "--report '{given}' does not carry a pass: {}. Close the ticket with --note 'FAIL ...' and fix it, or save \
+             the full answer of the reviewer; a review without file:line is run again. If the line means something else, \
+             ask the reviewer for a new answer with one clear state for each item and the last line PASS; do not edit the \
+             report. Nothing was written.",
+            read.against.join("; ")
+        ));
+    }
+    read.notes.iter().for_each(|n| warn(format!("--report '{given}': {n}.")));
     let sha = core::sha256_file(&full)?;
     if let Some(t) = tickets.iter().find(|t| cards::verdict_report(t).1 == sha) {
         return refuse(format!(
@@ -549,6 +563,16 @@ fn write_baseline(p: &Project, c: &Card, keep_copy: bool, as_: &str) -> Result<i
     core::write_text(&f, &cards::manifest_text(&lines), true)?;
     let targets: Vec<&str> = map.iter().map(|m| m.target.as_str()).collect();
     out(format!("OK: baseline.manifest written ({} live target file(s): {}).", lines.len(), targets.join(", ")));
+    let files: Vec<FileEntry> = live.into_iter().chain(cards::zone_entries(p, &map).unwrap_or_default()).collect();
+    if gate::gate_tests(p)?.is_empty() && gate::test_files(&files).is_empty() {
+        warn(format!(
+            "no test yet: gate.tests is empty and the zones hold no test_*.py or *.Tests.ps1, so the gate will FAIL. Add \
+             a test file inside the zones with the change; or, before the first edit, put the project's test command \
+             into gate.tests, remove baseline.manifest of the card and write the baseline again. A command added to \
+             gate.tests later needs the approver's line -> approves {}.",
+            core::CFG_REL
+        ));
+    }
     if let Some(n) = copied {
         let folder = format!("{}/{}/{}", p.rel("cards")?, c.name, baseline::COPY_DIR);
         out(format!(

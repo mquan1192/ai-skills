@@ -2,7 +2,7 @@ Tiếng Việt · [English](UPGRADE-WITH-CLAUDE.en.md)
 
 # Nâng Q Kit bằng Claude
 
-Trang này nâng Q Kit (hoặc ai-skills 2.x) trong một dự án lên bản 4.2.0 mà người dùng chỉ cần một câu. Phần đầu dành cho người dùng, phần sau dành cho Claude.
+Trang này nâng Q Kit (hoặc ai-skills 2.x) trong một dự án lên bản 4.3.0 mà người dùng chỉ cần một câu. Phần đầu dành cho người dùng, phần sau dành cho Claude.
 
 ## Dành cho người dùng
 
@@ -16,7 +16,7 @@ Claude sẽ lấy bản mới về một thư mục riêng ngoài dự án, ch�
 
 Cần có: Windows x64 hoặc Linux x64, Git (trên Windows là Git for Windows), và mạng ra được `github.com`, `release-assets.githubusercontent.com`. Không cần Python. macOS và Linux arm64: chưa có chương trình, giữ bản 3.1.0.
 
-Nâng được từ: 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0, 3.0.1, 3.1.0, 4.0.0 và 4.1.0. Không nâng thẳng được: bản 1, 2.0.x và 3.0.0 (xem phần "Chưa nâng được").
+Nâng được từ: 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0, 3.0.1, 3.1.0, 4.0.0, 4.1.0 và 4.2.0. Không nâng thẳng được: bản 1, 2.0.x và 3.0.0 (xem phần "Chưa nâng được").
 
 Việc nâng không đổi trang KB, đề xuất, mục đã duyệt và lịch sử của bạn. Chỉ mục KB cần cập nhật một lần sau khi nâng; Claude làm bước này. Cấu hình `q-flow` được chuyển lên lược đồ 3; khóa bị bỏ được ghi vào log. Mọi file bị đổi đều được sao lưu trước, và có lệnh quay lại.
 
@@ -36,10 +36,10 @@ Việc nâng không đổi trang KB, đề xuất, mục đã duyệt và lịch
 Lấy bản mới về một thư mục mới, rỗng và nằm ngoài dự án (ví dụ thư mục cạnh dự án):
 
 ```bash
-git clone --branch v4.2.0 --depth 1 https://github.com/mquan1192/ai-skills.git <thư mục mới ngoài dự án>/qkit
+git clone --branch v4.3.0 --depth 1 https://github.com/mquan1192/ai-skills.git <thư mục mới ngoài dự án>/qkit
 ```
 
-Kiểm tra bản của repo (phải là 4.2.0 hoặc mới hơn): `plugins/q-core/.claude-plugin/plugin.json`, khóa `version`. Repo không chứa chương trình `q`; dựng nó một lần:
+Kiểm tra bản của repo (phải là 4.3.0 hoặc mới hơn): `plugins/q-core/.claude-plugin/plugin.json`, khóa `version`. Repo không chứa chương trình `q`; dựng nó một lần:
 
 ```bash
 sh <repo>/plugins/q-core/boot/q-boot.sh
@@ -75,7 +75,7 @@ qkit_setup: PLAN OK - 18 thay doi - 1 khoa bo - digest <12 ký tự> - log <file
 
 Lấy digest ở đúng dòng này; trong file log còn có một digest khác của nguồn cài. Rồi đọc file log.
 
-- `qkit_setup: DA CAI 4.2.0 (…); khong lam gi. …`: dự án đã ở bản mới. Báo người dùng và dừng.
+- `qkit_setup: DA CAI 4.3.0 (…); khong lam gi. …`: dự án đã ở bản mới. Báo người dùng và dừng.
 - `HAI CACH CAI TRUNG NHAU`: hỏi người dùng chọn `--way plugin` hay `--way folder`, rồi chạy lại `plan` với lựa chọn đó.
 - `CANH BAO … con goi script Python cu …`: log liệt kê các dòng trong file của người dùng còn gọi script cũ, kèm lệnh mới. Bộ cài không sửa các dòng này; đưa danh sách cho người dùng ở mục 4.
 - `DUNG: … cai bang claude plugin …` (mã thoát 1): Q Kit được cài bằng lệnh `claude plugin`. Làm mục "Cài bằng lệnh `claude plugin`" của [`UPGRADING.md`](UPGRADING.md); vẫn báo và chờ đồng ý như mục 4 trước khi chạy lệnh nào có ghi. Phần cho 2.x cần đóng Claude Code trước, nên đưa lệnh cho người dùng tự chạy.
@@ -120,7 +120,7 @@ Dòng cuối tốt: `qkit_setup: APPLY OK - … - sao luu <mốc> - log <file>`.
    <q> kb status
    ```
 
-   Lần đầu báo `STALE` kèm `text_format_old` là đúng nếu chỉ mục do bản 3.x trở về trước tạo. Chỉ mục do 4.0.0 hoặc 4.1.0 tạo thì báo `CURRENT`, hoặc `STALE` một lần kèm `config_changed`. Sau `update` phải là `CURRENT`. Trang KB viết bằng tiếng Việt mà `languages.kb_content` trong `.qkb/config.json` là `en`: hỏi người dùng có đổi thành `mixed` trước khi chạy `update` không, vì `en` tắt việc xếp hạng theo dấu.
+   Lần đầu báo `STALE` kèm `text_format_old` là đúng nếu chỉ mục do bản 3.x trở về trước tạo. Chỉ mục do bản 4.0.0 trở lên tạo thì báo `CURRENT`, hoặc `STALE` một lần kèm `config_changed`, `link_rules_old` hoặc `code_index_old`. Sau `update` phải là `CURRENT`. Trang KB viết bằng tiếng Việt mà `languages.kb_content` trong `.qkb/config.json` là `en`: hỏi người dùng có đổi thành `mixed` trước khi chạy `update` không, vì `en` tắt việc xếp hạng theo dấu.
 2. Chạy `<q> doctor --root <thư mục dự án>`. Dòng cuối phải là `doctor: OK` hoặc `doctor: WARN (n)`; đọc từng dòng `WARN` cho người dùng. Dòng `INFO` `qkb-cmd` báo `q` không có trên PATH của shell này là bình thường khi chạy ngoài phiên có Q Kit; bước 3 kiểm lại.
 3. Nhờ người dùng mở phiên Claude Code mới trong dự án rồi gõ `/q-core:doctor`: không được có dòng `FAIL`. Gõ thử một lệnh quen, ví dụ `/q-kb:search` với một từ khóa đã biết, để chắc dữ liệu vẫn còn.
 
@@ -136,7 +136,7 @@ Chạy thử trước, rồi ghi thật khi người dùng đồng ý:
 <q> setup rollback --target <thư mục dự án> --apply
 ```
 
-Dòng tốt của hai lệnh: `qkit_setup: ROLLBACK DRYRUN OK (them --apply) - <mốc> …` và `qkit_setup: ROLLBACK OK - <mốc> …`. Mã thoát 1 kèm `DUNG: khong co sao luu nao de tra lai …` là dự án không có bản sao lưu. Mã thoát 5 là file trả về không khớp bản trước: giữ nguyên thư mục sao lưu và báo người dùng. Không xóa thư mục repo hay thư mục sao lưu trước khi người dùng xác nhận mọi thứ chạy tốt.
+Dòng tốt của hai lệnh: `qkit_setup: ROLLBACK DRYRUN OK (them --apply) - <mốc> …` và `qkit_setup: ROLLBACK OK - <mốc> …`. Dòng `CANH BAO <file>: ban sua sau khi cai duoc giu o …` chỉ chỗ giữ bản người dùng đã sửa sau khi cài: báo cho họ. Mã thoát 1 kèm `DUNG: khong co sao luu nao de tra lai …` là dự án không có bản sao lưu. Mã thoát 5 là file trả về không khớp bản trước: giữ nguyên thư mục sao lưu và báo người dùng. Không xóa thư mục repo hay thư mục sao lưu trước khi người dùng xác nhận mọi thứ chạy tốt.
 
 ## Chưa nâng được
 

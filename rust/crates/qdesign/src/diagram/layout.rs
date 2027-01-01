@@ -88,7 +88,7 @@ impl AtPair for Vec<(usize, usize)> {
     }
 }
 
-fn dfs(u: usize, succ: &[Vec<(usize, usize)>], state: &mut [u8], back: &mut [bool]) {
+pub(super) fn dfs(u: usize, succ: &[Vec<(usize, usize)>], state: &mut [u8], back: &mut [bool]) {
     put(state, u, 1);
     for &(ei, v) in succ.get(u).map_or(&[][..], Vec::as_slice) {
         match state.get(v).copied().unwrap_or(0) {
@@ -108,8 +108,41 @@ fn beyond(layers: &[Vec<usize>], rank: &[usize], n: usize, x: usize, side: i32) 
     rest.iter().filter(|y| **y < n).count() as i32
 }
 
-/// Layer, order and place the nodes of flow / block / state; route the edges.
-pub(super) fn layered(m: &mut Model) {
+/// Another order of each layer, the same for the same `turn`; `turn` 0 keeps the order.
+fn shuffle(layers: &mut [Vec<usize>], turn: u32) {
+    if turn == 0 {
+        return;
+    }
+    let mut x = turn.wrapping_mul(0x9E37_79B9) | 1;
+    for layer in layers {
+        for i in (1..layer.len()).rev() {
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            layer.swap(i, x as usize % (i + 1));
+        }
+    }
+}
+
+/// How often two lines of the drawing cross. A line that ends on another, or runs into the same arrow, does not.
+pub(super) fn drawn_crossings(m: &Model) -> usize {
+    let mut segs: Vec<(usize, P, P)> = Vec::new();
+    for (ei, e) in m.edges.iter().enumerate() {
+        segs.extend(e.points.windows(2).filter_map(|w| Some((ei, *w.first()?, *w.get(1)?))));
+    }
+    let flat = |s: &(usize, P, P)| (s.1.1 - s.2.1).abs() < 0.5;
+    let inside = |v: f64, a: f64, b: f64| a.min(b) + 1.0 < v && v < a.max(b) - 1.0;
+    let level: Vec<_> = segs.iter().filter(|s| flat(s)).collect();
+    let upright: Vec<_> = segs.iter().filter(|s| !flat(s)).collect();
+    level
+        .iter()
+        .map(|h| upright.iter().filter(|v| v.0 != h.0 && inside(v.1.0, h.1.0, h.2.0) && inside(h.1.1, v.1.1, v.2.1)).count())
+        .sum()
+}
+
+/// Layer, order and place the nodes of flow / block / state; route the edges. `order` 0 starts from the order of the
+/// spec, any other number from another one.
+pub(super) fn layered(m: &mut Model, order: u32) {
     let tb = m.direction == "TB";
     let n = m.nodes.len();
     let ne = m.edges.len();
@@ -217,6 +250,7 @@ pub(super) fn layered(m: &mut Model) {
             *c = chain;
         }
     }
+    shuffle(&mut layers, order);
     let total = next_id;
     let mut links: Vec<(usize, usize)> = Vec::new();
     for chain in &chains {
@@ -308,7 +342,6 @@ pub(super) fn layered(m: &mut Model) {
             }
         }
     }
-    m.crossings = crossings(&layers, &rank, &links, total);
     if is_er {
         for (x, nd) in m.nodes.iter_mut().enumerate() {
             let ends = |to: bool| m.edges.iter().filter(|e| e.route == Route::Down && (if to { e.to } else { e.from }) == x).count();
@@ -440,6 +473,7 @@ pub(super) fn layered(m: &mut Model) {
         turn(e);
         e.points.reverse();
     }
+    m.crossings = drawn_crossings(m);
 }
 
 /// Swap the two ends of a relation.
@@ -717,7 +751,7 @@ impl AtRoute for Vec<Route> {
     }
 }
 
-fn simplify(pts: &[P]) -> Vec<P> {
+pub(super) fn simplify(pts: &[P]) -> Vec<P> {
     let mut out: Vec<P> = Vec::new();
     for p in pts {
         let p = (num::round_n(p.0, 1), num::round_n(p.1, 1));
@@ -743,9 +777,10 @@ fn simplify(pts: &[P]) -> Vec<P> {
 
 // ---------------------------------------------------------------------------------------------- labels
 
-fn label_box_size(e: &Edge) -> (f64, f64) {
-    let w = e.lines.iter().map(|l| text_w(l, FONT_EDGE)).fold(f64::MIN, f64::max) + 10.0;
-    (w, e.lines.len() as f64 * FONT_EDGE * LH + 4.0)
+fn label_box_size(m: &Model, e: &Edge) -> (f64, f64) {
+    let (size, pad) = (m.edge_font(), if m.compact { 1.0 } else { 4.0 });
+    let w = e.lines.iter().map(|l| text_w(l, size)).fold(f64::MIN, f64::max) + if m.compact { 4.0 } else { 10.0 };
+    (w, e.lines.len() as f64 * size * m.line_h() + pad)
 }
 
 fn seg_len(a: P, b: P) -> f64 {
@@ -756,7 +791,7 @@ fn overlap(a: B, b: B, margin: f64) -> bool {
     a.0 < b.0 + b.2 + margin && b.0 < a.0 + a.2 + margin && a.1 < b.1 + b.3 + margin && b.1 < a.1 + a.3 + margin
 }
 
-fn seg_hits_box(p: P, q: P, bx: B, shrink: f64) -> bool {
+pub(super) fn seg_hits_box(p: P, q: P, bx: B, shrink: f64) -> bool {
     let (x, y, w, h) = (bx.0 + shrink, bx.1 + shrink, bx.2 - 2.0 * shrink, bx.3 - 2.0 * shrink);
     if w <= 0.0 || h <= 0.0 {
         return false;
@@ -778,85 +813,115 @@ fn node_box(m: &Model, i: usize) -> B {
     (cx - w / 2.0, cy - h / 2.0, w, h)
 }
 
-/// Pick for each edge label the first spot that hits no node, label or other edge.
+/// Pick for each edge label the first spot that hits no node, label or other edge. A label without such a spot gets a
+/// second, closer search when all labels stand.
 pub(super) fn place_labels(m: &mut Model) {
     let mut boxes: Vec<B> = (0..m.nodes.len()).map(|i| node_box(m, i)).collect();
     boxes.extend(er::end_boxes(m));
     let all_pts: Vec<Vec<P>> = m.edges.iter().map(|e| e.points.clone()).collect();
-    let mut placed: Vec<B> = Vec::new();
+    let air = if m.compact { 1.5 } else { 3.0 };
     let mut result: Vec<Option<B>> = vec![None; m.edges.len()];
+    // (boxes and labels hit, lines hit) at the spot `bb` of label `ei`
+    let hits = |bb: B, ei: usize, result: &[Option<B>]| -> (usize, usize) {
+        let over = boxes.iter().filter(|nb| overlap(bb, **nb, air)).count();
+        let others = result.iter().enumerate().filter(|(oi, _)| *oi != ei).filter_map(|(_, b)| b.as_ref());
+        let mut lines = all_pts.iter().enumerate().filter(|(oi, op)| *oi != ei && box_hits_path(bb, op)).count();
+        if m.edges.get(ei).is_some_and(|e| e.card.is_some()) {
+            lines += all_pts.get(ei).map_or(0, |pts| pts.windows(2).filter(|w| matches!(w, [p, q] if seg_hits_box(*p, *q, bb, 0.0))).count());
+        }
+        (over + others.filter(|pb| overlap(bb, **pb, air)).count(), lines)
+    };
+    let mut tight: Vec<usize> = Vec::new();
     for (ei, e) in m.edges.iter().enumerate() {
         if e.lines.is_empty() || e.kind == "note" {
             continue;
         }
-        let (w, h) = label_box_size(e);
+        let (w, h) = label_box_size(m, e);
         let pts = &e.points;
-        let mut segs: Vec<usize> = (0..pts.len().saturating_sub(1)).collect();
-        if e.route != Route::Down {
-            segs.sort_by(|a, b| {
-                let la = seg_len(pts.at(*a), pts.at(*a + 1));
-                let lb = seg_len(pts.at(*b), pts.at(*b + 1));
-                lb.partial_cmp(&la).unwrap_or(std::cmp::Ordering::Equal)
-            });
-        }
-        let spots: &[f64] = if e.card.is_some() {
-            if e.route == Route::Down {
-                segs.reverse(); // the piece that enters the entity `to` is the relation's own; lanes lie close together
+        let spots: &[f64] = if e.card.is_some() { &[0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8] } else { &[0.5, 0.3, 0.7] };
+        let mut best: Option<(usize, B)> = None;
+        for bb in label_spots(e, w, h, spots) {
+            let (over, lines) = hits(bb, ei, &result);
+            if best.is_none_or(|b| over + lines < b.0) {
+                best = Some((over + lines, bb));
             }
-            &[0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8]
-        } else {
-            &[0.5, 0.3, 0.7]
-        };
-        let mut best: Option<B> = None;
-        let mut best_hits: Option<usize> = None;
-        'segs: for k in segs {
-            let (p1, p2) = (pts.at(k), pts.at(k + 1));
-            if seg_len(p1, p2) < 16.0 {
-                continue;
-            }
-            for t in spots {
-                let (x, y) = (p1.0 + (p2.0 - p1.0) * t, p1.1 + (p2.1 - p1.1) * t);
-                let cands: [P; 2] = if (p1.0 - p2.0).abs() < 0.5 {
-                    [(x + 6.0, y - h / 2.0), (x - 6.0 - w, y - h / 2.0)]
-                } else {
-                    [(x - w / 2.0, y - 4.0 - h), (x - w / 2.0, y + 4.0)]
-                };
-                for (bx, by) in cands {
-                    let bb: B = (bx, by, w, h);
-                    let mut hits = boxes.iter().filter(|nb| overlap(bb, **nb, 3.0)).count();
-                    hits += placed.iter().filter(|pb| overlap(bb, **pb, 3.0)).count();
-                    hits += all_pts.iter().enumerate().filter(|(oi, op)| *oi != ei && box_hits_path(bb, op)).count();
-                    if e.card.is_some() {
-                        hits += pts.windows(2).filter(|w| matches!(w, [p, q] if seg_hits_box(*p, *q, bb, 0.0))).count();
-                    }
-                    if best_hits.is_none_or(|b| hits < b) {
-                        best = Some(bb);
-                        best_hits = Some(hits);
-                    }
-                    if hits == 0 {
-                        break;
-                    }
-                }
-                if best_hits == Some(0) {
-                    break;
-                }
-            }
-            if best_hits == Some(0) {
-                break 'segs;
+            if over + lines == 0 {
+                break;
             }
         }
-        let chosen = best.unwrap_or_else(|| {
-            let (x, y) = pts.at(0);
-            (x + 6.0, y, w, h)
-        });
+        if best.is_some_and(|b| b.0 > 0) {
+            tight.push(ei);
+        }
+        let chosen = best.map_or_else(
+            || {
+                let (x, y) = pts.at(0);
+                (x + 6.0, y, w, h)
+            },
+            |b| b.1,
+        );
         put(&mut result, ei, Some(chosen));
-        placed.push(chosen);
+    }
+    let close: Vec<f64> = (0..=24).flat_map(|k| [0.5 + 0.02 * f64::from(k), 0.5 - 0.02 * f64::from(k)]).collect();
+    for ei in tight {
+        let (Some(e), Some(now)) = (m.edges.get(ei), result.get(ei).copied().flatten()) else { continue };
+        // of two free spots the one off its own line and with some air to the others
+        let near = |bb: B| hits((bb.0 - 3.0, bb.1, bb.2 + 6.0, bb.3), ei, &result).1 + usize::from(box_hits_path(bb, &e.points));
+        let bad = |bb: B| (hits(bb, ei, &result), near(bb));
+        let mut best = (bad(now), now);
+        for bb in label_spots(e, now.2, now.3, &close) {
+            let h = bad(bb);
+            if h < best.0 {
+                best = (h, bb);
+            }
+        }
+        put(&mut result, ei, Some(best.1));
     }
     for (e, r) in m.edges.iter_mut().zip(result) {
         if r.is_some() {
             e.label_box = r;
         }
     }
+}
+
+/// Spots for a label of `w` x `h` beside its line, the best piece first; `along`: where on each piece.
+fn label_spots(e: &Edge, w: f64, h: f64, along: &[f64]) -> Vec<B> {
+    let pts = &e.points;
+    let mut segs: Vec<usize> = (0..pts.len().saturating_sub(1)).collect();
+    if e.route != Route::Down {
+        segs.sort_by(|a, b| {
+            let la = seg_len(pts.at(*a), pts.at(*a + 1));
+            let lb = seg_len(pts.at(*b), pts.at(*b + 1));
+            lb.partial_cmp(&la).unwrap_or(std::cmp::Ordering::Equal)
+        });
+    } else if e.card.is_some() {
+        segs.reverse(); // the piece that enters the entity `to` is the relation's own; lanes lie close together
+    }
+    let mut out = Vec::new();
+    for k in segs {
+        let (p1, p2) = (pts.at(k), pts.at(k + 1));
+        if seg_len(p1, p2) < 16.0 {
+            continue;
+        }
+        for t in along {
+            let (x, y) = (p1.0 + (p2.0 - p1.0) * t, p1.1 + (p2.1 - p1.1) * t);
+            if (p1.0 - p2.0).abs() < 0.5 {
+                out.extend([(x + 6.0, y - h / 2.0, w, h), (x - 6.0 - w, y - h / 2.0, w, h)]);
+            } else {
+                out.extend([(x - w / 2.0, y - 4.0 - h, w, h), (x - w / 2.0, y + 4.0, w, h)]);
+            }
+        }
+    }
+    out
+}
+
+/// Labels with the line of another edge behind them: `(edge of the line, edge of the label)`.
+pub(super) fn covered(m: &Model) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    for (li, e) in m.edges.iter().enumerate() {
+        let Some(bb) = e.label_box else { continue };
+        out.extend(m.edges.iter().enumerate().filter(|(oi, o)| *oi != li && box_hits_path(bb, &o.points)).map(|(oi, _)| (oi, li)));
+    }
+    out
 }
 
 // ---------------------------------------------------------------------------------------------- sequence layout
@@ -975,8 +1040,8 @@ pub(super) fn frame(m: &mut Model) {
     boxes.extend(group_boxes(m).into_iter().map(|g| g.1));
     let minx = boxes.iter().map(|b| b.0).fold(f64::MAX, f64::min);
     let miny = boxes.iter().map(|b| b.1).fold(f64::MAX, f64::min);
-    let top = MARGIN + if m.title.is_empty() { 0.0 } else { FONT_TITLE * LH + 12.0 };
-    let dx = MARGIN - minx;
+    let top = m.margin() + if m.title.is_empty() { 0.0 } else { FONT_TITLE * m.line_h() + 12.0 };
+    let dx = m.margin() - minx;
     let dy = if m.ty != "sequence" { top - miny } else { 0.0 };
     // shift_all
     for g in &mut m.geo {
@@ -994,20 +1059,20 @@ pub(super) fn frame(m: &mut Model) {
         m.seq_bottom += dy;
     }
     let boxes: Vec<B> = boxes.iter().map(|b| (b.0 + dx, b.1 + dy, b.2, b.3)).collect();
-    let mut w = num::round0(boxes.iter().map(|b| b.0 + b.2).fold(f64::MIN, f64::max) + MARGIN);
+    let mut w = num::round0(boxes.iter().map(|b| b.0 + b.2).fold(f64::MIN, f64::max) + m.margin());
     let mut bottom = boxes.iter().map(|b| b.1 + b.3).fold(f64::MIN, f64::max);
     if m.ty == "sequence" {
         bottom = bottom.max(m.seq_bottom);
     }
     if !m.title.is_empty() {
-        w = w.max(num::round0(text_w(&m.title, FONT_TITLE) + 2.0 * MARGIN));
+        w = w.max(num::round0(text_w(&m.title, FONT_TITLE) + 2.0 * m.margin()));
     }
     if !m.note.is_empty() {
-        bottom += 12.0 + FONT_EDGE * LH;
-        w = w.max(num::round0(text_w(&m.note, FONT_EDGE) + 2.0 * MARGIN));
+        bottom += 12.0 + m.edge_font() * m.line_h();
+        w = w.max(num::round0(text_w(&m.note, m.edge_font()) + 2.0 * m.margin()));
     }
     m.w = num::round_int(w).unwrap_or(0);
-    m.h = num::round_int(num::round0(bottom + MARGIN)).unwrap_or(0);
+    m.h = num::round_int(num::round0(bottom + m.margin())).unwrap_or(0);
 }
 
 fn reorder_fix(m: &Model, nid: &str) -> String {
@@ -1155,12 +1220,16 @@ pub(super) fn check_layout(m: &Model) -> (Vec<Problem>, Vec<Problem>) {
             format!("try \"direction\": \"{}\", or split the diagram.", if m.direction == "TB" { "LR" } else { "TB" }),
         ));
     }
-    if m.w > 1800 || m.h > 2400 {
+    let covered = covered(m);
+    if !covered.is_empty() {
+        let name = |ei: usize| m.edges.get(ei).map_or_else(String::new, |e| format!("{}->{}", m.id(e.from), m.id(e.to)));
+        let list: Vec<String> = covered.iter().take(3).map(|(line, label)| format!("{} behind the label of {}", name(*line), name(*label))).collect();
+        let more = if covered.len() > 3 { format!(" and {} more", covered.len() - 3) } else { String::new() };
         warnings.push(Problem::new(
-            "W02",
-            "size",
-            format!("the drawing is {} x {} px; it will be small on a page.", m.w, m.h),
-            format!("try \"direction\": \"{}\", or split the diagram.", if m.w > 1800 { "TB" } else { "LR" }),
+            "W05",
+            "layout",
+            format!("a line runs behind the label of another one: {}{more}.", list.join("; ")),
+            "look at the picture; if a label can be read as the label of the wrong line, shorten it, drop it or move its words into the next step.",
         ));
     }
     (problems, warnings)
