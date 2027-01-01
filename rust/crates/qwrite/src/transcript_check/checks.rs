@@ -7,7 +7,8 @@ use super::{re, stamp};
 use qlib::err::QErr;
 use qlib::re::flags::I;
 use qlib::{re_static, text};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::sync::LazyLock;
 
 /// Words or characters of one repeated phrase.
 const MAX_PERIOD: usize = 40;
@@ -122,7 +123,7 @@ fn has_vietnamese(t: &str) -> bool {
 }
 
 /// The languages a text is surely written in: letters or words that only one of the three has.
-fn languages(t: &str) -> Vec<&'static str> {
+pub fn languages(t: &str) -> Vec<&'static str> {
     // none of these is a word of Vietnamese
     const ENGLISH: [&str; 20] = [
         "the", "is", "this", "and", "of", "from", "will", "we", "are", "you", "have", "with", "that", "was", "were", "they", "not",
@@ -375,8 +376,9 @@ fn times(t: &Transcript, scope: &Scope, out: &mut Out) {
     }
 }
 
-/// Chinese forms that no Japanese text has (none of them is in Shift_JIS). An engine that guesses writes such a word.
-const SIMPLIFIED: &str = "你您她吗呢啊吧给们这说话对为么还过让应该现实发时间问题开关东车长门见贝马鱼鸟龙钱铁银错语请谁读课试认识讲论设计许证诉词译调谈谢边远连运进达选适递红线纸级组细经结给统继续维绿编";
+/// Chinese forms that no Japanese text has: the common simplified characters (first level of GB 2312) that the Japanese
+/// character sets lack, and the words of Cantonese speech. An engine that guesses writes such a word.
+static CHINESE: LazyLock<HashSet<char>> = LazyLock::new(|| include_str!("chinese.txt").trim().chars().collect());
 
 fn script_of(c: char) -> Option<(&'static str, &'static [&'static str])> {
     Some(match c {
@@ -390,7 +392,7 @@ fn script_of(c: char) -> Option<(&'static str, &'static [&'static str])> {
         '\u{0900}'..='\u{0DFF}' => ("Indic", &["hi", "bn", "ta"]),
         '\u{0370}'..='\u{03FF}' => ("Greek", &["el"]),
         '\u{3040}'..='\u{30FA}' => ("Japanese", &["ja"]),
-        _ if SIMPLIFIED.contains(c) => ("Chinese", &["zh"]),
+        _ if CHINESE.contains(&c) => ("Chinese", &["zh"]),
         _ if is_cjk(c) && c != 'ー' && c != '・' => ("Chinese or Japanese", &["ja", "zh"]),
         _ => return None,
     })
@@ -422,24 +424,42 @@ fn scripts(all: &[Segment], langs: &[String], out: &mut Out) {
     }
 }
 
+/// Only characters that Chinese and Japanese share, no kana and no other word: a short Japanese answer (了解), or another
+/// language that the engine took for Chinese.
+fn only_han(t: &str) -> bool {
+    let mut letters = t.chars().filter(|c| c.is_alphanumeric()).peekable();
+    letters.peek().is_some() && letters.all(|c| is_cjk(c) && !('\u{3040}'..='\u{30FF}').contains(&c))
+}
+
 /// Two languages in one segment, or a voice that speaks another language than in the rest of the meeting.
 fn tongues(all: &[Segment], out: &mut Out) {
     let spoken: Vec<Vec<&str>> = all.iter().map(|s| languages(&s.text)).collect();
+    let mut voices: HashMap<&str, HashMap<&str, usize>> = HashMap::new();
     for (s, tongue) in all.iter().zip(&spoken) {
-        let [first, rest @ ..] = tongue.as_slice() else { continue };
-        if !rest.is_empty() {
+        if let (Some(who), [one]) = (s.speaker.as_deref(), tongue.as_slice()) {
+            *voices.entry(who).or_default().entry(one).or_default() += 1;
+        }
+    }
+    for (s, tongue) in all.iter().zip(&spoken) {
+        if tongue.len() > 1 {
             let what = format!("{} in one segment, two voices or a cut in the wrong place: '{}'", tongue.join(" and "), quote(&s.text));
             out.add("CHECK", "TC09", Some(s.start), what);
             continue;
         }
-        let Some(who) = s.speaker.as_deref() else { continue };
-        let own = |of: &str| {
-            all.iter().zip(&spoken).filter(|(x, l)| x.speaker.as_deref() == Some(who) && l.as_slice() == [of]).count()
-        };
-        let here = own(first);
-        if let Some(usual) = ["vi", "ja", "en"].into_iter().find(|l| own(l) >= 3 && own(l) >= 3 * here) {
-            let what = format!("{who} speaks {first} here and {usual} elsewhere, another voice? '{}'", quote(&s.text));
-            out.add("CHECK", "TC09", Some(s.start), what);
+        let Some((who, own)) = s.speaker.as_deref().and_then(|w| Some((w, voices.get(w)?))) else { continue };
+        let count = |of: &str| own.get(of).copied().unwrap_or(0);
+        let usual = |here: &str| ["vi", "ja", "en"].into_iter().find(|l| count(l) >= 3 && count(l) >= 3 * count(here));
+        if let Some(first) = tongue.first() {
+            if let Some(usual) = usual(first) {
+                let what = format!("{who} speaks {first} here and {usual} elsewhere, another voice? '{}'", quote(&s.text));
+                out.add("CHECK", "TC09", Some(s.start), what);
+            }
+        } else if only_han(&s.text) && !s.text.chars().any(|c| CHINESE.contains(&c)) {
+            // with a form that only Chinese has, TC08 has named it
+            if let Some(usual) = usual("ja").filter(|l| *l != "ja") {
+                let what = format!("{who} speaks {usual} elsewhere, here only Chinese characters, a wrong language? '{}'", quote(&s.text));
+                out.add("CHECK", "TC09", Some(s.start), what);
+            }
         }
     }
 }

@@ -41,7 +41,7 @@ A transcript that exists already: `/q-write:digest minutes` or `summary`. Subtit
 2. **Find the engine** with the lines of `references/engines.md` § 2. Take the first one that is complete there: program, model, VAD. Say which one you use.
 3. **Normalise**, into a work folder beside the source, never over it: `ffmpeg -nostdin -i IN -vn -ac 1 -ar 16000 -c:a pcm_s16le work/NAME.wav`.
 4. **Try 2 or 3 minutes from the middle** of a long recording first: right language, sensible text? It also shows the time the whole will take: tell the user, then run in the background.
-5. **A meeting: speakers first**, then one text for each turn (`references/engines.md` § 5). A stretch with two languages in it loses one of them without a mark, and an engine told "Vietnamese" invents Vietnamese for Japanese speech. One voice, one language (lesson, video): the plain command of § 3.
+5. **A meeting: speakers first**, then one text for each turn (`references/turns.md`). A stretch with two languages in it loses one of them without a mark, and short Vietnamese sentences come out in Chinese: give the Vietnamese voices to the Vietnamese model (`turns.md` § 4). One voice, one language (lesson, video): the plain command of `engines.md` § 3, with the Vietnamese model for Vietnamese.
 6. **Transcribe.** Keep the text and the messages of the engine in two files (`> NAME.txt 2> NAME.log`): an engine can fail on every segment and still end with exit code 0.
 7. **Check** (below). Fix the cause of a FAIL: other setting, other language for that stretch, other engine. Do not edit it away.
 8. **Hear the flagged places again**: cut each at a pause, run it alone with the right language or with a second engine, and compare. Two languages in one turn, or a voice that changes its language (TC09), are nearly always two speakers: cut between them, and give each part to the right one. Two engines that agree are a hint, no proof. One round, only these places: what is not settled then goes to the user with its time. Correct only with a text an engine gave; list every correction.
@@ -55,6 +55,7 @@ A folder of recordings: `references/batch.md`.
 `q` runs on this machine and sends nothing.
 
 - `q write transcript-check FILE --audio work/NAME.wav --log NAME.log --lang vi,ja --speakers 4 --diar SPK.txt --glossary NAMES.txt`: a summary line, then `FAIL|CHECK TCnn [mm:ss] …`, then `LISTEN` lines: numbers, dates, money, near misses of names. `--full FILE` writes the whole list. Exit 1 = a FAIL, 2 = nothing to check.
+- `--second VI.txt --second-for speaker_00`: the text of these voices from a second engine; numbers on which the two differ are listed first.
 - The same with `--out NAME.transcript.txt --name speaker_00=Lan`: one line per turn, `[mm:ss] Lan: …`.
 - `FAIL TC07 … without a time that can be read` names texts that no other rule saw; `--out` keeps each at its place as `[--:--] …`. Find its time in the engine's output, or hear it.
 - `--out` refuses a file that was corrected after it was written. Use another name; `--force` loses the corrections.
@@ -70,7 +71,8 @@ If the q command is missing, do not guess its output: follow the "Without q" lin
 
 | When | Read |
 |---|---|
-| always, before the first engine command: what to look for, commands, settings, traps on Windows, languages, speakers | `references/engines.md` |
+| always, before the first engine command: what to look for, commands, settings, traps | `references/engines.md` |
+| a meeting, more than one voice or language | `references/turns.md` |
 | more than three recordings, or a run that stopped | `references/batch.md` |
 
 ## When to stop

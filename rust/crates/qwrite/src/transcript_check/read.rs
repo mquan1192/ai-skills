@@ -497,6 +497,21 @@ pub fn parse(t: &str) -> Result<Transcript, QErr> {
     Ok(found)
 }
 
+/// An engine that writes capital letters only: into small letters with a capital at the start of each text. Nothing else
+/// is changed, so names have a small letter as well. Was it such a transcript?
+pub fn small_letters(t: &mut Transcript) -> bool {
+    let all = || t.segments.iter().flat_map(|s| s.text.chars());
+    if all().any(char::is_lowercase) || all().filter(|c| c.is_uppercase()).count() < 20 {
+        return false;
+    }
+    for text in t.segments.iter_mut().map(|s| &mut s.text).chain(t.lost.iter_mut().map(|l| &mut l.text)) {
+        let small = text.to_lowercase();
+        let mut rest = small.chars();
+        *text = rest.next().map_or_else(String::new, |c| c.to_uppercase().chain(rest).collect());
+    }
+    true
+}
+
 /// `turns`: the stretches the recording was cut into, for an output that has no times of its own.
 pub fn load(path: &str, turns: Option<&[Turn]>) -> Result<Transcript, QErr> {
     let mut t = parse(&text_of(path)?)?;

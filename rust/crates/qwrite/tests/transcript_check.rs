@@ -271,6 +271,12 @@ fn test_tc08_script_of_another_language() {
         ("Спасибо за внимание, до свидания.", "vi,en", "TC08"),
         ("今天我们说这个问题。", "ja", "TC08"),
         ("本日の会議を始めます。", "vi", "TC08"),
+        // Vietnamese that an engine took for Chinese, in a meeting with Japanese
+        ("我覺得我笨了。", "vi,ja", ""),
+        ("业态特点。", "vi,ja", "TC08"),
+        ("那都别在那。", "vi,ja", "TC08"),
+        ("係咪？係。", "vi,ja", "TC08"),
+        ("関係者に係長が説明した。", "vi,ja", ""),
         ("Phần nhập kho đã xong rồi.", "ja,en", "TC08"),
         ("本日の会議を始めます。", "vi,ja", ""),
         ("今天我们说这个问题。", "zh", ""),
@@ -312,6 +318,55 @@ fn test_tc09_a_voice_that_changes_its_language() {
     assert!(!run(&(vi(2) + ja), &[]).1.contains("elsewhere"));
     let both = vi(4) + ja + "[00:50] Minh: 来週までに確認しておきます。\n";
     assert!(!run(&both, &[]).1.contains("elsewhere"));
+}
+
+#[test]
+fn test_tc09_vietnamese_written_as_chinese() {
+    let vi = |n: usize| (0..n).map(|i| format!("[00:{:02}] Minh: Phần {} chưa kiểm xong, tôi sẽ sửa.\n", i * 5, ["kho", "xuất", "nhập", "in"][i % 4])).collect::<String>();
+    let han = "[00:40] Minh: 我覺得我笨了。\n[00:44] Minh: 大家都。\n[00:48] Sato: 了解。\n";
+    let (_, out) = run(&(vi(4) + han), &["--lang", "vi,ja"]);
+    assert!(out.contains("CHECK TC09 [00:40] Minh speaks vi elsewhere, here only Chinese characters"), "{out}");
+    assert!(out.contains("TC09 [00:44]") && !out.contains("[00:48]"), "{out}");
+    // somebody who also speaks Japanese, and a turn that is a number
+    let both = "[00:50] Minh: 来週までに確認しておきます。\n[00:55] Minh: はい、わかりました。\n[00:58] Minh: 2026.\n";
+    let (_, out) = run(&(vi(4) + han + both), &["--lang", "vi,ja"]);
+    assert!(!out.contains("only Chinese characters"), "{out}");
+}
+
+#[test]
+fn test_second_engine_for_some_voices() {
+    let tmp = Tmp::new();
+    let text = |all: &[&str]| all.iter().map(|t| format!("{{\"text\": \"{t}\"}}\n")).collect::<String>();
+    let diar = tmp.write("spk.txt", "0.0 -- 3.0 speaker_00\n3.5 -- 6.0 speaker_01\n6.5 -- 9.0 speaker_00\n9.5 -- 12.0 speaker_00\n12.5 -- 16.0 speaker_00\n");
+    let first = text(&["Theo kế hoạch, bản hai trăm ba sẽ phát hành.", "本日はよろしくお願いいたします。", "我覺得我笨了。", "はい、ありがとうございました。", "tả một nghìn hai"]);
+    let other = tmp.write("vi.txt", &text(&["THEO KẾ HOẠCH BẢN HAI CHẤM BA SẼ PHÁT HÀNH", "HÔN DI CHI WA", "TÔI ĐÓI BỤNG RỒI ĐẤY", "HAI A RI GA TÔ", "MỘT NGHÌN HAI"]));
+    let out = tmp.path("out.txt");
+    let args = ["--diar", &diar, "--lang", "vi,ja", "--second", &other, "--second-for", "speaker_00", "--out", &out];
+    let (code, said) = run(&first, &args);
+    assert_eq!(code, 0, "{said}");
+    let got = std::fs::read_to_string(&out).unwrap_or_default();
+    assert!(got.contains("Theo kế hoạch bản hai chấm ba") && got.contains("Tôi đói bụng rồi đấy") && got.contains("Một nghìn hai"), "{got}");
+    // another voice, and a turn in another language, stay with the first engine
+    assert!(got.contains("speaker_01: 本日は") && got.contains("はい、ありがとう") && !got.contains("Hai a ri"), "{got}");
+    assert!(said.contains("NOTE 3 turn(s) of speaker_00") && said.contains("not taken, another language: 00:09"), "{said}");
+    assert!(said.contains("LISTEN engines differ (1): 00:00 'hai trăm ba' or no number"), "{said}");
+    assert!(said.contains("VOICES speaker_00 vi") && said.contains("speaker_01 ja 1"), "{said}");
+    // without a voice: only compared
+    let (_, said) = run(&first, &["--diar", &diar, "--second", &other]);
+    assert!(said.contains("only compared") && said.contains("engines differ"), "{said}");
+    for bad in [vec!["--second-for", "speaker_00"], vec!["--second", &other], vec!["--diar", &diar, "--second", &other, "--second-for", "speaker_09"]] {
+        assert_eq!(run(&first, &bad).0, 2, "{bad:?}");
+    }
+}
+
+#[test]
+fn test_capital_letters_only() {
+    let big = "[00:00] Lan: TÔI SẼ GỬI BÁO GIÁ TRƯỚC THỨ TƯ\n[00:05] Lan: CHỢ BẾN THÀNH\n";
+    let tmp = Tmp::new();
+    let out = tmp.path("out.txt");
+    let (_, said) = run(big, &["--lang", "vi", "--out", &out]);
+    assert!(said.contains("capital letters only") && std::fs::read_to_string(&out).unwrap_or_default().contains("Tôi sẽ gửi báo giá trước thứ tư Chợ bến thành"), "{said}");
+    assert!(!run(&good(), &[]).1.contains("capital letters only"));
 }
 
 const TURNS: &str = "Started\n\n0.318 -- 3.600 speaker_00\n3.900 -- 7.300 speaker_01\n7.800 -- 10.900 speaker_02\n11.300 -- 14.900 speaker_00\n15.200 -- 18.700 speaker_01\n18.900 -- 22.000 speaker_00\nElapsed seconds: 3.1 s\n";

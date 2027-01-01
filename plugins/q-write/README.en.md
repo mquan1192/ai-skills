@@ -87,7 +87,7 @@ Update: `/plugin marketplace update qkit`. Each plugin is installed one way only
 
 On 31/12/2026 (Linux):
 
-- In `rust/`: `cargo test --locked -p qwrite` → 280 tests pass (the ten check commands).
+- In `rust/`: `cargo test --locked -p qwrite` → 283 tests pass (the ten check commands).
 - [ ] To check yourself: open a new session; the skill list shows eight `q-write:*` skills; type `/q-write:edit audit` and paste one sentence; you see a list of faults with rule names and the original sentence is not changed.
 
 ### Remove
@@ -111,7 +111,7 @@ Full table: [docs/details.en.md](docs/details.en.md).
 | Layer | Characters | How to re-measure |
 |---|---|---|
 | Always loaded (skill descriptions) | 1,800 (`edit` 303, `digest` 229, `glossary` 223, `mail` 211, `present` 316, `report` 289, `translate` 229; `transcribe` is not loaded); `CLAUDE.md` block if added: 284 | `qdev budget-check --plugin plugins/q-write` |
-| When called (`SKILL.md` file) | `edit` 17,065 bytes; `translate` 7,094; `report` 7,697; each other skill ≤ 10,196; plus the size of the references read | same |
+| When called (`SKILL.md` file) | `edit` 17,065 bytes; `translate` 7,094; `report` 7,697; each other skill ≤ 10,475; plus the size of the references read | same |
 | Hook | None; the reminder line comes from the `q-core` router | The plugin has no `hooks/` folder |
 
 ## 🔒 Safety
@@ -126,7 +126,7 @@ Full table: [docs/details.en.md](docs/details.en.md).
 - `edit`, `translate` and `report` exceed the `SKILL.md` size target (6,144 bytes of body, front matter not counted): `qdev budget-check` gives a warning, not an error.
 - `q write fact-check` compares only numbers, dates, times and IDs (not meaning; 三百, `5tr`, 正午 and 令和8/12/20 are not read); `q write pptx-check` cannot catch text overflowing a frame.
 - The thresholds of `q write mail-lint` (subject length, chat over 15 lines) are estimates, not measured on real mail.
-- `q write transcript-check` cannot know whether a sentence was really said; `transcribe` has not been tried on Windows.
+- `q write transcript-check` cannot know whether a sentence was really said; `transcribe` has not been tried on a real meeting.
 - Full list: [docs/details.en.md](docs/details.en.md).
 
 ## More detail

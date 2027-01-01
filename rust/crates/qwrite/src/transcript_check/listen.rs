@@ -44,6 +44,7 @@ pub fn statics() -> Vec<&'static qlib::re::StaticRe> {
     vec![&NUMBER, &JA_NUMBER, &VI_NUMBER, &EN_NUMBER]
 }
 
+#[derive(Clone)]
 pub struct Item {
     pub kind: &'static str,
     pub at: f64,
@@ -163,6 +164,14 @@ fn numbers(t: &str) -> Result<Vec<String>, QErr> {
     }
     spans.sort_unstable();
     Ok(spans.iter().filter_map(|(a, b)| t.get(*a..*b)).map(|s| text::strip(s).to_owned()).collect())
+}
+
+/// The numbers of two texts of the same turn, when they are not the same.
+pub fn numbers_differ(a: &str, b: &str) -> Result<Option<String>, QErr> {
+    let plain = |t: &str| -> Result<Vec<String>, QErr> { Ok(numbers(t)?.iter().map(|n| n.to_lowercase()).collect()) };
+    let (x, y) = (plain(a)?, plain(b)?);
+    let show = |l: &[String]| if l.is_empty() { "no number".to_owned() } else { format!("'{}'", l.join(", ")) };
+    Ok((x != y).then(|| format!("{} or {}", show(&x), show(&y))))
 }
 
 pub fn list(all: &[Segment], names: &[String]) -> Result<Vec<Item>, QErr> {

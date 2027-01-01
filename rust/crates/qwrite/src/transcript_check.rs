@@ -22,6 +22,7 @@ use qlib::pyjson::{self, Opts, Value};
 use qlib::re::{Re, StaticRe};
 use qlib::{obj, out, text};
 use read::Transcript;
+use std::collections::BTreeMap;
 use std::path::Path;
 
 /// Lines of one rule before "and N more".
@@ -57,6 +58,8 @@ const SPEC: Spec = Spec::new(
         Opt::value("lang").help("languages spoken, for example vi,ja"),
         Opt::value("speakers").int().help("number of people who speak"),
         Opt::value("diar").help("speaker turns: `0.318 -- 6.865 speaker_00` or RTTM"),
+        Opt::value("second").help("the same turns (--diar) from a second engine: numbers that differ are listed"),
+        Opt::value("second-for").help("speakers whose text comes from --second, for example speaker_00,speaker_01"),
         Opt::append("name").help("speaker_00=Lan, once a person has confirmed it"),
         Opt::value("glossary").help("names and terms: one per line, or a glossary table"),
         Opt::value("log").help("what the engine printed while it worked"),
@@ -217,6 +220,60 @@ fn lost_lines(t: &Transcript) -> Vec<String> {
     t.lost.iter().map(|l| format!("WITHOUT TIME {}: {}", place(l), l.text)).collect()
 }
 
+/// The second engine's text for the turns of `voices`, and every number the two engines do not agree on. A turn that the
+/// first engine surely heard in another language stays: an engine that knows one language writes that language always.
+fn second(t: &mut Transcript, other: &Transcript, voices: &[&str], path: &str) -> Result<(Vec<listen::Item>, String), QErr> {
+    if let Some(v) = voices.iter().find(|v| !t.segments.iter().any(|s| s.speaker.as_deref() == Some(**v))) {
+        return Err(QErr::usage(format!("argument --second-for: no speaker '{v}' in the transcript")));
+    }
+    let of = |x: &read::Segment| voices.is_empty() || x.speaker.as_deref().is_some_and(|w| voices.contains(&w));
+    let writes = other.segments.iter().filter(|x| of(x)).flat_map(|x| checks::languages(&x.text));
+    let mut count: BTreeMap<&str, usize> = BTreeMap::new();
+    writes.for_each(|l| *count.entry(l).or_default() += 1);
+    // what the second engine writes; with no voice to replace it may know them all
+    let usual = count.iter().max_by_key(|(_, n)| **n).map(|(l, _)| *l).filter(|_| !voices.is_empty());
+    let (mut differ, mut taken, mut kept) = (Vec::new(), 0, Vec::new());
+    for s in &mut t.segments {
+        // both texts have the times of the same turns
+        let Some(x) = other.segments.iter().find(|x| x.start.total_cmp(&s.start).is_eq() && x.end == s.end) else { continue };
+        if !of(s) {
+            continue;
+        }
+        let own = checks::languages(&s.text);
+        let foreign = usual.is_some_and(|l| !own.is_empty() && !own.contains(&l));
+        if !foreign && let Some(what) = listen::numbers_differ(&s.text, &x.text)? {
+            differ.push(listen::Item { kind: "engines differ", at: s.start, what });
+        }
+        if foreign {
+            kept.push(stamp(s.start));
+        } else if !voices.is_empty() {
+            s.text.clone_from(&x.text);
+            taken += 1;
+        }
+    }
+    let tail = if kept.is_empty() { String::new() } else { format!("; not taken, another language: {}", kept.join(", ")) };
+    let note = if voices.is_empty() { format!("NOTE {path} only compared: --second-for names the speakers to take from it") } else { format!("NOTE {taken} turn(s) of {} from {path}{tail}", voices.join(", ")) };
+    Ok((differ, note))
+}
+
+/// Which voice speaks what, by the turns that are surely of one language; `None` = one language, or no labels.
+fn voices_line(t: &Transcript) -> Option<String> {
+    let mut rows: BTreeMap<&str, BTreeMap<&str, usize>> = BTreeMap::new();
+    for s in &t.segments {
+        let row = rows.entry(s.speaker.as_deref()?).or_default();
+        let all = checks::languages(&s.text);
+        *row.entry(if let [one] = all.as_slice() { one } else { "unsure" }).or_default() += 1;
+    }
+    let mut spoken: Vec<&str> = rows.values().flat_map(|r| r.keys().copied()).filter(|l| *l != "unsure").collect();
+    spoken.sort_unstable();
+    spoken.dedup();
+    let row = |(who, r): (&&str, &BTreeMap<&str, usize>)| {
+        let of: Vec<String> = ["vi", "ja", "en", "unsure"].iter().filter_map(|l| r.get(l).map(|n| format!("{l} {n}"))).collect();
+        format!("{who} {}", of.join(", "))
+    };
+    (spoken.len() > 1).then(|| format!("VOICES {}", rows.iter().map(row).collect::<Vec<_>>().join(" · ")))
+}
+
 /// `speaker_00=Lan`; a label that is not in the transcript is an error, or a wrong name would go unseen.
 fn rename(t: &mut Transcript, mixed: &mut [(f64, String, String)], names: &[String]) -> Result<(), QErr> {
     let mut labels: Vec<&mut String> = t.segments.iter_mut().filter_map(|s| s.speaker.as_mut()).collect();
@@ -270,7 +327,7 @@ fn finding_lines(found: &[Finding], all: bool) -> Vec<String> {
 
 fn listen_lines(items: &[listen::Item], all: bool) -> Vec<String> {
     let mut lines = Vec::new();
-    for kind in ["names", "never heard", "numbers"] {
+    for kind in ["engines differ", "names", "never heard", "numbers"] {
         let of: Vec<&listen::Item> = items.iter().filter(|i| i.kind == kind).collect();
         if of.is_empty() {
             continue;
@@ -306,6 +363,29 @@ fn one(argv: &[String]) -> Result<i32, QErr> {
         Ok(t) => t,
         Err(e) => return Ok(unreadable(file, &e)),
     };
+    let mut notes: Vec<String> = Vec::new();
+    if read::small_letters(&mut t) {
+        notes.push(format!("NOTE {file} has capital letters only: shown in small letters, names too"));
+    }
+    let wanted: Vec<&str> = a.value("second-for").unwrap_or("").split([',', ' ']).filter(|v| !v.is_empty()).collect();
+    let mut differ = Vec::new();
+    match a.value("second") {
+        None if !wanted.is_empty() => return Err(QErr::usage("argument --second-for: needs --second FILE")),
+        None => {}
+        Some(path) => {
+            if t.form != read::ONE_PER_TURN {
+                return Err(QErr::usage("argument --second: needs --diar, and one text for each turn in both files"));
+            }
+            let mut other = match read::load(path, turns.as_deref()) {
+                Ok(o) => o,
+                Err(e) => return Ok(unreadable(path, &e)),
+            };
+            read::small_letters(&mut other);
+            let note;
+            (differ, note) = second(&mut t, &other, &wanted, path)?;
+            notes.push(note);
+        }
+    }
     let langs: Vec<String> = a
         .value("lang")
         .unwrap_or("")
@@ -358,10 +438,10 @@ fn one(argv: &[String]) -> Result<i32, QErr> {
     let mut found = checks::run(&t, &scope)?;
     let order = |f: &Finding| (f.level != "FAIL", f.code);
     found.sort_by(|a, b| order(a).cmp(&order(b)).then(a.at.unwrap_or(-1.0).total_cmp(&b.at.unwrap_or(-1.0))));
-    let items = listen::list(&t.segments, &names)?;
+    let items = [differ, listen::list(&t.segments, &names)?].concat();
 
     let inputs: Vec<&str> =
-        [Some(file), a.value("audio"), a.value("diar"), a.value("log"), a.value("glossary")].into_iter().flatten().collect();
+        [Some(file), a.value("audio"), a.value("diar"), a.value("log"), a.value("glossary"), a.value("second")].into_iter().flatten().collect();
     // both files are looked at before one is written
     for path in [a.value("out"), a.value("full")].into_iter().flatten() {
         may_write(path, &inputs, a.flag("force"))?;
@@ -420,10 +500,10 @@ fn one(argv: &[String]) -> Result<i32, QErr> {
         out::line(&head);
         let lost = if a.flag("all") { lost_lines(&t) } else { Vec::new() };
         let lines = [finding_lines(&found, a.flag("all")), lost, listen_lines(&items, a.flag("all")), wrote];
-        for l in lines.concat() {
+        for l in voices_line(&t).into_iter().chain(lines.concat()) {
             out::line(&l);
         }
-        for l in note.iter().map(String::as_str).chain([NOTE]) {
+        for l in notes.iter().chain(&note).map(String::as_str).chain([NOTE]) {
             out::line(l);
         }
     }
