@@ -403,13 +403,18 @@ mod tests {
     #[test]
     fn many_texts_do_not_take_forever() -> Result<(), QErr> {
         // two of 3,000 texts lie over each other, one is pale, far down the page
-        let mut body: String = (0..3000).map(|i| format!("<p>Dòng số {i}</p>")).collect();
-        body += "<p style=color:#ccc>Dòng nhạt</p><div style=position:relative;height:30px><p style=position:absolute;top:0>Tên khách</p><p style=position:absolute;top:12px>Địa chỉ</p></div>";
-        let start = std::time::Instant::now();
-        let Some(got) = seen("body{font:16px/1.5 sans-serif}p{margin:0}div p{width:300px}", &body, 1280)? else { return Ok(()) };
-        assert!(got.iter().any(|l| l.0 == "FAIL" && l.2.contains("Dòng nhạt")), "{got:?}");
-        // the old way took 10 s and more on an idle machine
-        assert!(start.elapsed().as_secs() < 40, "{:?}", start.elapsed());
+        let end = "<p style=color:#ccc>Dòng nhạt</p><div style=position:relative;height:30px><p style=position:absolute;top:0>Tên khách</p><p style=position:absolute;top:12px>Địa chỉ</p></div>";
+        let timed = |texts: usize| -> Result<Option<std::time::Duration>, QErr> {
+            let body: String = (0..texts).map(|i| format!("<p>Dòng số {i}</p>")).chain([end.to_string()]).collect();
+            let start = std::time::Instant::now();
+            let Some(got) = seen("body{font:16px/1.5 sans-serif}p{margin:0}div p{width:300px}", &body, 1280)? else { return Ok(None) };
+            assert!(got.iter().any(|l| l.0 == "FAIL" && l.2.contains("Dòng nhạt")), "{got:?}");
+            Ok(Some(start.elapsed()))
+        };
+        // against a short page right before and after, not against the clock: a busy machine slows all three.
+        // Measured: 4 to 5 times as long, 3 to 4 on a busy machine; the old way took 23 times as long
+        let (Some(before), Some(long), Some(after)) = (timed(3)?, timed(3000)?, timed(3)?) else { return Ok(()) };
+        assert!(long < before.max(after) * 10, "{long:?} for 3,000 texts, {before:?} and {after:?} for 3");
         Ok(())
     }
 
