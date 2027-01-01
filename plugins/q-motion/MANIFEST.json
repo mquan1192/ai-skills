@@ -8,8 +8,8 @@
       "bytes": 667
     },
     "CHANGELOG.md": {
-      "sha256": "462fdbc7df811f702bc63db75687f8d1ede2cce775a6e83358a1856f088f9174",
-      "bytes": 2740
+      "sha256": "094f229751c72f76f8ba0cf18ccae0fa6be5293a9205750176983e6fd0b34020",
+      "bytes": 2866
     },
     "README.en.md": {
       "sha256": "1c258d699602a3e2332d1502a1c07af8eebc7c3c32aadc81f4664d915e5990d1",
@@ -92,8 +92,8 @@
       "bytes": 1988
     },
     "skills/gsap/references/scrolltrigger.md": {
-      "sha256": "9832f02fb2a12f6ea23e6419ae55468596e0f06b3ebbb6f0df5ad463247b771c",
-      "bytes": 3601
+      "sha256": "ea52379ea3a12d804af71a8d2e63e754e14c8062d1020ad3ab09810c15b9a104",
+      "bytes": 4223
     }
   }
 }

@@ -41,9 +41,9 @@ q lab new-skill NAME --dest SKILLS_DIR [--manual] [--script] [--description "TEX
 ```
 
 2. Show the file list to the user; add `--apply` to write. An existing folder or file is never overwritten (exit 1).
-3. Fill the files by [skill-anatomy.md](references/skill-anatomy.md): the description (what and when, never the steps; the words the user would really type, in the user's language, other languages only when the project's other skills have them), a body under 150 lines, details in `references/`.
+3. Fill the files by [skill-anatomy.md](references/skill-anatomy.md): the description (what and when, never the steps; the words the user would really type, in the user's language, other languages only when the project's other skills have them), a body under 150 lines in the user's language, the sentences of the skeleton too, details in `references/`.
 4. Plugin: write the trigger cases (`--triggers` makes the skeleton). The skeleton holds placeholder queries on purpose: the `eval` skill refuses them until they are real requests.
-5. Run the `lint` skill on the new folder. Saved cases, when there are any: run them with the skill; this costs model runs, so ask first. Done when lint exits 0, no placeholder is left and each case passes.
+5. Run the `lint` skill on the new folder. A skill with steps or files: follow it once on a small invented copy in a temporary folder, up to the step that waits for an OK, and say so in the reply. Saved cases, when there are any: run them with the skill; this costs model runs, so ask first. Done when lint exits 0, no placeholder is left and each case passes.
 
 If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
 Without q: create the skill folder with its `SKILL.md` by hand after the user agreed to the file list; the folder must not exist yet, and `name` in the frontmatter equals it.
@@ -53,6 +53,7 @@ Without q: take the keys and the body parts from [skill-anatomy.md](references/s
 
 - A step that cannot be undone (send, publish, delete, install) gets a gate in the body: show exactly what will happen, then wait for an explicit OK in the same run. With that gate, leave out `--manual`: Claude opens the skill when the user describes the work, and nothing leaves before the OK.
 - `--manual` only when merely starting the skill does harm or costs much, or when the user wants to type it. The model then never calls it, so the user must know the command: say so.
+- The rules of the user stay as they said them: who decides, when, how many. Add a rule only when it prevents a loss the user named or the data shows, and name every addition and every changed rule in the reply.
 - Names: lower case letters, digits, single hyphens, up to 64 characters (aim for 20), no `claude` or `anthropic`, no company, project or person names.
 - Examples in the skill use neutral subjects (orders, inventory) and `example.com`.
 - Not for editing an existing skill: edit it directly, then lint it.

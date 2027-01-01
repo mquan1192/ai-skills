@@ -8,7 +8,7 @@
 - [ ] Gantt: the first and last date in the note match the earliest start and the latest end of the file.
 
 ## Note and title
-- [ ] The source note is visible (file · columns · date), or the report's own source text via `--source`.
+- [ ] The source, when shown, is in the reader's words: no file name, column name or creation date on the picture. File and columns are in the reply.
 - [ ] The title is the message (a finding), short, with no inference stated as fact. Status words follow the report.
 
 ## Readability

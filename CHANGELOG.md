@@ -78,6 +78,8 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 | `q-design` | **`diagram`: a flow keeps its main path in one straight column**, short exits beside it, and fits one A4 page: 14 steps are half as high as before. `role` says who does a step; a `print` line gives the text size on A4, with advice that fits the drawing |
 | `q-design` | `diagram`: flows take 24 nodes and 36 edges, ER diagrams 16 and 24; a block diagram that does not fit is tried in 40 other orders |
 | `q-design` | `chart`: names of horizontal bars get up to half of the width and break between words; a missing value says "no data" on its row |
+| `q-design` | `chart`, `svg-chart`: the picture no longer prints the file name, the columns and the creation date; the source is what `--source` says, the rest is in the metadata of the SVG |
+| `q-design` | `web`: a dashboard puts what needs action (late, failed, waiting) before the charts, first of all on a phone |
 | `q-design` | `print`: short columns of a table never wrap, class `text` gives the sentences the free width, long tables have lower rows; H20 (a CHECK) names a table that needs it |
 | `q-design` | `print`, `deck`, `chart`: Liberation Sans stands before Segoe UI in the Latin font stack |
 | `q-lab` | `new`: a skill whose irreversible step waits for an OK in the same run may be opened by Claude. A personal skill gets no test cases unless you ask |

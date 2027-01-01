@@ -41,4 +41,4 @@ Every type is an SVG. A chart type that is not in the table (scatter, map, histo
 - The first row is the header. Blank rows are skipped. Category labels appear exactly as written in the file.
 - **In the file** `1.240,5` and `1,240.5` are clear; for `1.240` or `1,240` a `NOTE` says what was assumed, whatever the other cells are (`--decimal-comma`: the comma is the decimal mark). **On the chart** numbers follow `--lang`; `<desc>` holds them as plain digits.
 - Empty and text cells stop the command, all listed with their rows (`--allow-gaps` for empty cells only).
-- Large numbers: divide the column into one large unit in a copy of the file, put it in `--unit` and write the whole note with `--source "Source: orders.csv · values ÷ 1,000,000"`. Units per language, and the 億 / tỷ trap: [tables and numbers](../../print/references/tables-numbers.md) § Large units and dates.
+- Large numbers: divide the column into one large unit in a copy of the file, put it in `--unit` and say so with `--source "Source: order system · values ÷ 1,000,000"`. Units per language, and the 億 / tỷ trap: [tables and numbers](../../print/references/tables-numbers.md) § Large units and dates.
