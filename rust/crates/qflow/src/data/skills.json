@@ -14,6 +14,7 @@
   "q-code:test": "signal",
   "q-core:doctor": "typed",
   "q-core:help": "typed",
+  "q-core:learn": "typed",
   "q-core:setup": "typed",
   "q-core:status": "typed",
   "q-design:chart": "listed",

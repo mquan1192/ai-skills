@@ -23,7 +23,7 @@
    "label": "q-core",
    "items": [
     "router hook: 1 tiến trình",
-    "help, setup, doctor, status"
+    "help, setup, doctor, status, learn"
    ],
    "tone": "amber",
    "group": "core"
