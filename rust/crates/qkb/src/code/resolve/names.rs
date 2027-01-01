@@ -3,6 +3,7 @@
 
 use super::*;
 use qlib::pyjson::Value;
+use std::collections::BTreeSet;
 
 /// The crates of the project by the name that code uses.
 #[derive(Default)]
@@ -119,33 +120,44 @@ pub fn is_default_mark(i: &Import) -> bool {
 }
 
 impl Resolver<'_> {
+    pub(super) fn roots(&self) -> Res<Rc<Roots>> {
+        if let Some(r) = &*self.roots.borrow() {
+            return Ok(r.clone());
+        }
+        let named = |dir: &String| std::fs::read_to_string(self.store.root.join(dir).join("Cargo.toml")).is_ok_and(|t| !cargo_names(&t).package.is_empty());
+        let packages = self.dirs_above(Lang::Rust)?.into_iter().filter(named).collect();
+        let programs = self.paths(Lang::Rust)?.iter().filter_map(|p| p.strip_suffix("/main.rs")).map(str::to_owned).collect();
+        let out = Rc::new(Roots { packages, programs });
+        *self.roots.borrow_mut() = Some(out.clone());
+        Ok(out)
+    }
+
     pub(super) fn crates(&self) -> Res<Rc<Crates>> {
         if let Some(c) = &*self.crates.borrow() {
             return Ok(c.clone());
         }
-        // the first part of the module path → the folder of the crate
-        let mut roots: HashMap<(String, String), ()> = HashMap::new();
+        // (no manifest, folder of the crate, first part of the module path): those that a manifest names come first
+        let known = self.roots()?;
+        let mut roots: BTreeSet<(bool, String, String)> = BTreeSet::new();
         for path in self.paths(Lang::Rust)? {
-            let parts: Vec<&str> = path.split('/').collect();
-            let root = parts.iter().rev().skip(1).rev().rposition(|p| matches!(*p, "src" | "tests" | "examples" | "benches"));
-            let key = module_of(&path, Lang::Rust).into_iter().next().unwrap_or_default();
-            if let Some(root) = root {
-                roots.insert((key, parts.get(..root).unwrap_or_default().join("/")), ());
+            if let (Some(dir), declared) = known.crate_of(&path) {
+                roots.insert((!declared, dir, known.module(&path).0.into_iter().next().unwrap_or_default()));
             }
         }
         let mut out = Crates::default();
         let mut renamed = Vec::new();
         let mut above: HashSet<String> = HashSet::from([String::new()]);
-        for ((key, dir), ()) in roots {
+        for (guess, dir, key) in roots {
             above.extend(dir.match_indices('/').filter_map(|x| dir.get(..x.0)).map(str::to_owned));
             above.insert(dir.clone());
-            let found = std::fs::read_to_string(self.store.root.join(&dir).join("Cargo.toml")).map(|t| cargo_names(&t)).unwrap_or_default();
-            renamed.extend(found.renamed);
-            if found.package.is_empty() {
+            if guess {
                 out.guessed = true;
-                out.names.insert(key.clone(), key);
+                // a guess never takes the name of a package that is known
+                out.names.entry(key.clone()).or_insert(key);
                 continue;
             }
+            let found = std::fs::read_to_string(self.store.root.join(&dir).join("Cargo.toml")).map(|t| cargo_names(&t)).unwrap_or_default();
+            renamed.extend(found.renamed);
             out.names.insert(if found.lib.is_empty() { found.package } else { found.lib }, key);
         }
         // a workspace can name a crate for all its members
@@ -266,7 +278,7 @@ impl Resolver<'_> {
 
     /// The same for a file that is not in the index any more: `(path, name)`.
     pub fn default_importers_of(&self, path: &str) -> Res<Vec<(String, String)>> {
-        let file = File::new(0, path.to_owned(), Lang::Js, false, false, "[]");
+        let file = File::new(0, path.to_owned(), Lang::Js, false, false, "[]", &Roots::default());
         self.default_importers(&file)?.into_iter().map(|(id, name)| Ok((self.file(id)?.path.clone(), name))).collect()
     }
 
@@ -308,6 +320,41 @@ mod tests {
         let want = CargoNames { renamed: vec![pair("store", "app_store"), pair("x", "y")], shared: vec![pair("base", "app_core")], ..CargoNames::default() };
         assert_eq!(cargo_names(text), want);
         assert_eq!(cargo_names("[workspace]\nmembers = [\"a\"]\n"), CargoNames::default());
+    }
+
+    #[test]
+    fn a_file_or_folder_named_tests_stays_in_its_crate() {
+        let set = |list: &[&str]| list.iter().map(|d| (*d).to_owned()).collect::<HashSet<_>>();
+        let guess = Roots::default();
+        for (path, want) in [
+            ("crates/app/src/map/tests.rs", vec!["app", "map", "tests"]),
+            ("crates/app/src/tests/orders.rs", vec!["app", "tests", "orders"]),
+            ("crates/app/src/map/tests/orders.rs", vec!["app", "map", "tests", "orders"]),
+            ("crates/app/tests/orders.rs", vec!["app", "orders"]),
+            ("crates/my-app/src/lib.rs", vec!["my_app"]),
+            ("src/a/src/b.rs", vec!["a", "b"]),
+            ("src/map/tests/b.rs", vec!["crate", "map", "tests", "b"]),
+            ("tools/b.rs", vec!["crate", "tools", "b"]),
+        ] {
+            assert_eq!(guess.module(path), (want.into_iter().map(str::to_owned).collect(), 1), "{path}");
+        }
+        // the manifests know better, and a folder of tests with a `main.rs` is a program of its own
+        let roots = Roots { packages: set(&["src/a", "app"]), programs: set(&["app/tests/all", "app/src/bin/x"]) };
+        for (path, want, own) in [
+            ("src/a/tests/b.rs", vec!["a", "b"], 1),
+            ("app/build.rs", vec!["app", "build"], 1),
+            ("app/src/deep/src/b.rs", vec!["app", "deep", "src", "b"], 1),
+            ("app/tests/all/main.rs", vec!["app", "all"], 2),
+            ("app/tests/all/help.rs", vec!["app", "all", "help"], 2),
+            ("app/tests/common/mod.rs", vec!["app", "common"], 1),
+            ("app/src/bin/x/main.rs", vec!["app", "bin", "x"], 3),
+            ("app/src/bin/x/deep.rs", vec!["app", "bin", "x", "deep"], 3),
+            ("app/src/bin/y.rs", vec!["app", "bin", "y"], 1),
+            ("app/src/bin/mod.rs", vec!["app", "bin"], 1),
+        ] {
+            assert_eq!(roots.module(path), (want.into_iter().map(str::to_owned).collect(), own), "{path}");
+        }
+        assert_eq!((roots.crate_of("app/src/x/tests/y.rs"), roots.crate_of("b/src/x/tests/y.rs")), ((Some("app".to_owned()), true), (Some("b".to_owned()), false)));
     }
 
     #[test]

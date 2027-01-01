@@ -132,25 +132,6 @@ Phạm vi mặc định là `user`; `project` ghi vào file cả dự án dùng 
 
 **Chuỗi thiết kế 10 bước.** Khi prompt nhờ viết tài liệu thiết kế ("viết DD", "soạn thiết kế chi tiết", "設計書を作成"; không phải soát, dịch hay vẽ hình) và `chains.design` đang bật, hook mở một chuỗi cho phiên đó. Dòng nhắc mang dấu `thiết kế k/10`, chỉ nêu bước kế tiếp chưa xong, thay cho mục 3 đến 6 ở prompt về thiết kế và khi ghi file. Một bước xong khi hook thấy skill tương ứng được gọi hoặc file tương ứng được ghi; bước thiếu điều kiện thì bỏ qua. Chuỗi đóng khi hết phiên, sau `/clear` hoặc sau 10 lượt không có việc thiết kế; compact giữ chuỗi.
 
-<!-- diagram made by q design diagram from h9-design-chain.vi.json: change the spec and build again, not this block -->
-```mermaid
----
-title: "Chuỗi thiết kế 10 bước"
----
-flowchart TD
-    start(["Prompt nói tới thiết kế"])
-    s12["Bước 1–2: chuẩn bị<br/>• 1 /q-kb:search · có kb.config.json<br/>• 2 /q-write:edit · trước khi ghi"]
-    s36["Bước 3–6: hình, giao diện<br/>• 3 /q-design:diagram<br/>• 4 /q-design:chart · có file CSV<br/>• 5 /q-design:web · có giao diện<br/>• 6 /q-design:print · có in / PDF"]
-    s79["Bước 7–9: sau khi ghi, sửa<br/>• 7 /q-review:design light · vừa ghi tài liệu<br/>• 8 /q-write:edit · vừa ghi file<br/>• 9 cập nhật DD · sửa code, có bảng module ↔ DD"]
-    s10["Bước 10: soát đầy đủ<br/>• /q-review:design · sắp gửi ra ngoài"]
-    done(["Chuỗi đóng"])
-    start --> s12
-    s12 --> s36
-    s36 --> s79
-    s79 --> s10
-    s10 --> done
-```
-
 | Bước | Việc | Điều kiện |
 |---|---|---|
 | 1 | Tra KB: `/q-kb:search` | có `kb.config.json` |

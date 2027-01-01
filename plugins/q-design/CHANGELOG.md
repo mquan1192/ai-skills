@@ -5,51 +5,19 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ## [Unreleased]
 
 ### Added
-- `print`, `deck`: rule P11 (a CHECK) names a font whose characters are stored in the PDF under private-use codes.
-- `print`: class `text` for the cells of a column of sentences: it gets the free width, the short columns fit their longest value and never wrap. Tables of 26 rows or more have lower rows, tables of six columns or more narrower gaps. Rule H20 (a CHECK) names a table that needs the class.
 - `web`: `q design render-check` measures the contrast of the shown text against its real background, in the light and the dark theme (R04), and finds buttons, links and fields without a name for a screen reader (R05), open shadow roots included. A dark theme counts when the page follows the system or a script of the page switches it on; one that the page only prepares gives a CHECK. A page that passed may now exit 1: contrast below 3:1 and a control without a name are FAIL; weaker contrast and text on a picture or a gradient are a CHECK.
 - `web`: `q design render-check --full` also looks at the Tab key (order against the picture, positive `tabindex`, controls it does not reach, focus that does not show: R06), at text enlarged to 150 % (cut off, over each other, sideways scrolling: R07), and at the page in Firefox when it is installed. R06 and R07 are always a CHECK. `--json` lists every item.
 - **`q design shot PAGE.html --before OLD.html`** (or two `.png`) compares before and after at 375 and 1280 px, or at `--width`: the share of changed pixels, the changed regions, and one picture with both sides. `--page full` takes a whole page in one picture.
-- `extract`: works with Playwright itself when `playwright-cli` is not installed: one small script opens the page, takes the same values and closes.
-- `diagram`: `role` on a step of a flow says who does it, as the last line of the box, with a quiet fill per role (`"role_fill": false` for none).
-- **`q design shot FILE`** takes a PNG of a local HTML page, a deck (`--page N` or `all`) or an SVG with the installed browser, offline, so that Claude looks at its work. The skills `web`, `deck`, `chart` and `diagram` name it where they say "look". It never overwrites without `--force`.
-- `chart`: CSV files separated by semicolons or tabs, with a BOM, with a decimal comma or thousands separators. A `NOTE` says how a number such as `1.240` was read when it can mean two values, and names a row that looks like a total.
-- `print`: `q design report-check` finds a total row whose number is not the sum of its column (H19, a CHECK), in Vietnamese, Japanese and English and in both number styles. Columns with a rate, an average, a unit or a text are left out, and tables with "of which" rows or an opening balance; a discount may stand without its minus sign.
-- `print`: `q design report-check` fails when a sentence of the template is still in the report (H21), in the page header too.
-- `diagram`: a `print` line gives the size of the smallest label on A4 portrait, `CHECK` under 7 pt with what to change: only what this drawing has (items, `role`, labels of two lines, columns), and the other `direction` only when it was tried and gives larger text.
-- `deck`: `q design deck-pdf` reports the real text size inside a scaled figure (D24), low contrast (D25), also on coloured table rows, a block over text or two texts over each other (D26) and a nearly empty slide (D27).
-- `chart`: `--highlight NAME` keeps one bar, line or slice in colour and greys the rest; `--drop-total` leaves out a total row, or says that it found none; `--hide-title` for a slide that already has the title; `--width-mm`, `--height-mm`, `--tokens` and `--decimal-comma` as in `svg-chart`.
 
 ### Changed
-- `chart`: horizontal bars give the names up to half of the width and break them between words, never leaving one or two characters alone; a missing value says "no data" on its row, or by name in the note; one series of bars has no scale, because each bar has its value.
 - `web`: `q design render-check` renders the widths at the same time, so the default run takes no longer than before.
-- `chart`: long names wrap; bars whose names still do not fit run to the right, with a `NOTE` (`--horizontal` asks for it and now works); dates are thinned out; names at the ends of lines are spread. A `CHECK` line says which texts still overlap or run out of the picture.
-- `chart`: every bad cell is listed in one run, not only the first. A row with more cells than the header is an error, or a `NOTE` when the extra cells are empty (`a,1,240,`). When the rows need more height than asked, a `NOTE` says so.
-- `svg-chart`: `--decimal-comma` only says how the file is read; the numbers on the chart follow `--lang`.
-- **`diagram`: a flow from top to bottom keeps its main path in one straight column**, short exits beside their decision, returns on an outer lane; decisions are flat hexagons and the gaps are smaller. A purchase flow of 14 steps is 1,015 px high instead of 2,085 and fits one A4 page at 8.6 pt. `"order": "input"` keeps the earlier layout.
-- `diagram`: `flow` takes up to 24 nodes and 36 edges, `er` 16 and 24 (the other types stay at 9 and 12). When a layout has an overlap, 40 other orders are tried before the command gives up; block diagrams gain most.
-- `deck`: number cards of the template have equal width, the unit stands on its own line (`.unit`), little content is centred, a figure and its caption are centred together.
-- **`liquid-glass` is no longer listed in every session.** The router of `q-core` brings it when your message names the effect (liquid glass, kính lỏng, リキッドグラス). It stays silent for most messages that refuse the effect or mean something else of that name, such as a coating, and `/q-design:liquid-glass` works as before. Claude no longer opens it by itself, so without `q-core`, or with the router off, type the command. This frees 192 description characters.
-- `web`: a suggestion of liquid glass names the command to type.
-- `print`, `deck`, `chart`: Liberation Sans stands first in the Latin font stack, before Segoe UI.
-- `web`: a new page about a subject starts from the picture, colours and type of that subject, before the starter tokens.
 
 ### Fixed
 - **`web`: `q design render-check` could make Windows ask another machine for a file** when a page names `//host/…` (a scheme-relative address or a share). The browser now gets `https://host/…`, which is blocked like every other request; `shot` does the same. `report-check` and `html-to-pdf` also refuse `////host/…` (H08).
-- `web`: where the browser counts the border of its window in the size (about 16 px, on Windows), `q design render-check` left a width such as 768 px as "not measured". It now opens the window wider by what was missing.
 - `web`: `q design render-check` said `OK` for an empty file or a page that shows nothing. It is `FAIL R03` now, or `CHECK R03` when a script may fill the page.
 - `--timeout` of `render-check`, `html-to-pdf` and the other commands that start a browser also ends what the browser started. Before, the command waited until that was gone.
-- **`print`, `deck`: digits and hyphens of the PDF were unreadable for some PDF readers** ("SC-001" copied as "SC", a strange sign, "001") on Linux systems where "Segoe UI" gives the font Inter. The templates use no `tabular-nums` and no contextual letters any more; columns still line up.
-- **`extract`: the colour variables of Tailwind 4 pages were lost.** Custom properties are read on `:root`, `:host` and `html`, also inside `@layer`, `@media`, `@supports`, `@container` and `@import`; values under a condition that is not in force (a dark palette) are listed apart.
-- `web`: `q design render-check` said `OK` at 375 px for a page that overflows on a phone, because the browser window is never narrower than 500 px. The page is now measured in a frame of exactly 375 px; when it refuses the frame or behaves differently in it, the line is `CHECK R01`, not `OK`.
-- `diagram`: the number of crossings counts the drawn lines; a state diagram with three crossings said 0.
-- `deck`: the words of `<title>` and `<desc>` of an SVG no longer count for D08.
-- **`print`: a table over several pages printed its grand total at the foot of every page.** It now stands once, after the last row. A report made from an earlier template needs the line `tfoot { display: table-row-group; }` in its CSS.
-- `diagram`: a line could run behind the label of another one while the summary said "no overlap". Labels now look for more spots; when none is free, the warning W05 names both lines and the summary says so.
-- `diagram`: Japanese labels of boxes break between words ("ベンダーに / 調査を依頼する").
-- `diagram`: one label without a free spot no longer costs a flow its straight column; such a drawing was twice as high.
 
-## [4.3.0] - 2026-12-31
+## [4.3.0] - 2027-01-01
 
 ### Added
 - `web`: `q design ui-lint` has 31 rules instead of 28: a page with a dark theme but without the colour lock (QL29), `color-scheme` without `only` (QL30), a theme script that is deferred or stands after the content (QL31).
@@ -58,6 +26,17 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `web`: `examples/app-contrast-light.json` and `app-contrast-dark.json`, the colour pairs of the dashboard sample for `q design contrast-gate`.
 - `deck`, `print`: the slide and page templates carry the colour lock, so a dark-mode extension leaves them alone. They have no theme switch.
 - `liquid-glass`: the sample page has the colour lock and the switch of three positions (auto, light, dark).
+- `print`, `deck`: rule P11 (a CHECK) names a font whose characters are stored in the PDF under private-use codes.
+- `print`: class `text` for the cells of a column of sentences: it gets the free width, the short columns fit their longest value and never wrap. Tables of 26 rows or more have lower rows, tables of six columns or more narrower gaps. Rule H20 (a CHECK) names a table that needs the class.
+- `print`: `q design report-check` finds a total row whose number is not the sum of its column (H19, a CHECK), in Vietnamese, Japanese and English and in both number styles. Columns with a rate, an average, a unit or a text are left out, and tables with "of which" rows or an opening balance; a discount may stand without its minus sign.
+- `print`: `q design report-check` fails when a sentence of the template is still in the report (H21), in the page header too.
+- `extract`: works with Playwright itself when `playwright-cli` is not installed: one small script opens the page, takes the same values and closes.
+- `diagram`: `role` on a step of a flow says who does it, as the last line of the box, with a quiet fill per role (`"role_fill": false` for none).
+- `diagram`: a `print` line gives the size of the smallest label on A4 portrait, `CHECK` under 7 pt with what to change: only what this drawing has (items, `role`, labels of two lines, columns), and the other `direction` only when it was tried and gives larger text.
+- **`q design shot FILE`** takes a PNG of a local HTML page, a deck (`--page N` or `all`) or an SVG with the installed browser, offline, so that Claude looks at its work. The skills `web`, `deck`, `chart` and `diagram` name it where they say "look". It never overwrites without `--force`.
+- `deck`: `q design deck-pdf` reports the real text size inside a scaled figure (D24), low contrast (D25), also on coloured table rows, a block over text or two texts over each other (D26) and a nearly empty slide (D27).
+- `chart`: `--highlight NAME` keeps one bar, line or slice in colour and greys the rest; `--drop-total` leaves out a total row, or says that it found none; `--hide-title` for a slide that already has the title; `--width-mm`, `--height-mm`, `--tokens` and `--decimal-comma` as in `svg-chart`.
+- `chart`: CSV files separated by semicolons or tabs, with a BOM, with a decimal comma or thousands separators. A `NOTE` says how a number such as `1.240` was read when it can mean two values, and names a row that looks like a total.
 
 ### Changed
 - **`liquid-glass`: the glass follows the `color-scheme` of the page (`light-dark()`), no longer the device.** A page that turns dark only by `prefers-color-scheme` must set `color-scheme: only light` on `:root`, and `only dark` inside the media query; `references/css-svg.md` section 2a says what the page has to set.
@@ -65,6 +44,22 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `web`: the small interactions wait for work that the page hands over (`confirm`, `commit`, `act`, `undo`, `fill`): "done" shows only after it succeeded. A failure is shown and announced, and rows come back.
 - `web`: `destroy()` of the small interactions puts the markup back at rest; what the user has done stays.
 - `web`: the dashboard sample has a chart with a scale, dates, a unit and the last value; on a phone the table keeps its action column in view and says that more columns exist.
+- `chart`: horizontal bars give the names up to half of the width and break them between words, never leaving one or two characters alone; a missing value says "no data" on its row, or by name in the note; one series of bars has no scale, because each bar has its value.
+- `chart`: long names wrap; bars whose names still do not fit run to the right, with a `NOTE` (`--horizontal` asks for it and now works); dates are thinned out; names at the ends of lines are spread. A `CHECK` line says which texts still overlap or run out of the picture.
+- `chart`: every bad cell is listed in one run, not only the first. A row with more cells than the header is an error, or a `NOTE` when the extra cells are empty (`a,1,240,`). When the rows need more height than asked, a `NOTE` says so.
+- **`chart`, `svg-chart`: no file name, column names or creation date on the picture any more.** The note under the chart holds what you give in `--source`, plus derived and missing values; file and columns (with `chart` also the date) are in `<metadata>` of the SVG. Without `--source` a `SOURCE` line says that the picture names none.
+- `chart`: a series that stops early is tied to its name with dots; the full line looked like values.
+- `deck-check`: the metadata of a chart no longer counts as text of the slide.
+- `chart`: a line chart whose scale does not start at zero says so in the note; a unit in brackets in the column names ("2025 (MWh)") is not repeated when `--unit` says it.
+- `web`: a dashboard shows what needs action before the charts: on a phone the list of late, failed or waiting cases stands above the first chart; the sample does so at every width. Missing data is explained in words in the plot itself.
+- `svg-chart`: `--decimal-comma` only says how the file is read; the numbers on the chart follow `--lang`.
+- **`diagram`: a flow from top to bottom keeps its main path in one straight column**, short exits beside their decision, returns on an outer lane; decisions are flat hexagons and the gaps are smaller. A purchase flow of 14 steps is 1,015 px high instead of 2,085 and fits one A4 page at 8.6 pt. `"order": "input"` keeps the earlier layout.
+- `diagram`: `flow` takes up to 24 nodes and 36 edges, `er` 16 and 24 (the other types stay at 9 and 12). When a layout has an overlap, 40 other orders are tried before the command gives up; block diagrams gain most.
+- `deck`: number cards of the template have equal width, the unit stands on its own line (`.unit`), little content is centred, a figure and its caption are centred together.
+- **`liquid-glass` is no longer listed in every session.** The router of `q-core` brings it when your message names the effect (liquid glass, kính lỏng, リキッドグラス). It stays silent for most messages that refuse the effect or mean something else of that name, such as a coating, and `/q-design:liquid-glass` works as before. Claude no longer opens it by itself, so without `q-core`, or with the router off, type the command. This frees 192 description characters.
+- `web`: a suggestion of liquid glass names the command to type.
+- `print`, `deck`, `chart`: Liberation Sans stands first in the Latin font stack, before Segoe UI.
+- `web`: a new page about a subject starts from the picture, colours and type of that subject, before the starter tokens.
 - Bundle version 4.3.0.
 
 ### Fixed
@@ -73,6 +68,15 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `web`: Stop and Cancel also work when the running step ignores the signal. The bar for unsaved changes sees radio buttons and lists with several choices.
 - `web`: the names of the sidebar button and of a figure link contain their visible text; controls of the dashboard, landing and effects samples are at least 44 px high on touch screens; the placeholder text has enough contrast.
 - `deck`: six colours of the template that were written in place are variables. The skill says that `render-check` is not a check of a deck.
+- **`print`: a table over several pages printed its grand total at the foot of every page.** It now stands once, after the last row. A report made from an earlier template needs the line `tfoot { display: table-row-group; }` in its CSS.
+- **`print`, `deck`: digits and hyphens of the PDF were unreadable for some PDF readers** ("SC-001" copied as "SC", a strange sign, "001") on Linux systems where "Segoe UI" gives the font Inter. The templates use no `tabular-nums` and no contextual letters any more; columns still line up.
+- **`extract`: the colour variables of Tailwind 4 pages were lost.** Custom properties are read on `:root`, `:host` and `html`, also inside `@layer`, `@media`, `@supports`, `@container` and `@import`; values under a condition that is not in force (a dark palette) are listed apart.
+- `web`: `q design render-check` said `OK` at 375 px for a page that overflows on a phone, because the browser window is never narrower than 500 px. The page is now measured in a frame of exactly 375 px; when it refuses the frame or behaves differently in it, the line is `CHECK R01`, not `OK`.
+- `diagram`: the number of crossings counts the drawn lines; a state diagram with three crossings said 0.
+- `diagram`: a line could run behind the label of another one while the summary said "no overlap". Labels now look for more spots; when none is free, the warning W05 names both lines and the summary says so.
+- `diagram`: Japanese labels of boxes break between words ("ベンダーに / 調査を依頼する").
+- `diagram`: one label without a free spot no longer costs a flow its straight column; such a drawing was twice as high.
+- `deck`: the words of `<title>` and `<desc>` of an SVG no longer count for D08.
 
 ## [4.2.0] - 2026-12-28
 

@@ -8,8 +8,8 @@
       "bytes": 836
     },
     "CHANGELOG.md": {
-      "sha256": "e17353a406a32294ef6819230abeb34d663050dc1f89b80e6c9882119d6b7c9f",
-      "bytes": 4343
+      "sha256": "df6df47e3588f56664c9500fad81cb0cafd77902dbb74779da8e17e24e42e887",
+      "bytes": 4278
     },
     "README.en.md": {
       "sha256": "38380ee416fac59a1ef0c4944a4ac58a0e255894ba4a9a9be1cc922fbefeb842",
@@ -44,7 +44,7 @@
       "bytes": 2987
     },
     "skills/web/SKILL.md": {
-      "sha256": "b48f019291401e813ea7df0a01bebf3d119d688334ec59bb6b0ea2e9923fd7f5",
+      "sha256": "6d6366a25f327161e714630d055ad6c733b05657972013295dda586d365f63a1",
       "bytes": 5323
     },
     "skills/web/references/finding-format.md": {

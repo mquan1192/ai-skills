@@ -90,7 +90,7 @@ Chi tiết: [README skill web](skills/web/README.md), [README skill print](skill
 - [ ] Trong phiên mới, gõ `/q-design`; có đủ bảy skill.
 - [ ] `q design diagram --example flow` in một spec JSON mẫu.
 - [x] Ba mẫu của `print` và `deck` đã in thật bằng Chromium trên Linux với chữ Việt, Nhật, Anh, đã xem từng trang (22/12/2026).
-- [x] Trong `rust/`: `cargo test --locked -p qdesign` → 142 test đạt (Linux, 31/12/2026).
+- [x] Trong `rust/`: `cargo test --locked -p qdesign` → 145 test đạt (Linux, 31/12/2026).
 
 ### Gỡ
 
@@ -103,7 +103,7 @@ Chi tiết: [README skill web](skills/web/README.md), [README skill print](skill
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 1.092 (`web` 235, `print` 237, `deck` 259, `chart` 172, `diagram` 189); không tính `liquid-glass` (router đưa vào), `extract` | `qdev budget-check --plugin plugins/q-design` (trong repo; đo 31/12/2026) |
-| Khi gọi (file `SKILL.md`) | `web` 6.960 byte · `print` 6.196 · `deck` 6.280 · `chart` 5.476 · `extract` 5.916 · `diagram` 6.525 · `liquid-glass` 8.538 | `wc -c` |
+| Khi gọi (file `SKILL.md`) | `web` 6.960 byte · `print` 6.196 · `deck` 6.280 · `chart` 5.879 · `extract` 5.916 · `diagram` 6.525 · `liquid-glass` 8.538 | `wc -c` |
 | Hook | Không in gì | như trên |
 
 ## 🔒 An toàn

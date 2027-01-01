@@ -272,6 +272,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         out: out_file.clone(),
         unit: g("unit").to_owned(),
         source: String::new(),
+        trace: String::new(),
         lang: lang_of(&a).to_owned(),
         tokens: a.value("tokens").map(str::to_owned),
         width_mm,
@@ -302,16 +303,14 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         Err(e) => return input_error(&e),
     };
     let used = match &loaded {
-        Some(d) => format!("{}, {}", p.x, d.ys.join(", ")),
+        Some(_) => format!("{}, {}", p.x, p.y.split(',').map(text::strip).collect::<Vec<_>>().join(", ")),
         None => format!("{}, {}, {}", p.x, g("start"), g("end")),
     };
     let [w_source, w_made, _, w_cols] = words(lang_of(&a));
-    let src = match a.value("source").filter(|s| !s.is_empty()) {
-        Some(s) => s.to_owned(),
-        None => format!("{w_source}: {} · {w_cols}: {used}", svg_chart::basename(g("data"))),
-    };
-    let made = format!("{w_made} {}", Clock::system().today_iso());
-    p.source = std::iter::once(src).chain([made]).chain(about).collect::<Vec<_>>().join(" · ");
+    let src = text::strip(a.value("source").unwrap_or("")).to_owned();
+    let today = Clock::system().today_iso();
+    p.trace = format!("{w_source}: {} · {w_cols}: {used} · {w_made} {today}", svg_chart::basename(g("data")));
+    p.source = std::iter::once(src).filter(|s| !s.is_empty()).chain(about).collect::<Vec<_>>().join(" · ");
     if let Some(dir) = qlib::fs::abspath(Path::new(&out_file)).parent() {
         std::fs::create_dir_all(dir)?;
     }
@@ -320,8 +319,9 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         None => svg_chart::run_gantt(&p, &tasks)?,
     };
     if rc == 0 {
+        svg_chart::say_source(a.value("source").unwrap_or(""));
         let (cats, series) = loaded.map_or((tasks.len(), 0), |d| (d.labels.len(), d.ys.len()));
-        out::line(&format!("OK: {out_file} ({ty}, {cats} categories, {series} series) · {}", p.source));
+        out::line(&format!("OK: {out_file} ({ty}, {cats} categories, {series} series) · {}", p.trace));
     }
     Ok(rc)
 }
@@ -357,6 +357,55 @@ mod tests {
         }
         let (_, svg) = chart(csv, &["--type", "bar", "--x", "k", "--y", "v", "--lang", "ja"]);
         assert!(svg.contains(">1,234,567<") && svg.contains(">120.5<") && svg.contains("IPAexGothic"), "{svg}");
+    }
+
+    #[test]
+    fn the_picture_names_no_file_of_its_own_accord() {
+        let drawn = |svg: &str| svg.split("</metadata>").nth(1).unwrap().to_owned();
+        let args = ["--type", "bar", "--x", "k", "--y", "v", "--lang", "ja"];
+        let (out, (code, svg)) = {
+            let (out, r) = { let mut r = (1, String::new()); let o = qlib::out::capture(|| { r = chart(b"k,v\na,1\nb,2\n", &args); r.0 }); (o.0, r) };
+            (out, r)
+        };
+        assert!(code == 0 && out.contains("SOURCE: not on the picture"), "{out}");
+        assert!(svg.contains("<metadata>出典: data.csv · 列: k, v · 作成 "), "{svg}");
+        assert!(!drawn(&svg).contains("data.csv") && !drawn(&svg).contains("作成") && !drawn(&svg).contains("出典"), "{svg}");
+        // what was derived or is missing is still said, and the words of the user stand alone
+        let gap = ["--type", "line", "--x", "k", "--y", "v", "--lang", "en", "--allow-gaps"];
+        assert!(drawn(&chart(b"k,v\na,0\nb,\nc,2\n", &gap).1).contains(">No data: b<"));
+        let named = [&args[..], &["--source", "出典: 窓口記録 2026年11月"]].concat();
+        assert!(drawn(&chart(b"k,v\na,1\n", &named).1).contains(">出典: 窓口記録 2026年11月<"));
+        let pie = ["--type", "pie", "--x", "k", "--y", "v", "--lang", "en"];
+        assert!(drawn(&chart(b"k,v\na,1\nb,3\n", &pie).1).contains(">% computed from the data<"));
+    }
+
+    #[test]
+    fn the_unit_is_said_once_and_a_cut_scale_is_named() {
+        let data = "m;2025 (MWh);2026 (MWh)\nT1;42,6;41,2\nT2;63,8;\nT3;50,2;46,8\n".as_bytes();
+        let args = ["--type", "line", "--x", "m", "--y", "2025 (MWh),2026 (MWh)", "--lang", "vi", "--allow-gaps", "--decimal-comma"];
+        let (code, svg) = chart(data, &[&args[..], &["--unit", "MWh", "--highlight", "2026 (MWh)"]].concat());
+        assert_eq!(code, 0);
+        assert!(svg.contains("m, 2025 (MWh), 2026 (MWh) · tạo") && svg.contains(">2025<") && svg.contains(">2026<") && svg.contains("Không có số liệu: T2 (2026) · Trục đứng bắt đầu từ 40"), "{svg}");
+        // another unit, or names that would be the same: untouched
+        assert!(chart(data, &[&args[..], &["--unit", "kWh"]].concat()).1.contains(">2025 (MWh)<"));
+        let twin = b"m;a (t);a\nT1;0;2\nT2;2;3\n";
+        let (_, svg) = chart(twin, &["--type", "line", "--x", "m", "--y", "a (t),a", "--unit", "t", "--lang", "en"]);
+        assert!(svg.contains(">a (t)<") && !svg.contains("starts at"), "{svg}");
+        // the full name of one series is never taken for the other one: the accent is the first palette colour
+        let accent = |y: &str| {
+            let (_, svg) = chart(twin, &["--type", "line", "--x", "m", "--y", y, "--unit", "t", "--lang", "en", "--highlight", "a (t)"]);
+            svg.lines().any(|l| l.contains("#1758c7") && l.contains(">a (t)<"))
+        };
+        assert!(accent("a (t),a") && accent("a,a (t)"));
+        // a series that stops early is tied to its name with dots, not with a line that reads as values
+        let args = ["--type", "line", "--x", "m", "--y", "a,b", "--lang", "en", "--allow-gaps"];
+        let (_, svg) = chart(b"m,a,b\nT1,5,8\nT2,4,9\x01\nT3,6,\n", &args);
+        assert_eq!(svg, "", "a control character is no number");
+        let (_, svg) = chart(b"m,a,b\nT1\x01,5,8\nT2,4,9\nT3,6,\n", &args);
+        assert!(svg.contains("stroke-dasharray=\"0.01 1.4\"") && !svg.contains('\x01'), "{svg}");
+        // a scale that ends below zero is cut as well
+        let (_, svg) = chart(b"m,v\nT1,-50\nT2,-48\nT3,-49\n", &["--type", "line", "--x", "m", "--y", "v", "--lang", "en"]);
+        assert!(svg.contains("Vertical axis from -50") && svg.contains("without 0"), "{svg}");
     }
 
     #[test]

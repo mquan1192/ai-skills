@@ -248,7 +248,7 @@ impl Scan {
             if let Some(h) = &mut self.heading {
                 h.push_str(s);
             }
-            let named = self.svg_depth > 0 && self.stack.iter().any(|(t, _)| t == "title" || t == "desc");
+            let named = self.svg_depth > 0 && self.stack.iter().any(|(t, _)| matches!(t.as_str(), "title" | "desc" | "metadata"));
             if let Some(slide) = self.slides.last_mut() {
                 if named { &mut slide.hidden } else { &mut slide.text }.push(s.to_owned());
             }
@@ -779,7 +779,7 @@ mod tests {
         let run = |visible: &str, desc: &str| -> Result<Vec<&'static str>, QErr> {
             let page = format!(
                 "<html lang=vi><title>t</title><style>@page{{size:16in 9in}}</style><section class=slide><h2>Lỗi giảm</h2>\
-                 <svg><title>Lỗi</title><desc>{desc}</desc><text>{visible}</text></svg></section>"
+                 <svg><title>Lỗi</title><desc>{desc}</desc><metadata>{desc}</metadata><text>{visible}</text></svg></section>"
             );
             let mut found = Vec::new();
             check_html("d.html", &page, 0.0, false, &mut found)?;

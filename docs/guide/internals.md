@@ -35,13 +35,13 @@ File nguồn trong ngoặc.
 | 🔒 Tải có kiểm | SHA-256 lấy từ gói, không lấy từ nơi tải; file lệch không bao giờ được cài, chương trình cũ vẫn giữ (`plugins/q-core/boot/q-boot.sh`) |
 | 🔒 Quét từ riêng tư | Quét thư mục, zip, Office, chương trình, lịch sử git; chỉ in `term#n`, không in chính từ đó (`rust/crates/qdev/src/scan_terms.rs`) |
 | 🌐 Render không ra mạng | Trình duyệt chạy với DNS trỏ "không tìm thấy" và proxy không dùng được; HTML tải từ mạng thì dừng, không ghi gì (`rust/crates/qdesign/src/html_to_pdf.rs`, `deck_pdf.rs`) |
-| 📏 Ngân sách mô tả | Trần ký tự: mỗi skill 600, mỗi gói 1.800, cả bộ 5.200; tối đa 14 gói và 72 skill; chỉ mô tả của skill tự gọi tính vào trần ký tự (`tools/budget.json`) |
+| 📏 Ngân sách mô tả | Trần ký tự: mỗi skill 600, mỗi gói 1.800, cả bộ 5.200; tối đa 14 gói và 73 skill; chỉ mô tả của skill tự gọi tính vào trần ký tự (`tools/budget.json`) |
 | 📦 Cài có hoàn tác | Chạy thử mặc định, sao lưu trước khi ghi, `q setup rollback` (`rust/crates/qsetup`) |
 | 🧭 Bí danh tên cũ | `shared/rename-map.json` ghi mọi tên cũ kèm tên mới; doctor dùng bảng này để báo tên cũ còn trong dự án |
 
 ## Chi phí ngữ cảnh
 
-Mô tả của skill tự động và luật trong `CLAUDE.md` được nạp vào mọi phiên, kể cả khi không dùng tới. Bật hết các gói thì phần này là 5.152 ký tự mô tả (trần 5.200) và 900 ký tự luật (trần 1.600). Luật chỉ được ghi bởi các bộ cài mà bạn chạy (`q setup`). Gói đang tắt không tốn gì. Skill chỉ gõ tay và skill do router đưa vào thì không tính ở đây; skill do router đưa vào tốn khoảng 1.500 đến 2.000 token khi tới, tối đa năm skill mỗi ngữ cảnh.
+Mô tả của skill tự động và luật trong `CLAUDE.md` được nạp vào mọi phiên, kể cả khi không dùng tới. Bật hết các gói thì phần này là 5.189 ký tự mô tả (trần 5.200) và 900 ký tự luật (trần 1.600). Luật chỉ được ghi bởi các bộ cài mà bạn chạy (`q setup`). Gói đang tắt không tốn gì. Skill chỉ gõ tay và skill do router đưa vào thì không tính ở đây; skill do router đưa vào tốn khoảng 1.500 đến 2.000 token khi tới, tối đa năm skill mỗi ngữ cảnh.
 
 | Gói | Mô tả skill | Luật `CLAUDE.md` | Cộng |
 |---|---:|---:|---:|
@@ -50,11 +50,11 @@ Mô tả của skill tự động và luật trong `CLAUDE.md` được nạp v�
 | `q-code` | 707 | 0 | 707 |
 | `q-review` | 773 | 0 | 773 |
 | `q-flow` | 296 | 277 | 573 |
-| `q-kb` | 484 | 0 | 484 |
+| `q-kb` | 521 | 0 | 521 |
 | `q-core` | 0 | 339 | 339 |
 | `q-lang`, `q-stack` và bốn gói tùy chọn | 0 | 0 | 0 |
 
-Đo bằng `qdev budget-check` ngày 31/12/2026.
+Đo bằng `qdev budget-check` ngày 01/01/2027.
 
 ## Thời gian của hook
 

@@ -89,6 +89,19 @@ Nằm trong `q`, không dùng mạng, chỉ đọc cây mã nguồn. Đọc C / 
 - `q kb search` in thêm dòng `code:` cho hàm có tên, chữ ký, chú thích hoặc thân hàm hợp câu hỏi. Hỏi theo tên thì gần như luôn ra; hỏi bằng mô tả thì khoảng 6 trên 10 câu có hàm đúng trong năm dòng đầu (57 câu thử trên hai repo), nên vẫn cần grep. Từ khóa tiếng Anh ra tốt hơn câu dài.
 - Không cần phần này: `"skip_code_index": true` trong `.qkb/config.json`.
 
+## Bản đồ dự án (beta, `q kb overview`)
+
+Một trang HTML để hiểu cả dự án lớn, mở bằng trình duyệt, không cần mạng. Nhờ Claude: "làm trang bản đồ dự án". Trang có:
+
+- **Bản đồ**: mỗi ô là một phần (gói hoặc thư mục), các phần thường dùng phần ở tầng dưới. Bấm vào ô để hiện đường nối của riêng ô đó và xem phần đó làm gì, dùng ai, ai dùng nó, file chính, hàm được dùng nhiều, test, tài liệu nói về nó.
+- **Luồng chạy**: từng bước của một việc, mỗi bước trỏ tới file và dòng.
+- **Lộ trình đọc**: nên đọc file nào trước và vì sao; dấu đã đọc nhớ trên máy bạn.
+- **Chỗ chưa có tài liệu**: thư mục code chưa trang nào nói tới, nơi được dùng nhiều đứng trước.
+
+Số liệu và liên kết do lệnh tính từ chỉ mục và file khai báo gói (`Cargo.toml`, `package.json`, `go.mod`, `pom.xml`, `build.gradle`, `pyproject.toml`, `composer.json`, `.csproj`). Câu tóm tắt, luồng chạy và lộ trình đọc do Claude viết vào `.qkb/overview.json`; file này nên đưa vào git để lần sau chỉ sửa chỗ đã đổi. Chạy lại lệnh thì số dòng được tính lại, và file hay hàm không còn nữa được báo ra.
+
+Giới hạn của bản beta: liên kết đọc từ chữ trong code nên có thể sót, nét đứt là đoán theo tên; lời gọi qua mạng, qua cấu hình hoặc từ repo khác không thấy. Tối đa 80 phần có code, các gói nhỏ nhất gom vào một ô. Trang chứa tên file, tên hàm và câu đầu của tài liệu, chú thích; thứ trông như mật khẩu hay khóa luôn được che, nhưng vẫn nên xem lại trước khi gửi ra ngoài.
+
 ## Câu hỏi mẫu, dấu nguồn và việc còn thiếu
 
 - **Câu hỏi mẫu**: dòng ẩn `<!-- kb-ask: … -->` dưới tiêu đề ghi những câu mà mục đó trả lời, `<!-- kb-words: … -->` ghi tên gọi khác. Chỉ dùng để tìm, không lệnh nào in ra. `/q-kb:update` viết chúng cho trang mới; `/q-kb:update asks` thêm cho trang cũ. Trên bộ 120 câu của repo, mục đúng đứng đầu tăng từ 84 lên 102 câu.
@@ -117,10 +130,10 @@ Nhắc tra KB (mục `kb-first`) chỉ chạy với câu hỏi không mở đầ
 
 | Lớp | Luôn bật | Khi kích hoạt | Cách đo lại |
 |---|---|---|---|
-| Mô tả skill | 484 ký tự (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` (365) và `q-kb:request` (287) chỉ gọi tay nên không nằm trong ngữ cảnh; trần 1.800 áp cho phần luôn bật | 0 | `qdev budget-check --plugin plugins/q-kb` (chạy trong repo) |
+| Mô tả skill | 521 ký tự (`q-kb:search` 260, `q-kb:index` 261); `q-kb:update` (365) và `q-kb:request` (287) chỉ gọi tay nên không nằm trong ngữ cảnh; trần 1.800 áp cho phần luôn bật | 0 | `qdev budget-check --plugin plugins/q-kb` (chạy trong repo) |
 | Rule nạp sẵn | 0 (bản v1: 921 byte) | 0 | như trên |
 | Hook | 0 khi không có gì để báo | ≤ 200 ký tự lúc mở phiên; ≤ 200 ký tự mỗi lượt (router `q-core`) | `cargo test -p qhook` (trong `rust/`) |
-| File skill (`SKILL.md`) | 0 | `q-kb:search` 8.089 byte · `q-kb:update` 6.835 byte · `q-kb:index` 5.501 byte · `q-kb:request` 2.899 byte; 8 file tham chiếu của `q-kb:update` từ 1.225 đến 7.958 byte, chỉ đọc file của chế độ đang chạy | `wc -c` |
+| File skill (`SKILL.md`) | 0 | `q-kb:search` 8.089 byte · `q-kb:update` 6.835 byte · `q-kb:index` 5.745 byte · `q-kb:request` 2.899 byte; 8 file tham chiếu của `q-kb:update` từ 1.225 đến 7.958 byte, chỉ đọc file của chế độ đang chạy | `wc -c` |
 
 ## Nâng cấp và chuyển từ tên cũ
 

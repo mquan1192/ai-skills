@@ -62,7 +62,10 @@ pub struct Params {
     pub title: String,
     pub out: String,
     pub unit: String,
+    /// The note on the picture: `--source` in the reader's words, and what was derived. Empty: nothing is drawn.
     pub source: String,
+    /// Where the numbers come from (file, columns): kept in `<metadata>`, never drawn.
+    pub trace: String,
     pub lang: String,
     pub tokens: Option<String>,
     pub width_mm: f64,
@@ -87,8 +90,9 @@ type InputError = String;
 
 // ---------------------------------------------------------------------------------------------- shared helpers
 
-/// `xml.sax.saxutils.escape` (`&`, `<`, `>` only).
+/// `&`, `<`, `>`; control characters, which XML does not allow, are left out.
 pub fn xml_escape(s: &str) -> String {
+    let s: String = s.chars().filter(|c| !c.is_control() || matches!(c, '\t' | '\n' | '\r')).collect();
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
@@ -230,6 +234,20 @@ pub(crate) struct Loaded {
     dropped: Vec<String>,
 }
 
+/// `2025 (MWh)` -> `2025` when the chart says the unit once above the plot and the names stay different.
+fn without_unit(ys: Vec<String>, unit: &str) -> Vec<String> {
+    let bare = |y: &str| -> Option<String> {
+        let (name, end) = [('(', ')'), ('（', '）')]
+            .iter()
+            .find_map(|(a, b)| y.strip_suffix(*b).and_then(|r| r.rsplit_once(*a)))
+            .map(|(n, e)| (text::strip(n), text::strip(e)))?;
+        (end == unit && !name.is_empty()).then(|| name.to_owned())
+    };
+    let short: Vec<String> = ys.iter().map(|y| bare(y).unwrap_or_else(|| y.clone())).collect();
+    let same = short.iter().enumerate().any(|(k, y)| short.iter().skip(k + 1).any(|z| z == y));
+    if unit.is_empty() || ys.len() < 2 || same { ys } else { short }
+}
+
 /// Read the columns of `p`; the notes say what was assumed about the file.
 pub(crate) fn load(p: &Params, notes: &mut Vec<String>) -> Result<Loaded, InputError> {
     let ys: Vec<String> = p.y.split(',').map(|c| text::strip(c).to_owned()).filter(|c| !c.is_empty()).collect();
@@ -255,6 +273,7 @@ pub(crate) fn load(p: &Params, notes: &mut Vec<String>) -> Result<Loaded, InputE
     if (p.ty == "bar" || p.ty == "stacked") && series.iter().flatten().any(|v| v.is_some_and(|v| v < 0.0)) {
         return Err("negative values: use a line chart, or a chart made for gains and losses".into());
     }
+    let ys = without_unit(ys, &p.unit);
     Ok(Loaded { labels, ys, series, texts, gaps, dropped })
 }
 
@@ -451,23 +470,31 @@ fn missing_text(p: &Params, d: &Loaded) -> String {
     format!("{first}: {}", names.join(", "))
 }
 
-/// The source note: `--source`, or the file and its columns; plus the values that are missing, unless the drawing says it.
+/// The note: `--source`, plus the values that are missing, unless the drawing says it. No file name of its own accord:
+/// a reader of the report does not know the file.
 fn note_text(p: &Params, d: &Loaded, drawn: bool) -> String {
-    let w = words(&p.lang);
-    let mut note = if p.source.is_empty() {
-        let mut cols = vec![p.x.clone()];
-        cols.extend(d.ys.iter().cloned());
-        format!("{}: {} · {}: {}", w.source, basename(&p.data), w.columns, cols.join(", "))
-    } else {
-        p.source.clone()
-    };
+    let mut parts = vec![p.source.clone()];
     if d.gaps > 0 && !drawn {
-        note.push_str(&format!(" · {}", missing_text(p, d)));
+        parts.push(missing_text(p, d));
     }
     if !d.dropped.is_empty() {
-        note.push_str(&format!(" · {}: {}", w.dropped, d.dropped.join(", ")));
+        parts.push(format!("{}: {}", words(&p.lang).dropped, d.dropped.join(", ")));
     }
-    note
+    parts.retain(|s| !s.is_empty());
+    parts.join(" · ")
+}
+
+/// `Source: orders.csv · columns: month, total`, in the language of the chart.
+fn trace_text(lang: &str, data: &str, cols: &str) -> String {
+    let w = words(lang);
+    format!("{}: {} · {}: {cols}", w.source, basename(data), w.columns)
+}
+
+/// Said when a chart has no `--source`, so that a report does not lose its source by accident.
+pub(crate) fn say_source(given: &str) {
+    if text::strip(given).is_empty() {
+        out::line("SOURCE: not on the picture (file and columns are in its metadata); when the reader needs it, add --source with the name the reader knows");
+    }
 }
 
 /// The colour of each bar, line and slice.
@@ -489,7 +516,9 @@ impl Paint {
             return Err("--highlight leaves the other series in one grey, and more than two cannot be told apart then: use it on a line chart or on one or two series".into());
         }
         let names = if by_row { &d.labels } else { &d.ys };
-        match names.iter().position(|l| l == name) {
+        let full = |l: &str| !by_row && without_unit(vec![name.to_owned(), String::new()], &p.unit).first().is_some_and(|n| n == l);
+        // the name as it stands wins over the name without its unit
+        match names.iter().position(|l| l == name).or_else(|| names.iter().position(|l| full(l))) {
             Some(i) if by_row => paint(Some((Some(i), None))),
             Some(k) => paint(Some((None, Some(k)))),
             None => Err(format!("--highlight \"{name}\" is none of: {}", names.join(", "))),
@@ -605,6 +634,21 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens, notes: &mut Vec<String>) -> Re
     let ticks = nice_ticks(lo, hi, 5.0);
     let vmin = ticks.first().copied().unwrap_or(0.0);
     let vmax = ticks.last().copied().unwrap_or(1.0);
+    if !bars && (vmin > 0.0 || vmax < 0.0) {
+        // a cut scale makes differences look larger: said on the picture, not only in the reply
+        let (from, to) = (fmt(vmin, m), fmt(vmax, m));
+        let said = match (p.lang.as_str(), vmin > 0.0) {
+            ("vi", true) => format!("Trục đứng bắt đầu từ {from}"),
+            ("ja", true) => format!("縦軸は{from}から"),
+            (_, true) => format!("Vertical axis starts at {from}"),
+            ("vi", false) => format!("Trục đứng từ {from} đến {to}, không có số 0"),
+            ("ja", false) => format!("縦軸は{from}から{to}まで、0を含まない"),
+            (_, false) => format!("Vertical axis from {from} to {to}, without 0"),
+        };
+        let all = [note_text(p, d, false), said].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
+        f.note = wrap_note(&all, size, f.width);
+        f.note_h = f.note.len() as f64 * lh;
+    }
     let (keys, legend_h) = if bars { legend(&f, &d.ys, &paint, f.title_h) } else { (String::new(), 0.0) };
     let left = ticks.iter().map(|t| text_width(&fmt(*t, m), size)).fold(f64::NEG_INFINITY, f64::max) + size * 1.2;
     let mut right = size * 1.5;
@@ -638,7 +682,7 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens, notes: &mut Vec<String>) -> Re
         notes.push(format!("{n} names do not fit under the axis: every {} is written, all points are drawn", ordinal(axis.step)));
     }
     // the names, then the note (its first line is part of the 4.2)
-    let bottom = size * 4.2 + (axis.rows() - 1) as f64 * lh + f.note.len().saturating_sub(1) as f64 * lh;
+    let bottom = size * if f.note.is_empty() { 2.8 } else { 4.2 } + (axis.rows() - 1) as f64 * lh + f.note.len().saturating_sub(1) as f64 * lh;
     let plot_h = f.height - top - bottom;
     if plot_h < 15.0 {
         return Err(small());
@@ -775,8 +819,10 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens, notes: &mut Vec<String>) -> Re
         for e in &names {
             let mid = e.y + e.h / 2.0;
             if moved(e) {
+                // dotted where the series stops early: a full line would read as values
+                let dots = if e.from.0 < last - 0.01 { " stroke-linecap=\"round\" stroke-dasharray=\"0.01 1.4\"" } else { "" };
                 o.push(format!(
-                    "<polyline fill=\"none\" stroke=\"{}\" stroke-width=\"0.25\" points=\"{:.2},{:.2} {:.2},{mid:.2} {:.2},{mid:.2}\"/>",
+                    "<polyline fill=\"none\" stroke=\"{}\" stroke-width=\"0.25\"{dots} points=\"{:.2},{:.2} {:.2},{mid:.2} {:.2},{mid:.2}\"/>",
                     paint.fill(e.series, 0),
                     e.from.0 + size * 0.35,
                     e.from.1,
@@ -859,6 +905,10 @@ fn write(p: &Params, draw: impl FnOnce(&Tokens) -> Result<(String, String), Inpu
             out::line(&format!("svg_chart: {m}"));
             return Ok(1);
         }
+    };
+    let svg = match p.trace.as_str() {
+        "" => svg,
+        t => svg.replacen("</desc>\n", &format!("</desc>\n<metadata>{}</metadata>\n", xml_escape(t)), 1),
     };
     let folder = qlib::fs::abspath(Path::new(&p.out));
     if let Some(dir) = folder.parent() {
@@ -960,7 +1010,8 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         title: g("title"),
         out: g("out"),
         unit: g("unit"),
-        source: g("source"),
+        source: text::strip(&g("source")).to_owned(),
+        trace: trace_text(a.value("lang").unwrap_or("en"), &g("data"), &format!("{}, {}", g("x"), g("y"))),
         lang: a.value("lang").unwrap_or("en").to_owned(),
         tokens: a.value("tokens").map(str::to_owned),
         width_mm: float_opt(&a, "width-mm", 160.0)?,
@@ -974,7 +1025,11 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         hide_title: a.flag("hide-title"),
         force: a.flag("force"),
     };
-    run(&p)
+    let rc = run(&p)?;
+    if rc == 0 {
+        say_source(&p.source);
+    }
+    Ok(rc)
 }
 
 #[cfg(test)]

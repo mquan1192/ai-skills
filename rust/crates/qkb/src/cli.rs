@@ -9,7 +9,7 @@ use crate::core::{
 use crate::engine::{self, Search, Walk};
 use crate::gist::one_line;
 use crate::semantic::{self, Review};
-use crate::{benchmark, brief, context, exports, ingest, migrate, ops, pending, reports, router, sources, usage, vectors};
+use crate::{benchmark, brief, context, exports, ingest, migrate, ops, overview, pending, reports, router, sources, usage, vectors};
 use qlib::args::{self, Args, Opt, Pos, Spec};
 use qlib::err::QErr;
 use qlib::pyjson::{self, Opts, Value};
@@ -78,6 +78,8 @@ const COMMANDS: &[Command] = commands! {
     "export", "Bounded offline JSON/GraphML/Mermaid/HTML export",
         [TOP, DEPTH, Opt::value("kind").choices(&["json", "graphml", "mermaid", "html"]).help("Default html"),
          Opt::value("node").help("Start node")], [];
+    "overview", "Beta: one offline page of the whole project: its parts, who uses whom, their files, tests and pages, and what no page describes",
+        [Opt::flag("worksheet").help("First create .qkb/overview.json, or add the parts that it lacks: there a reader writes summaries, flows and the reading route")], [];
     "benchmark", "Run labeled local retrieval benchmark against a text baseline", [],
         [Pos::one("questions").help("Repository-relative JSON file containing labeled questions")];
     "backup", "Create a consistent SQLite backup inside .qkb/backups", [], [];
@@ -518,6 +520,10 @@ fn emit(mut data: Row, call: &Call, cfg: &Cfg) -> Res<()> {
         out::line(&pending::render(&data, limit));
         return Ok(());
     }
+    if call.command == "overview" && !call.json() && !data.contains_key("error") {
+        out::line(&overview::render(&data, limit));
+        return Ok(());
+    }
     let listed = matches!(call.command, "search" | "query") && data.contains_key("results") || call.command == "changes";
     let text = if listed && !call.json() && !data.contains_key("error") {
         render_summary(&data, call, limit)
@@ -702,6 +708,7 @@ fn run(call: &Call, store: &Store, top: usize, depth: usize) -> Res<Row> {
         "export" => {
             exports::export_graph(store, args.value("kind").unwrap_or("html"), args.value("node"), top, depth).map(row)
         }
+        "overview" => overview::overview(store, args.flag("worksheet")),
         "benchmark" => benchmark::run(store, word("questions")).map(row),
         "backup" => {
             let out = format!(".qkb/backups/index-{}.sqlite3", now().replace(':', "").replace('+', "_"));

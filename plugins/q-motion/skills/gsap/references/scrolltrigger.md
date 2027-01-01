@@ -23,6 +23,8 @@
 - *What changes in it at each step?* Every step changes something the reader can see without the text: colour, amount, position, a part that appears. Take the changes from the words of the content ("smoke starts" shows smoke), never invent facts.
 - *Where are we?* One quiet scale with the real quantity of the content (time, distance, temperature, amount), marked at the current step.
 
+**Read from a distance.** In the pinned scene the name of the step is the largest text, about 32 px or more on a desktop, its facts 18 px or more; the section title stays smaller than the step. The page title is much larger than that (about 56 px or more on a desktop, two or three lines). Use one typeface with character whose file is in the project or can be added to it, also for Vietnamese; without one, the heavy weight of the sans, never the browser's default serif. Give the sections different grounds (light, dark, a colour of the subject) and let the other sections show the subject too, not only cards of text.
+
 Take the colours and the type from the subject and use them for the whole page; starter tokens and a theme switch come after this, not instead of it. A step that has only text in the source stays a normal section: do not pin it.
 
 ## 4. Refresh and layout

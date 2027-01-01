@@ -151,6 +151,8 @@ mod tests {
             ("| AC-1 | Not met | src/lib.rs:7 |\nPASS\n", "1 row(s) or item(s) are open"),
             ("| AC-1 | ❌ **Not Met** | src/lib.rs:7 |\nPASS\n", "1 row(s)"),
             ("| AC-1 | Partly | src/lib.rs:7 |\nPASS\n", "1 row(s)"),
+            ("| Item | Verdict | Evidence |\n|---|---|---|\n| AC-1 | To do | src/lib.rs:7 |\nPASS\n", "1 row(s)"),
+            ("| Mã | Kết quả | Chỗ |\n|---|---|---|\n| AC-1 | Chưa | src/lib.rs:7 |\nPASS\n", "1 row(s)"),
             ("| AC-1 | Chưa đạt | src/lib.rs:7 |\nPASS\n", "1 row(s)"),
             ("- AC-1: Met (src/a.rs:2)\n- AC-2: Not met (src/a.rs:3)\nPASS\n", "1 row(s)"),
             ("2. AC-2 rounding — **Not met**\nsrc/a.rs:3\nPASS\n", "1 row(s)"),

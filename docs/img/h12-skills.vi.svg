@@ -1,6 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t-64207f15 d-64207f15" width="160mm" height="110.966mm" viewBox="0 0 160 110.966" font-family='"Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif' font-size="3.175">
-<title id="t-64207f15">Số skill theo gói q-*, Q Kit 4.3.0</title>
-<desc id="d-64207f15">tự gọi: lang 0, code 3, write 7, design 5, review 3, lab 0, stack 0, core 0, kb 2, research 0, video 0, flow 1, motion 0; theo file hoặc từ: lang 12, code 4, write 0, design 1, review 1, lab 0, stack 5, core 0, kb 0, research 0, video 1, flow 0, motion 1; chỉ gõ tay: lang 0, code 3, write 0, design 1, review 2, lab 5, stack 0, core 4, kb 2, research 2, video 3, flow 2, motion 0</desc>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t-c44c7de2 d-c44c7de2" width="160mm" height="110.966mm" viewBox="0 0 160 110.966" font-family='"Liberation Sans", "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif' font-size="3.175">
+<title id="t-c44c7de2">Số skill theo gói q-*, Q Kit 4.3.0</title>
+<desc id="d-c44c7de2">tự gọi: lang 0, code 3, write 7, design 5, review 3, lab 0, stack 0, core 0, kb 2, research 0, video 0, flow 1, motion 0; theo file hoặc từ: lang 12, code 4, write 0, design 1, review 1, lab 0, stack 5, core 0, kb 0, research 0, video 1, flow 0, motion 1; chỉ gõ tay: lang 0, code 3, write 0, design 1, review 2, lab 5, stack 0, core 5, kb 2, research 2, video 3, flow 2, motion 0</desc>
+<metadata>Nguồn: h12-skills.vi.csv · cột: gói, tự gọi, theo file hoặc từ, chỉ gõ tay · tạo 2027-01-01</metadata>
 <rect width="160" height="110.966" fill="#ffffff"/>
 <text x="0" y="4.13" font-size="3.969" font-weight="600" fill="#162033">Số skill theo gói q-*, Q Kit 4.3.0</text>
 <rect x="0.00" y="6.99" width="3.17" height="3.17" fill="#1758c7"/>
@@ -42,7 +43,7 @@
 <text x="14.58" y="57.55" text-anchor="end" fill="#162033">stack</text>
 <rect x="16.17" y="54.45" width="54.90" height="4.13" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>theo file hoặc từ stack: 5</title></rect>
 <text x="14.58" y="63.90" text-anchor="end" fill="#162033">core</text>
-<rect x="16.17" y="60.80" width="43.92" height="4.13" fill="#8454b2" stroke="#ffffff" stroke-width="0.3"><title>chỉ gõ tay core: 4</title></rect>
+<rect x="16.17" y="60.80" width="54.90" height="4.13" fill="#8454b2" stroke="#ffffff" stroke-width="0.3"><title>chỉ gõ tay core: 5</title></rect>
 <text x="14.58" y="70.25" text-anchor="end" fill="#162033">kb</text>
 <rect x="16.17" y="67.15" width="21.96" height="4.13" fill="#1758c7" stroke="#ffffff" stroke-width="0.3"><title>tự gọi kb: 2</title></rect>
 <rect x="38.13" y="67.15" width="21.96" height="4.13" fill="#8454b2" stroke="#ffffff" stroke-width="0.3"><title>chỉ gõ tay kb: 2</title></rect>
@@ -56,5 +57,5 @@
 <rect x="27.15" y="86.20" width="21.96" height="4.13" fill="#8454b2" stroke="#ffffff" stroke-width="0.3"><title>chỉ gõ tay flow: 2</title></rect>
 <text x="14.58" y="95.65" text-anchor="end" fill="#162033">motion</text>
 <rect x="16.17" y="92.55" width="10.98" height="4.13" fill="#146443" stroke="#ffffff" stroke-width="0.3"><title>theo file hoặc từ motion: 1</title></rect>
-<text x="0" y="109.38" fill="#526077">đếm từ SKILL.md trong repo · tạo 2026-12-31</text>
+<text x="0" y="109.38" fill="#526077">đếm từ SKILL.md trong repo</text>
 </svg>

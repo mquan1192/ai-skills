@@ -132,25 +132,6 @@ The scope defaults to `user`. The project scope writes a file that everyone in t
 
 **The 10-step design chain.** When the prompt asks to write a design document ("write the detailed design", "viết DD", "設計書を作成"; not a review, a translation or a figure) and `chains.design` is on, the hook opens a chain for that session. The reminder carries the mark `design k/10` (`thiết kế k/10` in Vietnamese), names only the next step not yet done, and replaces the line of items 3 to 6 for design prompts and for files written. A step is done when the hook sees the matching skill called or the matching file written; a step whose condition is missing is skipped. The chain closes at the end of the session, after `/clear`, or after 10 turns with no design work; a compact keeps it.
 
-<!-- diagram made by q design diagram from h9-design-chain.en.json: change the spec and build again, not this block -->
-```mermaid
----
-title: "The 10-step design chain"
----
-flowchart TD
-    start(["Prompt is about design"])
-    s12["Steps 1–2: prepare<br/>• 1 /q-kb:search · kb.config.json exists<br/>• 2 /q-write:edit · before a document"]
-    s36["Steps 3–6: figures, UI<br/>• 3 /q-design:diagram<br/>• 4 /q-design:chart · a CSV file<br/>• 5 /q-design:web · there is a UI<br/>• 6 /q-design:print · print / PDF"]
-    s79["Steps 7–9: after writing, editing<br/>• 7 /q-review:design light · document just written<br/>• 8 /q-write:edit · file just written<br/>• 9 update the DD · code edited, module ↔ DD table"]
-    s10["Step 10: full check<br/>• /q-review:design · about to go outside"]
-    done(["Chain closes"])
-    start --> s12
-    s12 --> s36
-    s36 --> s79
-    s79 --> s10
-    s10 --> done
-```
-
 | Step | Task | Condition |
 |---|---|---|
 | 1 | Look up the KB: `/q-kb:search` | `kb.config.json` exists |

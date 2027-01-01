@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
+<title>{{title}} · Q-KnowledgeBase</title>
+__THEME__
+<style>
+__BASE__
+
+html { scroll-padding-top: 16px; }
+body { overflow-x: clip; }
+header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: start; }
+header > p, header > nav { grid-column: 1 / -1; }
+h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 44px; }
+.badge { padding: 2px 10px; font-size: var(--q-size-caption); font-weight: 600; line-height: 1.5; color: var(--q-warning); background: var(--q-warning-soft);
+  border: 1px solid currentColor; border-radius: var(--q-radius-pill); }
+p { max-width: 75ch; }
+.prose { line-height: var(--q-leading-prose); }
+.warn { padding: 12px 16px; color: var(--q-warning); background: var(--q-warning-soft); border: 1px solid currentColor; border-radius: var(--q-radius-control); }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-block: 4px 16px; }
+nav > a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.find { position: relative; flex: 1 1 280px; max-width: 560px; margin-left: auto; }
+input[type="search"] { width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: var(--q-text); background: var(--q-surface);
+  border: 1px solid var(--q-control-border); border-radius: var(--q-radius-control); }
+::placeholder { color: var(--q-text-muted); opacity: 1; }
+#hits { position: absolute; z-index: 5; inset: calc(100% + 4px) 0 auto; max-height: min(60vh, 420px); overflow: auto; background: var(--q-surface);
+  border: 1px solid var(--q-control-border); border-radius: var(--q-radius-control); }
+#hits a { display: block; min-height: 44px; padding: 8px 12px; color: inherit; text-decoration: none; }
+#hits li + li { border-top: 1px solid var(--q-border); }
+#hits p { padding: 12px; }
+
+.panel { min-width: 0; padding: 16px; background: var(--q-surface); border: 1px solid var(--q-border); border-radius: var(--q-radius-card); }
+.duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+/* Each level is a frame of its own, so that a row that wraps does not look like the next level. */
+#map { position: relative; display: grid; gap: 16px; margin-top: 16px; }
+#lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; stroke: var(--q-primary); stroke-width: 2; overflow: visible; }
+#lines .guess { stroke-dasharray: 4 5; }
+#lines .tip { fill: var(--q-primary); stroke: none; }
+.tier { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr)); gap: 14px; padding: 12px; background: var(--q-canvas); border: 1px solid var(--q-border); border-radius: var(--q-radius-control); }
+.tier > h3 { position: relative; grid-column: 1 / -1; justify-self: start; color: var(--q-text-muted); font-size: var(--q-size-compact); background: var(--q-canvas); }
+.part { display: grid; gap: 2px; align-content: start; min-height: 64px; max-width: 320px; padding: 8px 12px; color: var(--q-text); text-decoration: none; background: var(--q-surface);
+  border: 1px solid var(--q-control-border); border-radius: var(--q-radius-control); transition: background-color var(--q-duration-feedback); }
+.part b { line-height: 1.3; }
+.part span { font-size: var(--q-size-compact); color: var(--q-text-muted); }
+.part i { height: 4px; min-width: 4px; margin-top: 4px; background: var(--q-primary); border-radius: var(--q-radius-pill); }
+.part.near { border-color: var(--q-primary); box-shadow: inset 0 0 0 1px var(--q-primary); }
+.part[aria-current] { color: var(--q-on-primary); background: var(--q-primary); border-color: var(--q-primary); }
+.part[aria-current] span { color: inherit; }
+.part[aria-current] i { background: var(--q-on-primary); }
+
+#detail > * + * { margin-top: 16px; }
+#detail h3 + * { margin-top: 6px; }
+.button { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; font-weight: 600; text-decoration: none; border: 1px solid var(--q-control-border); border-radius: var(--q-radius-control); }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; }
+.facts div { display: flex; flex-direction: column-reverse; }
+.facts dd { margin: 0; font-size: var(--q-size-title); font-weight: 700; line-height: 1.2; }
+.facts dt { font-size: var(--q-size-compact); color: var(--q-text-muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 12px; font-size: var(--q-size-compact); font-weight: 600; color: var(--q-text); text-decoration: none;
+  border: 1px solid var(--q-control-border); border-radius: var(--q-radius-control); }
+.chip small { font-size: var(--q-size-caption); font-weight: 400; color: var(--q-text-muted); }
+.lines li { padding-block: 8px; }
+.lines li + li { border-top: 1px solid var(--q-border); }
+code { font: var(--q-size-compact)/1.5 ui-monospace, Consolas, monospace; }
+
+section.part-of-page { margin-top: 40px; }
+section.part-of-page > h2 + * { margin-top: 8px; }
+.flow { margin-top: 24px; }
+.steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.steps > li { display: grid; gap: 6px; align-content: start; counter-increment: step; }
+.steps b::before { content: counter(step) ". "; }
+.steps label { display: flex; gap: 12px; align-items: start; min-height: 44px; cursor: pointer; }
+.steps input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--q-primary); }
+.steps li:has(:checked) .why { color: var(--q-text-muted); }
+.gone { color: var(--q-danger); font-weight: 600; }
+.bars { display: grid; gap: 12px; margin-top: 16px; max-width: 900px; }
+.bars li > div { display: flex; align-items: center; gap: 10px; }
+.bars i { flex: none; height: 14px; min-width: 4px; background: var(--q-primary); border-radius: var(--q-radius-pill); }
+footer { margin-top: 48px; padding-block: 16px; border-top: 1px solid var(--q-border); }
+@media (hover: hover) {
+  .part:not([aria-current]):hover, .chip:hover, .button:hover, #hits a:hover { background: var(--q-interactive); }
+}
+@media (min-width: 1024px) {
+  .duo { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+  #detail { position: sticky; top: 16px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow: auto; }
+  #back, #chosen { display: none; }
+  #back + * { margin-top: 0; }
+}
+@media (max-width: 599px) {
+  .tier { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 8px; }
+  .part { padding: 8px; }
+  .find { margin-left: 0; max-width: none; }
+}
+@media (forced-colors: active) { .part[aria-current] { border: 3px solid Highlight; } .part i, .bars i { background: CanvasText; } }
+@media print {
+  nav, .q-theme-switch, #back { display: none !important; }
+  #detail { position: static; max-height: none; }
+  /* backgrounds are often left out: the chosen part is told by its frame */
+  .part[aria-current] { color: var(--q-text); background: none; border: 3px solid var(--q-primary); }
+  .part[aria-current] i { background: var(--q-primary); }
+}
+/* The theme script sets this attribute: without it there are no scripts, and the page has only its name to show. */
+html:not([data-theme-pref]) :is(nav, main) { display: none; }
+</style>
+</head>
+<body>
+<header>
+<h1><span id="name">{{title}}</span><span class="badge">{{beta}}</span></h1>
+__SWITCH__
+<p id="summary" class="muted"></p>
+<p id="intro" class="prose" hidden></p>
+<p id="stale" class="warn" hidden></p>
+<nav aria-label="{{nav}}">
+<a href="#map-title">{{map}}</a><a href="#flows-title">{{flows}}</a><a href="#route-title">{{route}}</a><a href="#gaps-title">{{gaps}}</a>
+<div class="find" role="search"><label class="sr" for="query">{{search}}</label><input type="search" id="query" placeholder="{{search}}" autocomplete="off" spellcheck="false"><ul id="hits" hidden></ul></div>
+</nav>
+</header>
+<noscript><p>{{noscript}}</p></noscript>
+<main>
+<div class="duo">
+<section class="panel" aria-labelledby="map-title">
+<h2 id="map-title">{{map}}</h2>
+<p class="muted small">{{map.hint}}</p>
+<p class="small" id="chosen"></p>
+<div id="map"><svg id="lines" aria-hidden="true"></svg></div>
+</section>
+<section class="panel" id="detail" aria-labelledby="detail-title" tabindex="0"></section>
+</div>
+<section class="part-of-page" aria-labelledby="flows-title"><h2 id="flows-title">{{flows}}</h2><div id="flows"></div></section>
+<section class="part-of-page" aria-labelledby="route-title"><h2 id="route-title">{{route}}</h2><div id="route"></div></section>
+<section class="part-of-page" aria-labelledby="gaps-title"><h2 id="gaps-title">{{gaps}}</h2><div id="gaps"></div></section>
+</main>
+<footer class="muted small"><p>{{footer}}</p></footer>
+<p class="sr" id="say" role="status"></p>
+<script type="application/json" id="texts">__TEXTS__</script>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), lang = document.documentElement.lang;
+  const [texts, data] = ['texts', 'data'].map(id => JSON.parse($(id).textContent));
+  const num = n => n.toLocaleString(lang);
+  /** The text for one thing (`files.1`) or for several (`files.n`). */
+  const many = (key, n) => t(`${key}.${n === 1 ? 1 : 'n'}`, {count: num(n)});
+  const t = (key, fields = {}) => (texts[key] ?? key).replace(/\{(\w+)\}/g, (all, k) => fields[k] ?? all);
+  /** An element; every text of the data goes in as a text node, never as HTML. */
+  const el = (tag, cls, ...children) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    node.append(...children.filter(c => c || c === 0));
+    return node;
+  };
+  const link = (cls, id, ...children) => { const a = el('a', cls, ...children); a.href = `#p=${encodeURIComponent(id)}`; return a; };
+  // "do thi" finds "đồ thị".
+  const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').normalize();
+  const section = (title, ...children) => el('section', '', el('h3', '', title), ...children);
+
+  // ---- data
+  // the smallest packages share the box of the project itself, which keeps its name when it is a package
+  const named = p => !p.joined ? p.name : p.manifest ? t('joined.with', {name: p.name, count: num(p.joined)}) : t('joined', {count: num(p.joined)});
+  const byId = new Map(data.parts.map(p => [p.id, {...p, name: named(p), users: [], told: []}]));
+  const parts = [...byId.values()];
+  for (const p of parts) {
+    for (const l of p.uses) byId.get(l.id)?.users.push({...l, id: p.id});
+    for (const l of p.covers ?? []) byId.get(l.id)?.told.push({...l, id: p.id});
+  }
+  const code = parts.filter(p => p.kind === 'code'), docs = parts.filter(p => p.kind === 'docs');
+  const links = parts.flatMap(p => p.uses.map(l => ({from: p.id, to: l.id, sure: l.sure})));
+  const sized = list => Math.max(1, ...list.map(p => p.files));
+  const most = {code: sized(code), docs: sized(docs)};
+
+  // ---- head
+  const taken = new Date(data.at);
+  document.title = `${data.title} · ${t('title')}`;
+  $('name').textContent = data.title;
+  $('summary').textContent = t(code.length ? 'summary' : 'summary.docs', {parts: many('parts', parts.length), files: many('code', data.counts.files), tests: many('tests', data.counts.tests),
+    pages: many('pages', data.counts.pages), at: isNaN(taken) ? data.at : new Intl.DateTimeFormat(lang, {dateStyle: 'medium', timeStyle: 'short'}).format(taken)});
+  if (data.intro) { $('intro').textContent = data.intro; $('intro').hidden = false; }
+  if (data.stale || data.stale_folders) { $('stale').textContent = data.stale ? many('stale', data.stale) : many('stale.folders', data.stale_folders); $('stale').hidden = false; }
+
+  // ---- map
+  const box = p => {
+    const bar = el('i');
+    bar.style.width = `${Math.max(2, p.files / most[p.kind] * 100)}%`;
+    const a = link('part', p.id, el('b', '', p.name), el('span', '', many(p.kind === 'docs' ? 'pages' : 'files', p.files)), bar);
+    p.box = a;
+    return a;
+  };
+  const tier = (list, title) => list.length && $('map').append(el('div', 'tier', title && el('h3', '', title), ...list.map(box)));
+  const tiers = Map.groupBy ? Map.groupBy(code, p => p.row) : code.reduce((m, p) => m.set(p.row, [...m.get(p.row) ?? [], p]), new Map());
+  for (const row of [...tiers.keys()].filter(r => r !== null).sort((a, b) => a - b)) tier(tiers.get(row));
+  tier(tiers.get(null) ?? [], t('alone'));
+  tier(docs, code.length ? t('docs') : '');
+  let current, lost = '';
+  /** The links of the chosen part. A line runs only between the boxes: behind one it would look like a chain of parts. */
+  function draw() {
+    const from = $('map').getBoundingClientRect(), rows = [], SIDE = 6, HEAD = 5;
+    const at = new Map(parts.map(p => {
+      const r = p.box.getBoundingClientRect();
+      return [p.id, {left: r.left - from.left, right: r.right - from.left, x: r.left - from.left + r.width / 2, top: r.top - from.top, bottom: r.bottom - from.top}];
+    }));
+    for (const b of [...at.values()].sort((a, b) => a.top - b.top)) {
+      if (!rows.length || b.top - rows.at(-1)[0].top > 4) rows.push([]);
+      rows.at(-1).push(b);
+      b.row = rows.length - 1;
+    }
+    const low = row => Math.max(...row.map(b => b.bottom));
+    // gaps[i] is the height of the free strip above row i, the last one is below all rows
+    const gaps = rows.map((row, i) => i ? low(rows[i - 1]) + Math.min(20, (row[0].top - low(rows[i - 1])) / 2) : row[0].top - SIDE);
+    gaps.push(low(rows.at(-1)) + SIDE);
+    const free = (a, b, i, j) => {
+      const boxes = rows.slice(Math.min(i, j), Math.max(i, j)).flat();
+      return [-SIDE, from.width + SIDE, ...boxes.flatMap(o => [o.left - SIDE, o.right + SIDE])]
+        .filter(x => boxes.every(o => x < o.left - 4 || x > o.right + 4))
+        .reduce((m, x) => Math.abs(x - a.x) + Math.abs(x - b.x) < Math.abs(m - a.x) + Math.abs(m - b.x) ? x : m);
+    };
+    const shape = (cls, d) => {
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('class', cls);
+      path.setAttribute('d', d);
+      return path;
+    };
+    $('lines').replaceChildren(...links.filter(l => l.from === current.id || l.to === current.id).flatMap(l => {
+      const a = at.get(l.from), b = at.get(l.to), down = b.row > a.row, up = b.row < a.row;
+      const [i, j] = [up ? a.row : a.row + 1, down ? b.row : b.row + 1];
+      // what the part uses and what uses it stay two lines where they run side by side
+      const s = l.from === current.id ? -2 : 2, [start, end, dir] = [up ? a.top : a.bottom, down ? b.top : b.bottom, down ? 1 : -1];
+      const turn = i === j ? '' : `H${free(a, b, i, j) + s}V${gaps[j] + s}`;
+      return [shape(l.sure ? '' : 'guess', `M${a.x + s} ${start}V${gaps[i] + s}${turn}H${b.x + s}V${end - dir * HEAD}`),
+        shape('tip', `M${b.x + s} ${end}l${-HEAD} ${-dir * HEAD - dir}h${2 * HEAD}z`)];
+    }));
+  }
+
+  // ---- detail
+  const chips = (list, unit) => el('div', 'chips', ...[...list].sort((a, b) => b.declared - a.declared || b.files - a.files).map(l => {
+    const more = l.sure ? l.files ? many(unit, l.files) : t('declared') : t('guess');
+    return link('chip', l.id, byId.get(l.id).name, el('small', '', more));
+  }));
+  const lines = items => el('ul', 'lines', ...items.map(x => el('li', '', ...x)));
+  const place = (path, line) => el('code', '', line ? t('at', {path, line}) : path);
+  const muted = text => text && el('p', 'muted small', text);
+  function view(p) {
+    const title = el('h2', '', p.name), back = el('a', 'button', t('back'));
+    title.id = 'detail-title';
+    title.tabIndex = -1;
+    back.id = 'back';
+    back.href = '#map-title';
+    const facts = el('dl', 'facts', ...[['fact.files', p.files], ['fact.symbols', p.symbols], ['fact.tests', p.tests], ['fact.pages', p.page_count]]
+      .filter(([key, n]) => n !== undefined && !(p.kind === 'docs' && key !== 'fact.files'))
+      .map(([key, n]) => el('div', '', el('dt', '', t(p.kind === 'docs' ? 'fact.pages' : key)), el('dd', '', num(n)))));
+    const source = !p.about_from ? '' : p.about_from === '.qkb/overview.json' ? t('about.written') : t('about.from', {path: p.about_from});
+    const out = [back, title, !p.joined && el('p', 'muted small', place(p.id)), p.about && el('p', 'prose', p.about), p.joined ? muted(t('joined.why')) : !p.about && muted(t('about.none')), muted(source), facts];
+    if (lost) out.unshift(el('p', 'warn', t('lost', {part: lost})));
+    if (p.uses.length) out.push(section(t(p.kind === 'docs' ? 'leads' : 'uses'), chips(p.uses, p.kind === 'docs' ? 'pages' : 'files')));
+    if (p.users.length) out.push(section(t(p.kind === 'docs' ? 'led' : 'users'), chips(p.users, p.kind === 'docs' ? 'pages' : 'files')));
+    if (p.covers?.length) out.push(section(t('covers'), chips(p.covers, 'pages')));
+    if (p.kind === 'code') {
+      out.push(section(t('pages'), p.pages.length ? lines(p.pages.map(x => [x.title, el('br'), place(x.path)])) : el('p', 'gone', t('pages.none')),
+        p.page_count > p.pages.length && muted(many('more', p.page_count - p.pages.length)), p.told.length > 0 && chips(p.told, 'pages')));
+      out.push(section(t('main'), lines(p.main.map(f => [place(f.path), ' ', el('span', 'muted small', many('symbols', f.symbols)), f.about && el('p', 'small', f.about)]))));
+      if (p.used.length) out.push(section(t('used'), lines(p.used.map(u => [el('b', '', u.name), ' ', el('span', 'muted small', u.sure ? many('files', u.files) : `${many('files', u.files)}, ${t('guess')}`), el('br'), place(u.path, u.line)]))));
+    } else {
+      out.push(section(t('start'), lines(p.main.map(x => [x.title, x.linked > 0 && el('span', 'muted small', ` ${many('linked', x.linked)}`), el('br'), place(x.path)]))));
+    }
+    return out.filter(Boolean);
+  }
+  /** The address holds the chosen part (#p=<folder>), so Back, reload and a copied link work. */
+  function show(moved) {
+    const asked = location.hash.startsWith('#p=');
+    if (moved && !asked) return;
+    let id = asked ? location.hash.slice(3) : '';
+    try { id = decodeURIComponent(id); } catch {}
+    lost = asked && !byId.has(id) ? id.slice(0, 200) : '';
+    current = byId.get(id) ?? current ?? parts.reduce((a, b) => b.users.length > a.users.length ? b : a);
+    const near = new Set([...current.uses, ...current.users, ...(current.covers ?? []), ...current.told].map(l => l.id));
+    for (const p of parts) {
+      p.box.toggleAttribute('aria-current', p === current);
+      if (p === current) p.box.setAttribute('aria-current', 'true');
+      p.box.classList.toggle('near', near.has(p.id));
+    }
+    $('detail').replaceChildren(...view(current));
+    $('detail').scrollTop = 0;
+    $('chosen').textContent = t('chosen', {name: current.name});
+    draw();
+    if (!moved) return;
+    $('say').textContent = lost ? t('lost', {part: lost}) : t('selected', {name: current.name});
+    const beside = matchMedia('(min-width: 1024px)').matches, inMap = document.activeElement === current.box;
+    // the focus stays in the map; the title only has to be in sight
+    if (beside && inMap) return $('detail-title').scrollIntoView({block: 'nearest'});
+    $('detail-title').focus({preventScroll: true});
+    (beside ? $('map-title') : $('detail')).scrollIntoView({block: 'start'});
+  }
+
+  // ---- flows, route, gaps
+  const where = s => [s.file && el('p', '', place(s.file, s.line), s.symbol && ` ${s.symbol}`), s.missing && el('p', 'gone small', t('missing')),
+    s.part && byId.has(s.part) && el('div', 'chips', link('chip', s.part, byId.get(s.part).name))];
+  const empty = () => el('p', 'muted', t('unwritten'));
+  $('flows').append(...data.flows.length ? data.flows.map(f => el('div', 'flow', el('h3', '', f.title),
+    el('ol', 'steps', ...f.steps.map(s => el('li', 'panel', el('b', '', s.title), s.text && el('p', 'small', s.text), ...where(s)))))) : [empty()]);
+  if (data.route.length) {
+    const KEY = `qkb-route ${data.title}`, state = el('p', 'muted');
+    let read = [];
+    try { read = JSON.parse(localStorage.getItem(KEY)) ?? []; } catch {}
+    const count = () => { state.textContent = t('route.read', {done: num(data.route.filter(r => read.includes(r.file)).length), all: num(data.route.length)}); };
+    const list = el('ol', 'steps', ...data.route.map(r => {
+      const box = el('input');
+      box.type = 'checkbox';
+      box.checked = read.includes(r.file);
+      box.addEventListener('change', () => {
+        read = box.checked ? [...read, r.file] : read.filter(f => f !== r.file);
+        try { localStorage.setItem(KEY, JSON.stringify(read)); } catch {}
+        count();
+      });
+      return el('li', 'panel', el('label', '', box, el('b', 'why', r.why || r.file)), ...where(r));
+    }));
+    count();
+    $('route').append(state, list);
+  } else $('route').append(empty());
+  const g = data.gaps;
+  if (!g.folders) $('gaps').append(el('p', '', t('gaps.docs')));
+  else {
+    const top = Math.max(1, ...g.list.map(x => x.user_files));
+    $('gaps').append(el('p', 'prose', t(g.open ? 'gaps.open' : 'gaps.done', {open: num(g.open), all: num(g.folders)})), g.open ? el('ul', 'bars', ...g.list.map(x => {
+      const bar = el('i');
+      bar.style.width = `${x.user_files / top * 60}%`;
+      return el('li', '', el('code', '', `${x.folder}/`), el('div', '', bar, el('span', 'small muted', many('files', x.user_files))));
+    })) : '');
+  }
+  if (g.rewrite) $('gaps').append(el('p', 'prose', many('gaps.rewrite', g.rewrite)));
+
+  // ---- search
+  const index = parts.flatMap(p => [[p.name, [p.id, p.about].filter(Boolean).join(' · '), p], ...(p.main ?? []).map(f => [f.title ?? f.path, f.title ? f.path : f.about, p]),
+    ...(p.used ?? []).map(u => [u.name, u.path, p]), ...(p.pages ?? []).map(x => [x.title, x.path, p])])
+    .map(([name, more, p]) => ({name, more: more ?? '', p, head: fold(name), all: fold(`${name} ${more ?? ''}`)}));
+  const clear = () => { $('hits').hidden = true; $('hits').replaceChildren(); };
+  $('query').addEventListener('input', () => {
+    const words = fold($('query').value).split(/\s+/).filter(Boolean);
+    if (!words.length) return clear();
+    const score = x => words.filter(w => x.head.includes(w)).length * 2 + (x.head.startsWith(words[0]) ? 1 : 0) + (x.name === x.p.name ? 1 : 0);
+    const found = index.filter(x => words.every(w => x.all.includes(w))).sort((a, b) => score(b) - score(a)).slice(0, 12);
+    $('hits').hidden = false;
+    $('hits').replaceChildren(...found.length ? found.map(x => el('li', '', link('', x.p.id, el('b', '', x.name), ' ', el('span', 'muted small', [x.name === x.p.name ? '' : x.p.name, x.more].filter(Boolean).join(' · ').slice(0, 160)))))
+      : [el('li', '', el('p', 'muted', t('no_match')))]);
+    $('say').textContent = many('found', found.length);
+  });
+  $('query').addEventListener('keydown', e => {
+    if (e.key === 'Enter') $('hits').querySelector('a')?.click();
+  });
+  $('hits').addEventListener('click', e => { if (e.target.closest('a')) { clear(); $('query').value = ''; } });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('.find')) clear(); });
+  const find = $('query').parentElement;
+  find.addEventListener('focusout', e => { if (e.relatedTarget && !find.contains(e.relatedTarget)) clear(); });
+  find.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    $('query').value = '';
+    clear();
+    $('query').focus();
+  });
+
+  addEventListener('hashchange', () => show(true));
+  // the part that is already chosen: the address stays the same and tells nothing
+  document.addEventListener('click', e => { if (e.target.closest?.('a')?.hash === location.hash && !e.defaultPrevented) show(true); });
+  show(false);
+  // A link to a part, opened on a narrow screen: its details stand below the map. A reload goes back to where it was.
+  if (location.hash.startsWith('#p=') && !matchMedia('(min-width: 1024px)').matches && performance.getEntriesByType('navigation')[0]?.type === 'navigate') $('detail').scrollIntoView({block: 'start'});
+  new ResizeObserver(draw).observe($('map'));
+})();
+</script>
+</body>
+</html>

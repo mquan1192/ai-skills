@@ -32,7 +32,7 @@ re_static!(LINK, r"^\s*(?:(?:is|are|remains?|still|now|vẫn|còn|đang|nay|hi�
 re_static!(OPEN, r"^\W*(?:(?:still\s+|yet\s+)?not\s+(?:yet\s+)?(?:met|fixed|satisfied|fulfilled|done|implemented|resolved|closed)|(?:partly|partially)(?:\s+(?:met|done|fixed|satisfied|implemented|fulfilled))?|partial|(?:met|done|fixed)\s+(?:partly|partially|in\s+part|only\s+in\s+part)|unmet|unfixed|unresolved|still\s+open|(?:không|chưa)\s+(?:được\s+)?(?:đạt|sửa|xử\s+lý|xong|làm|đáp\s+ứng|đóng)|(?:mới\s+)?(?:đạt|sửa|đáp\s+ứng|xử\s+lý|làm)\s+(?:được\s+)?một\s+phần|未達成?|未(?:修正|対応|解決|実装|充足)|一部(?:未達成?|達成|対応|修正|のみ)|部分的?(?:に)?(?:達成|対応|修正)?|不適合|不合格)", flags::I);
 re_static!(WEAK, r"^\W*(?:fail(?:ed|s)?|ng|not\s+ok|incomplete|needs?\s+(?:a\s+)?(?:fix|work|changes?)|to\s+be\s+fixed|(?:cần|phải)\s+sửa|要(?:修正|対応)|否)", flags::I);
 // Only in the column of the state.
-re_static!(WEAK_WIDE, r"^\W*(?:open|missing|absent|no|còn\s+(?:mở|lỗi)|thiếu|lỗi)", flags::I);
+re_static!(WEAK_WIDE, r"^\W*(?:open|missing|absent|no|còn\s+(?:mở|lỗi)|thiếu|lỗi|to[\s-]?do\b|later\b|pending\b|chưa\W*$|👎|保留|未着手)", flags::I);
 re_static!(GOOD, r"^\W*(?:met|pass(?:ed)?|ok|yes|done|fixed|closed|resolved|satisfied|fulfilled|withdrawn|dropped|đạt|đã\s+(?:đạt|sửa|xong|xử\s+lý|đóng)|qua|達成|適合|合格|充足|修正済み?|対応済み?|解決済み?|解消(?:済み?)?|完了|問題なし)", flags::I);
 // What may follow such a word where a sentence may stand: the end, a mark, a place, a reason.
 re_static!(FOLLOW, r"^(?:\W*$|\s*(?:[:：](?!:)|[,，、。;；(（)）\[\]–—→|]|\.(?!\w)|<br)|\s+-|\s+[`'\x22(\[]?\S*\w[./\\#]\w|\s+(?:because|since|as|yet|in|at|for|when|with|without|vì|do|ở|tại|với)\b)", flags::I);

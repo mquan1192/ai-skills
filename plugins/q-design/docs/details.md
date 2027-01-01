@@ -32,7 +32,7 @@ Cài bằng thư mục (khi không dùng được plugin) còn ghi `.design/` (b
 |---|---|---|
 | Đầu vào | CSV (UTF-8, Shift-JIS và vài mã khác; đọc khác UTF-8 thì có dòng `NOTE`); cột cách nhau bằng `,` `;` hoặc tab; số có thể hiểu hai cách thì có dòng `NOTE`; ô trống hoặc không phải số thì dừng và nêu mọi ô kèm số dòng (`--allow-gaps`: ghi "không có số liệu"). File Excel: lưu sheet thành CSV UTF-8 trước | JSON do Claude viết; tối đa 9 nút, 12 cạnh (`flow` 24 và 36, `er` 16 và 24); nhãn tối đa 40 ký tự, 2 dòng; nội dung dài vào `items`; bảng ER tối đa 12 cột |
 | Loại | `bar`, `line`, `stacked`, `compare`, `kpi`, `pie` (`--donut`: vành khuyên), `gantt` | `flow`, `block` (có nhóm), `sequence`, `state`, `er`; màu nút tùy chọn `tone`; `flow`: `role` = ai làm bước đó |
-| Đầu ra | `--out x.svg`, có dòng nguồn; số viết theo `--lang`; còn chữ chồng nhau thì có dòng `CHECK` | `--out` nhận `.svg`, `.drawio`, `.md`, `.mmd`, chung một bố cục; kiểm trước khi ghi: nút chồng nhau, cạnh đè nút, nhãn chồng nhau; có lỗi thì không ghi gì; dòng `print` nêu cỡ chữ khi in A4 dọc (`CHECK` khi dưới 7 pt; `er` từ khoảng 5 bảng trở lên thường rơi vào đây: xem trên màn hình hoặc tách hình); đường chạy sau nhãn của đường khác thì cảnh báo W05 |
+| Đầu ra | `--out x.svg`, nguồn là chữ bạn đưa ở `--source` (tên file và cột chỉ nằm trong metadata); số viết theo `--lang`; còn chữ chồng nhau thì có dòng `CHECK` | `--out` nhận `.svg`, `.drawio`, `.md`, `.mmd`, chung một bố cục; kiểm trước khi ghi: nút chồng nhau, cạnh đè nút, nhãn chồng nhau; có lỗi thì không ghi gì; dòng `print` nêu cỡ chữ khi in A4 dọc (`CHECK` khi dưới 7 pt; `er` từ khoảng 5 bảng trở lên thường rơi vào đây: xem trên màn hình hoặc tách hình); đường chạy sau nhãn của đường khác thì cảnh báo W05 |
 | Mã thoát | 0 đã ghi (`FALLBACK` khi hỏi `.xlsx`: vẫn ghi SVG), 1 lỗi dữ liệu, 2 cách dùng sai hoặc file đã có | 0 đã ghi hoặc kiểm đạt, 1 spec hoặc bố cục có lỗi (chưa ghi), 2 cách dùng sai |
 
 Cả hai chạy cục bộ, không tải gì. `q design shot FILE` chụp SVG, trang HTML hoặc slide thành PNG bằng trình duyệt có sẵn; `--before` so hai bản của một trang. Font trong file ghi ra: Liberation Sans nếu máy có, không thì Segoe UI; tiếng Nhật là Yu Gothic UI. Hai font sau có sẵn trên Windows 10 / 11; máy khác dùng font thay thế.
@@ -57,7 +57,7 @@ Ngoài lệnh `q` đi cùng `q-core`, gói không cần gói nào khác. Có `q-
 ## Chi phí ngữ cảnh
 
 - Mô tả skill (luôn bật): `web` 235, `deck` 259, `print` 237, `chart` 172, `diagram` 189 ký tự, cộng 1.092 (giới hạn 1.800 mỗi gói); `liquid-glass` do router đưa vào, `extract` gõ tay, không tính. Rule nạp sẵn: 0.
-- File `SKILL.md`: `web` 6.960 byte · `print` 6.196 · `deck` 6.280 · `chart` 5.476 · `extract` 5.916 · `diagram` 6.525 · `liquid-glass` 8.538. File tham khảo: mỗi file ≤ 8 KB.
+- File `SKILL.md`: `web` 6.960 byte · `print` 6.196 · `deck` 6.280 · `chart` 5.879 · `extract` 5.916 · `diagram` 6.525 · `liquid-glass` 8.538. File tham khảo: mỗi file ≤ 8 KB.
 - Đường đi: `web` khoảng 18,3 KB (design), 21,5 (landing), 21,5 (effects); `print` chung khoảng 20,9, biểu đồ 13,6, kiểm 11,9; `deck` khoảng 18,3 (bản tự đọc 18,8); `chart` khoảng 12,6; `diagram` khoảng 14,7.
 
 Đo lại: `qdev budget-check --plugin plugins/q-design` (chạy trong repo); đường đi: cộng kích thước file (1 KB = 1.000 byte), danh sách file của `web` và `print` ở `tools/budget.json` (khóa `paths`), của skill khác theo `SKILL.md`. Chưa đo bằng `/context` trong phiên thật.

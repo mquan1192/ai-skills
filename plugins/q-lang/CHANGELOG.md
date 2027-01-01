@@ -4,13 +4,10 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
 ## [Unreleased]
 
-### Changed
-- The plugin is on by default: `claude plugin install q-lang@qkit` and `q setup` turn it on. It adds nothing to a session until a file of its languages is at hand. One that is installed and off stays off, and older versions installed it off: `claude plugin enable q-lang@qkit`.
-
 ### Fixed
 - `sql`: the order for a new constraint on a PostgreSQL table in use. `NOT VALID` skips the scan of the old rows, but a later update of any column of a row that breaks the check fails, and so does an insert by the old code. So the old code stops writing such rows, the old rows are filled, then `NOT VALID`, then `VALIDATE`; from `NOT VALID` on, going back to the old code is not safe. Run on PostgreSQL 16.16.
 
-## [4.3.0] - 2026-12-31
+## [4.3.0] - 2027-01-01
 
 ### Added
 - `html`: rule `HTML-CORE-07`, the colour lock of a page with its own light and dark theme, with the scan `no-theme-lock`. The HTML pack has 32 rules.
@@ -18,6 +15,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ### Changed
 - `html`: rule `HTML-LOAD-03` and the scan `blocking-script` leave out the script that sets the theme before the first paint.
 - The README names the project page of the `typescript` skill.
+- The plugin is on by default: `claude plugin install q-lang@qkit` and `q setup` turn it on. It adds nothing to a session until a file of its languages is at hand. One that is installed and off stays off, and older versions installed it off: `claude plugin enable q-lang@qkit`.
 - Bundle version 4.3.0.
 
 ## [4.2.0] - 2026-12-28

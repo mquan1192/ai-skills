@@ -2,7 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [4.3.0] - 2026-12-31
+## [4.3.0] - 2027-01-01
 
 ### Added
 - New beta skill `test`: tests for code that exists, a verdict on an old suite, a table of test cases from a specification, repair of flaky or slow tests. The expected value comes from the requirement, a fault found in the product stands first in the report, and the tests are proved by breaking the code. The router brings it by the words of the request (Vietnamese, English, Japanese).

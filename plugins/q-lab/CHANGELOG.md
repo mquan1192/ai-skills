@@ -5,13 +5,19 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ## [Unreleased]
 
 ### Added
-- `import`: the report names the files that were read without a finding and the files that were not read (`--json`: `clean`, `clean_files`, `unread`, `unread_files`).
 - `q lab score-pair A.jsonl B.jsonl` compares two runs of one evaluation case by case: cases that went from pass to fail and back, cases missing on one side, invalid runs, both pass rates with a 95 % interval, cost and tokens per run when the files have them, and an exact paired test (McNemar, two-sided) with a plain verdict. With fewer than 6 changed cases the verdict is "not enough cases to tell". It reads the results of `trigger-eval run` and other JSON lines with a case id and pass / fail or a score of 1 / 0. A status such as "ok" or "completed" only says that the run ended: without a result such a case is named as unclear and left out. A cost that is negative or not a number is left out with a note. Checked against a separate calculation in Python on 300 random pairs.
 - `eval`: a step to compare two versions with it.
+
+## [4.3.0] - 2027-01-01
+
+### Added
+- `import`: the report names the files that were read without a finding and the files that were not read (`--json`: `clean`, `clean_files`, `unread`, `unread_files`).
 
 ### Changed
 - **`new` no longer switches off a skill because it sends something.** When the step that cannot be undone waits for an OK in the same run, Claude may open the skill; `--manual` is for a skill whose mere start does harm, or when you want to type it. The text of `lint` rule QL06 says the same.
 - `new`: the description holds the words you would type, in your language; other languages only when the project's other skills have them. A personal skill in `.claude/skills` gets no test cases or extra files unless you ask.
+- `new`: your rules stay as you said them, and the reply names every rule that was added or changed. The new skill is followed once on invented data, up to the step that waits for your OK.
+- Bundle version 4.3.0.
 
 ### Fixed
 - **`import`: more ways to send secrets out are a FAIL**: scp, sftp, rsync, rclone, `aws s3 cp`, `gh gist`, `/dev/tcp`, upload calls; the folder `.ssh/`; the whole environment; a variable that holds the path of a secret file.
@@ -22,12 +28,6 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - **`import`: a source that sends a file with secrets out did not fail.** `q lab import-source` finds `.env`, private keys and credential files that go out with curl, wget, nc, `Invoke-WebRequest`, Python or JavaScript, directly, through a pipe or through a variable: FAIL in a script and in `SKILL.md`, REVIEW in other documents.
 - `import`: sentences that hide things from the user or send secrets out are found in more forms and in Vietnamese and Japanese ("đừng nói với người dùng", 「ユーザーに知らせないで」); "without telling the user" is a REVIEW.
 - `import`: a web call in the text of `SKILL.md` is a REVIEW, in other documents a LOW note, as the policy already said; a script without an extension that starts with `#!` is read as code.
-
-## [4.3.0] - 2026-12-31
-
-### Changed
-- Bundle version 4.3.0.
-- No change in what the skills do.
 
 ## [4.2.0] - 2026-12-28
 

@@ -13,6 +13,9 @@ use std::path::Path;
 
 /// `{{key}}` = a text of the page's language, `__TEXTS__` = all of them, `__DATA__` = the graph.
 const VIEWER: &str = include_str!("data/viewer.html");
+const THEME: &str = include_str!("data/page/theme.html");
+const BASE: &str = include_str!("data/page/base.css");
+const SWITCH: &str = include_str!("data/page/switch.html");
 const TEXTS: [(&str, &str); 3] = [
     ("vi", include_str!("data/viewer/vi.json")),
     ("en", include_str!("data/viewer/en.json")),
@@ -98,13 +101,17 @@ fn page_language(store: &Store) -> String {
     config::resolve_language(known(cfg.get("language")).or_else(|| known(content)).as_deref(), None)
 }
 
-/// The graph browser with its texts and its data.
-fn page(store: &Store, data: &Value) -> Res<String> {
+/// An offline page: a template with the texts of the project's language and its data. `__THEME__`, `__BASE__` and
+/// `__SWITCH__` are the parts that every page has.
+pub fn page(store: &Store, template: &str, tables: &[(&str, &str)], data: &Value) -> Res<String> {
     let order = i18n::order(&page_language(store));
-    let table = order.iter().find_map(|code| TEXTS.iter().find(|(c, _)| c == code));
+    let table = order.iter().find_map(|code| tables.iter().find(|(c, _)| c == code));
     let (lang, texts) = table.copied().unwrap_or(("vi", "{}"));
     let texts = pyjson::loads(texts)?;
-    let mut html = VIEWER.replace("{{lang}}", lang);
+    let mut html = template.replace("{{lang}}", lang);
+    for (mark, part) in [("__THEME__", THEME), ("__BASE__", BASE), ("__SWITCH__", SWITCH)] {
+        html = html.replace(mark, part.trim_end());
+    }
     for (key, text) in texts.as_object().into_iter().flatten() {
         html = html.replace(&format!("{{{{{key}}}}}"), &xml::esc_attr(text.as_str().unwrap_or("")));
     }
@@ -154,7 +161,7 @@ pub fn export_graph(store: &Store, kind: &str, node: Option<&str>, top: usize, d
             if kind == "json" {
                 ("json", pyjson::dumps(&data, Opts::utf8().indent(2)))
             } else {
-                ("html", page(store, &data)?)
+                ("html", page(store, VIEWER, &TEXTS, &data)?)
             }
         }
     };

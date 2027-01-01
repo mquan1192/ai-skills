@@ -444,6 +444,18 @@ mod tests {
         Ok(())
     }
 
+    /// What CI on Windows and Linux has to see with its own browser: the usual widths are measured exactly.
+    #[test]
+    fn the_usual_widths_are_measured() -> Result<(), QErr> {
+        let Ok(browser) = find_browser(None) else { return Ok(()) };
+        let page = "<!doctype html><title>t</title><p>một</p><div style=width:790px>x</div>";
+        for (width, want) in [(768, "FAIL"), (1280, "OK")] {
+            let Some(seen) = measured(&browser, Path::new("x.html"), page, width, 60)? else { return Ok(()) };
+            assert_eq!(judge(width, Some(&seen), false).first().map(|l| l.0), Some(want), "{width}: {seen:?}");
+        }
+        Ok(())
+    }
+
     /// The lines of one page at 375 px in the browser of this machine; `None` = no browser that renders here.
     fn at_375(body: &str) -> Result<Option<Vec<(&'static str, &'static str)>>, QErr> {
         let Ok(browser) = find_browser(None) else { return Ok(None) };

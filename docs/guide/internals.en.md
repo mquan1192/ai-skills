@@ -35,13 +35,13 @@ Source files in brackets.
 | 🔒 Checked download | The SHA-256 comes from the plugin, not from the download site; a file that differs is never installed, and the old program stays (`plugins/q-core/boot/q-boot.sh`) |
 | 🔒 Private-word scan | Scans folders, zips, Office files, programs and git history; prints `term#n`, never the word itself (`rust/crates/qdev/src/scan_terms.rs`) |
 | 🌐 Rendering without network | The browser runs with DNS mapped to "not found" and an unusable proxy; HTML that loads from the network stops the run, nothing written (`rust/crates/qdesign/src/html_to_pdf.rs`, `deck_pdf.rs`) |
-| 📏 Description budget | Character caps: 600 per skill, 1,800 per plugin, 5,200 for the whole set; at most 14 plugins and 72 skills; only the descriptions of model-invoked skills count in the character caps (`tools/budget.json`) |
+| 📏 Description budget | Character caps: 600 per skill, 1,800 per plugin, 5,200 for the whole set; at most 14 plugins and 73 skills; only the descriptions of model-invoked skills count in the character caps (`tools/budget.json`) |
 | 📦 Install with undo | Dry run by default, backup before writing, `q setup rollback` (`rust/crates/qsetup`) |
 | 🧭 Aliases for old names | `shared/rename-map.json` holds every old name with its new one; doctor uses it to report old names in a project |
 
 ## Context cost
 
-The descriptions of automatic skills and the rules in `CLAUDE.md` are loaded into every session, even when unused. With all plugins on this is 5,152 description characters (cap 5,200) and 900 rule characters (cap 1,600). The rules are written only by the installers that you run (`q setup`). A plugin that is off costs nothing. Typed-only skills and skills that the router brings do not count here; one that the router brings costs about 1,500 to 2,000 tokens when it arrives, at most five per context.
+The descriptions of automatic skills and the rules in `CLAUDE.md` are loaded into every session, even when unused. With all plugins on this is 5,189 description characters (cap 5,200) and 900 rule characters (cap 1,600). The rules are written only by the installers that you run (`q setup`). A plugin that is off costs nothing. Typed-only skills and skills that the router brings do not count here; one that the router brings costs about 1,500 to 2,000 tokens when it arrives, at most five per context.
 
 | Plugin | Skill descriptions | `CLAUDE.md` rules | Total |
 |---|---:|---:|---:|
@@ -50,11 +50,11 @@ The descriptions of automatic skills and the rules in `CLAUDE.md` are loaded int
 | `q-code` | 707 | 0 | 707 |
 | `q-review` | 773 | 0 | 773 |
 | `q-flow` | 296 | 277 | 573 |
-| `q-kb` | 484 | 0 | 484 |
+| `q-kb` | 521 | 0 | 521 |
 | `q-core` | 0 | 339 | 339 |
 | `q-lang`, `q-stack` and the four optional plugins | 0 | 0 | 0 |
 
-Measured with `qdev budget-check` on 2026-12-31.
+Measured with `qdev budget-check` on 2027-01-01.
 
 ## Hook time
 

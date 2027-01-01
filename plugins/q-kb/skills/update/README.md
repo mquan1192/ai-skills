@@ -13,7 +13,7 @@ Lần đầu dùng trong một dự án, skill còn đặt cấu hình KB vào d
 Dùng khi: có tài liệu nguồn mới hoặc đã đổi; cần ghi nhớ một sự thật, quyết định của dự án; cần phát hành phần đã soạn; cần mục lục lớp và hàm của một cây mã nguồn.
 Không dùng khi: chỉ cần tra cứu (`kb-search`); chỉ cần cập nhật chỉ mục hay kiểm liên kết (`kb-index`); ở chế độ nhóm mà máy này không phải của người quản lý KB (`kb-request`).
 
-Skill **chỉ chạy khi bạn gõ lệnh** (`disable-model-invocation: true`), vì nó ghi và phát hành KB. Claude không tự gọi nó, kể cả khi câu nói giống yêu cầu cập nhật (`evals/update.triggers.json`: mọi ca đều "không kích hoạt").
+Skill **chỉ chạy khi bạn gõ lệnh** (`disable-model-invocation: true`), vì nó ghi và phát hành KB. Claude không tự gọi nó, kể cả khi câu nói giống yêu cầu cập nhật.
 
 | Bạn gõ (plugin) | Skill làm |
 |---|---|
@@ -108,8 +108,6 @@ Lệnh cài ghi trong dự án: `.qkb/engine/` (mẫu trang, chính sách mặc 
 
 **Chế độ nhóm**: `q setup plugin kb --target . --init-data --mode team --apply`; trên máy người quản lý KB thêm `--manager`. Người khác dùng `/q-kb:request`. `--no-manager` bỏ dấu người quản lý. Cài kiểu thư mục: `kb-update` chỉ được chép trên máy người quản lý; `--manager-folder <thư mục>` (khóa `manager_folder`) đặt nó vào một thư mục con của dự án.
 
-**Cùng các gói khác**: chỉ cần `q-core` để có lệnh `q`. Cài thêm gói khác không đổi cách skill ghi.
-
 **Chuyển từ bản 1** (`shared/rename-map.json`): các skill cũ (cập nhật, nạp, thêm, phát hành) đã gộp thành `kb-update` với các chế độ `ingest`, `add`, `publish`. Bản 1 không lên thẳng 4.x được: lên ai-skills 2.3.1 trước ([chi tiết](../../docs/details.md#nâng-cấp-và-chuyển-từ-tên-cũ)).
 
 ## 6. Cấu hình, giới hạn, xử lý sự cố, kiểm thử
@@ -134,7 +132,7 @@ Lệnh cài ghi trong dự án: `.qkb/engine/` (mẫu trang, chính sách mặc 
 ### Giới hạn
 - Chế độ solo không có rào giữa các phiên: hai phiên cùng ghi có thể đè nhau. Nhiều người ghi thì chuyển sang chế độ nhóm.
 - Mục lục code là quét tĩnh: tên và dòng là ứng viên, nguồn vẫn là bằng chứng. File có ngoặc hoặc nhánh tiền xử lý không cân (partial) có thể thiếu ký hiệu.
-- `q kb codemap` không đọc `.pyc`, `.bat`, `.sh`, `.java` …: chỉ liệt kê là "chưa đọc".
+- `q kb codemap` không đọc `.pyc`, `.bat`, `.sh` …: chỉ liệt kê là "chưa đọc".
 - Dọn dẹp (khóa đã nhả, bản nháp đã phát hành, thư mục `_rollback/` cũ): mỗi tuần một lần, cần bạn xác nhận (`references/publish.md`).
 
 ### Xử lý sự cố

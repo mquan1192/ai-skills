@@ -5,13 +5,19 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ## [Unreleased]
 
 ### Added
-- `code` has a light level: `/q-review:code light`. One fresh reviewer that does not see the conversation does every axis, tries to refute its own findings and answers in the chat, without a report file. A small change (at most 50 lines in 5 files, no sensitive surface, no medium or critical card) takes it by itself; before, a change of 19 lines could open three extra passes. `full` asks for the whole report.
 - `q review doc-scan` compares the numbers of a document with each other, in Vietnamese, Japanese and English: DS13 one label with two numbers (summary, tables, body, conclusion), DS14 a percentage or a quantity x unit price that does not follow from the numbers beside it, in a sentence or a table column, DS15 the same digits with another unit. All are hints for a person to confirm; in doubt the scan stays silent, and `docs/details.en.md` says what it does not find. The time grows with the length of the text; for a document made of thousands of equal labels or a table with dozens of percentage columns, a line `not compared:` names what was left out (`--json`: `not_compared`).
 
+## [4.3.0] - 2027-01-01
+
+### Added
+- `code` has a light level: `/q-review:code light`. One fresh reviewer that does not see the conversation does every axis, tries to refute its own findings and answers in the chat, without a report file. A small change (at most 50 lines in 5 files, no sensitive surface, no medium or critical card) takes it by itself; before, a change of 19 lines could open three extra passes. `full` asks for the whole report.
+
 ### Changed
+- `code`: when the project has a `.qkb/` folder, `q kb brief --diff` gives the review the users, the tests and the KB decisions of every changed function.
 - **The typed skill `independent` is now `/q-review:code light`.** The old command no longer exists; `q core doctor` names the new one.
 - **The report checks read the verdict line** (`R12`, `C09`, `DC12`). No such line, an unknown word, or a verdict milder than the tables allow (`PASS` with a Major finding or an item `Not met`) is a FAIL. The word stays English; the label may be `Kết luận:` or `判定:`. A quoted verdict line does not count, and a second verdict line that says FAIL next to a PASS is a FAIL. An open Critical or Major finding outside the counted rows (a line of text, a row without its ID, a table without outer pipes; for `code` also a line `AC-2: Not met`) asks for a FAIL too: `PASS` over it exits 1, and the message names the line. `PASS, không có mục nào chưa đạt` and `PASS, previously FAIL` are read as PASS.
 - **`code-check-report` refuses an empty report** (`C11`): without a finding it needs the table of requirements, or one line that says why the requirements were not reviewed. An unknown status such as "Chưa đạt" is a FAIL (`C10`); before, the row was dropped without a word. With `--root`, a place named as evidence must exist (`C07`).
+- Bundle version 4.3.0.
 
 ### Fixed
 - `doc`: a column with numbers such as `1.240` and `980` was read as decimals, so the finding on a wrong total (DS11) named a wrong sum.
@@ -19,12 +25,6 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `code-check-report --root` reads file names with spaces (`docs/休暇 一覧.md:1`).
 - The section "Not reviewed, with reason" is found under a Vietnamese or Japanese heading as well (`R10`, `C05`, `DC10`), and `R08` names it "Not reviewed" instead of the old "NOT CHECKED".
 - `q review doc-scan` refuses an Office file with more than 50 MB of XML, 8 MB of text, 4 million tags, 256 tags inside each other, 128 namespaces in one part or a DTD (`<!DOCTYPE`), which no Office program writes; a small file made for it could use up the memory or keep the command busy for minutes.
-
-## [4.3.0] - 2026-12-31
-
-### Changed
-- `code`: when the project has a `.qkb/` folder, `q kb brief --diff` gives the review the users, the tests and the KB decisions of every changed function.
-- Bundle version 4.3.0.
 
 ## [4.2.0] - 2026-12-28
 

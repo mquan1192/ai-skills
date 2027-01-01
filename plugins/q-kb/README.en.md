@@ -34,6 +34,7 @@ Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | `/q-kb:update add demo/main The default port is 8080 (decided 30 Nov)` | Writes the fact into that part's notes page, with its source | The fact added and the new KB version |
 | `/q-kb:update codemap demo/main` | Generates index pages of the code (classes, functions, `path:line`); a re-run reads only changed files | Files changed, new, deleted; pages written; `next:` lines |
 | `/q-kb:search what is the default port?` | Searches the index, reads the right sections, answers with the source page | The answer, sources, `KB v<version>`, a `🔎 KB scope: …` line |
+| `make a project map page` (beta) | Gathers the parts, links, flows and a reading route | One HTML page: `.qkb/exports/overview.html` ([details](docs/details.en.md#project-map-beta-q-kb-overview)) |
 
 `q-kb:update` runs only when you type it (it writes the KB). A project that has `docs/` already: at setup choose to search those files as they are (recommended) or to rewrite them as KB pages.
 
@@ -112,7 +113,7 @@ flowchart TD
 | ⌨️ Typed only | skill `update` | Writes to the KB: ingest new documents or code, add verified facts, code map, publish a new KB version with a link check | [skill README](skills/update/README.en.md) |
 | ⌨️ Typed only | skill `request` | Team mode: send an update request to the KB manager instead of editing the KB | [skill README](skills/request/README.en.md) |
 | 🪝 Hook | `q hook kb-session` | Session start: one line when the index is stale, new sources wait or a request is open; reminder lines: `q-core` router | [Hooks](docs/details.en.md#hooks) |
-| 📜 Command | `q kb` | Offline index tool: SQLite FTS5, code ↔ document links, functions and their users in 7 language groups; commands `query`, `read`, `brief` (what a change of code touches), `pending` (what the KB lacks), `verify` | [skill README](skills/index/README.en.md) |
+| 📜 Command | `q kb` | Offline index tool: SQLite FTS5, code ↔ document links, functions and their users in 7 language groups; commands `query`, `read`, `brief` (what a change of code touches), `pending` (what the KB lacks), `overview` (project map, beta), `verify` | [skill README](skills/index/README.en.md) |
 | 📜 Command | `q kb codemap`, `q kb scope`, `q kb scaffold` | Offline code index · remembers the search scope on this machine · empty KB of a project part (dry run unless `--apply`) | [Code map](docs/details.en.md#code-map-q-kb-codemap) |
 | 🩺 doctor | `q doctor` | Health check of the install, read-only | [Index tool](docs/details.en.md#index-tool-lookup-q-kb-changes-output-cap) |
 

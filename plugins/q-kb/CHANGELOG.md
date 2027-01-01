@@ -2,22 +2,7 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
-## [Unreleased]
-
-### Added
-- **A project that has documents can use them as they are.** `q setup plugin kb` finds folders such as `docs/`, `wiki/`, `adr/`, `tài liệu/` (`tai-lieu/`) and `資料/` and offers two ways: `--docs direct` (recommended, the default of a new setup) lets the index and `/q-kb:search` read them where they are; `--docs kb` keeps them as sources from which `/q-kb:update` writes pages. An existing setup changes only when you give `--docs`.
-- `q kb changes` lists sources that no page took in yet (`not ingested`, JSON keys `not_ingested`, `not_ingested_count`): files in `projects/<project>/<part>/docs/`, trees in `src/` and files of the new key `document_folders`.
-
-### Changed
-- `search`: with an old index the skill still uses it and reads only the changed files directly; before, it read every file.
-- `update`: documents that are used directly are never ingested or rewritten.
-
-### Fixed
-- `--docs kb|direct` changed nothing in a `kb.config.json` you had edited, although the output said so. Now only the keys of the choice change; when that is not possible, the first line says that the choice was not applied (exit 2).
-- **`update` stopped with "nothing to do" when new documents were waiting**: `q kb changes` compared only the files of the index and said `0 file(s)`.
-- The setup wrote `languages.kb_content: en` whatever language was chosen. A new config now takes that language (`auto`: `en`); an existing one keeps its value.
-
-## [4.3.0] - 2026-12-31
+## [4.3.0] - 2027-01-01
 
 ### Added
 - `q kb brief <file, folder/, path:line or name>`: who uses it, its tests, the KB pages about it (decisions and risks first), and the interfaces, traits and base classes that hold it to its signature. `--diff` does it for every function, type and constant that differs from `HEAD`; `--base` takes a commit, a branch, a tag or `A..HEAD`.
@@ -26,6 +11,9 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `q kb stamp <page> [--apply]` notes the hash of each cited source in a `kb-sources` line. The block `sources` of `q kb verify` then tells which source moved, changed or is gone, and which quotation is no longer in its source.
 - `q kb pending`: code folders without a page, the most used first, and pages whose sources changed. It only reads.
 - `q kb verify --links` lists file names in backticks that lead to no file under `backtick_paths`: information only, the exit code does not change.
+- **A project that has documents can use them as they are.** `q setup plugin kb` finds folders such as `docs/`, `wiki/`, `adr/`, `tài liệu/` (`tai-lieu/`) and `資料/` and offers two ways: `--docs direct` (recommended, the default of a new setup) lets the index and `/q-kb:search` read them where they are; `--docs kb` keeps them as sources from which `/q-kb:update` writes pages. An existing setup changes only when you give `--docs`.
+- **`q kb overview` (beta): one offline HTML page to understand a whole project.** A map of its parts and who uses whom, the details of each part (main files, most used functions, tests, pages), flows step by step, a reading route and the code without a page. The numbers and links come from the index and the package files; Claude writes the summaries, flows and route into `.qkb/overview.json` (`--worksheet` creates it, `references/overview.md` of the skill `index` says how). A file or function that is gone is reported at the next run. What looks like a password or key is masked on the page, also without `skip_secrets`.
+- `q kb changes` lists sources that no page took in yet (`not ingested`, JSON keys `not_ingested`, `not_ingested_count`): files in `projects/<project>/<part>/docs/`, trees in `src/` and files of the new key `document_folders`.
 
 ### Changed
 - The page of `q kb export --kind html` is new: light and dark theme with a switch (auto, light, dark), one language per page (Vietnamese, English or Japanese, from the `language` of the project), list and detail side by side or one at a time on a phone, arrow keys, and an address for each node.
@@ -33,14 +21,21 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - Read as code now, too, also by `codemap`: `.java`, `.kt`, `.kts`, `.php`, `.cjs`, `.mjs`, `.mts`, `.cts`, `.ipp`, `.ps1`, `.psm1`, `.pyw`.
 - The settings of the index moved to `references/config.md` of the skill `index`.
 - The docs say how `q kb` finds the project from a subfolder.
+- `search`: with an old index the skill still uses it and reads only the changed files directly; before, it read every file.
+- `update`: documents that are used directly are never ingested or rewritten.
 - Bundle version 4.3.0.
 
 ### Fixed
 - `q kb verify` no longer reports file names in backticks as broken links. Only a real link, or `supersedes:` in the front matter, can be broken.
 - The export page marks the selected node, says so when a node has no links or nothing matches, keeps its colours under an automatic dark mode, and has text and touch targets of the sizes that the web skill asks for.
 - The docs list every accepted header of a glossary table.
+- `--docs kb|direct` changed nothing in a `kb.config.json` you had edited, although the output said so. Now only the keys of the choice change; when that is not possible, the first line says that the choice was not applied (exit 2).
+- **`update` stopped with "nothing to do" when new documents were waiting**: `q kb changes` compared only the files of the index and said `0 file(s)`.
+- The setup wrote `languages.kb_content: en` whatever language was chosen. A new config now takes that language (`auto`: `en`); an existing one keeps its value.
+- `q kb brief` could miss users in other crates of a Rust workspace, and its answer could change from run to run, when a crate had a source file `tests.rs` or a folder `src/tests/` or `src/<module>/tests/`: the crate got a wrong name. `crate::` in `tests/<folder>/` or `src/bin/<name>/` with a `main.rs` now means that folder.
 
 ### Not checked
+- `q kb overview`: tried on six projects (Rust, TypeScript, Python, Go; the largest has 3,019 files, another 70 packages). For Java, Kotlin, PHP and C# only the reading of the package files was tested. Opened in Chromium only. Links between parts were compared with the package files, not with a compiler. Two packages of one name can both be shown as used; the smallest packages beyond 80 parts share one box without their declared links.
 - `q kb brief`: C / C++, C# and PowerShell were not compared with a compiler; their users, and those of Kotlin, are marked `likely` at most. In five Kotlin libraries 71 to 95 of 100 were right.
 - Not followed: calls in a second `namespace` of one PHP file, PHP methods called in another letter case, a call right after a backslash in a Python f-string. For Python about half of the real users are found. Calls through reflection, configuration or another repository are not seen.
 - A question that only describes a function finds it among the first five `code:` lines in about 6 of 10 cases (57 questions on two repositories).

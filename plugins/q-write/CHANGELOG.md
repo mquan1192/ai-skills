@@ -5,6 +5,18 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ## [Unreleased]
 
 ### Added
+- **`transcribe`**: from a recording (Vietnamese, Japanese, English, also mixed) to a checked transcript, with a speech engine that is already installed on the machine; the sound goes to no service, and the skill installs and downloads nothing. Speakers, places heard again, names confirmed by the user, whole folders that go on after a stop. The router points to it; Claude does not open it by itself.
+- `q write transcript-check FILE` reads the output of five engines, SRT, VTT, the TSV of Whisper and `[mm:ss] Name: text`. A text whose time cannot be read is a FAIL and stays at its place in the compact transcript. Rules TC01 to TC11: loops, text over silence, closing phrases that engines invent, sound without text, impossible pace, low confidence, times, letters of another language, speakers, engine errors, broken letters. It lists the numbers, dates and names to hear again, gives each segment its speaker from a diarization file, and writes a compact transcript with `--out`. A checksum in the first line of that file tells a transcript that was corrected by hand: it is replaced only with `--force`, and a recording never.
+- `transcribe`: Vietnamese voices get a model that knows only Vietnamese. On 5 minutes of real voices, run on Windows, 6.5 % of the Vietnamese words were wrong instead of 30 %. `q write transcript-check --second FILE --second-for VOICES` takes these voices from the second engine, leaves turns in another language alone, and lists the numbers on which the two engines differ.
+- `q write transcript-check` names Vietnamese that an engine wrote in Chinese characters also when Japanese is declared, says which voice speaks which language (`VOICES`), and turns a transcript in capitals only into small letters.
+- `q write transcript-check batch RECORDINGS TRANSCRIPTS` lists the recordings that still need work, and names what it left out (other kinds of files, linked folders); `quotes TEXT TRANSCRIPT` finds quotes that are not in the transcript (TQ01) or stand at another time (TQ02). Words and numbers count only whole: 1.5 is not 15, and 1.500 for 1,500 is a hint. It reads quotes over several lines, `>` blocks and the marks of three languages.
+
+### Fixed
+- `report`: rule R05 no longer reports `1.200 triệu` as English notation. Up to three digits, a point and exactly three digits are Vietnamese thousands; `1,200.5` and `3.5 %` in a Vietnamese text are still reported.
+
+## [4.3.0] - 2027-01-01
+
+### Added
 - `present`: mode `talk` writes the words of an oral report without slides, the talk that goes with a handed-out report, an opening or a closing, fitted to the minutes given.
 - `present`: mode `questions` lists the hardest questions the audience will ask, with answers from the sources only; a question that the sources do not answer is named as open.
 - `report`: type `brief`, a one-page report of at most 350 words and one table.
@@ -15,17 +27,14 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `q write mail-lint`: rule M13, a weekday that does not fit its date (Vietnamese, Japanese, English), also in 1月8日(金)〜12日(月); a range such as "Mon-Fri, Jan 4-8" and an ordinal such as "lần thứ hai 3/4" are no error; `--now YYYY-MM-DD` sets the day that dates without a year are read from.
 - `q write glossary-check extract` also finds repeated kanji compounds (Japanese) and repeated phrases of 2 to 4 syllables (Vietnamese). It prints the 30 most frequent candidates; `--limit N` changes that, 0 prints all.
 - `q write report-lint`: R11 names a heading of more than 10 words (Japanese 25 characters), R12 three or more items inside one sentence when they are marked ((1), 1), a), (i), ① or `;`) or are three figures of one kind side by side; items named only in words need a reader. Both are CHECK lines. New type `brief`: the finding stands before the first heading.
-- **`transcribe`**: from a recording (Vietnamese, Japanese, English, also mixed) to a checked transcript, with a speech engine that is already installed on the machine; the sound goes to no service, and the skill installs and downloads nothing. Speakers, places heard again, names confirmed by the user, whole folders that go on after a stop. The router points to it; Claude does not open it by itself.
-- `q write transcript-check FILE` reads the output of five engines, SRT, VTT, the TSV of Whisper and `[mm:ss] Name: text`. A text whose time cannot be read is a FAIL and stays at its place in the compact transcript. Rules TC01 to TC11: loops, text over silence, closing phrases that engines invent, sound without text, impossible pace, low confidence, times, letters of another language, speakers, engine errors, broken letters. It lists the numbers, dates and names to hear again, gives each segment its speaker from a diarization file, and writes a compact transcript with `--out`. A checksum in the first line of that file tells a transcript that was corrected by hand: it is replaced only with `--force`, and a recording never.
-- `transcribe`: Vietnamese voices get a model that knows only Vietnamese. On 5 minutes of real voices, run on Windows, 6.5 % of the Vietnamese words were wrong instead of 30 %. `q write transcript-check --second FILE --second-for VOICES` takes these voices from the second engine, leaves turns in another language alone, and lists the numbers on which the two engines differ.
-- `q write transcript-check` names Vietnamese that an engine wrote in Chinese characters also when Japanese is declared, says which voice speaks which language (`VOICES`), and turns a transcript in capitals only into small letters.
-- `q write transcript-check batch RECORDINGS TRANSCRIPTS` lists the recordings that still need work, and names what it left out (other kinds of files, linked folders); `quotes TEXT TRANSCRIPT` finds quotes that are not in the transcript (TQ01) or stand at another time (TQ02). Words and numbers count only whole: 1.5 is not 15, and 1.500 for 1,500 is a hint. It reads quotes over several lines, `>` blocks and the marks of three languages.
 
 ### Changed
 - **`edit`, `report`, `digest`: new form for texts on a page.** Three or more things of one kind become a lead-in and bullets, also when "one paragraph" is asked for; a clear wish for running text ("viết liền", "no bullets") and a chain of cause and effect stay in sentences; a heading is the gist of its part in about 8 words; a line may open with ➞ (conclusion, inference) or ※ (note, limit). `page-form.md` has examples in three languages. Formal documents, company forms and speech stay as they were.
 - The descriptions of `present`, `report` and `edit` name these uses, so Claude opens the skill for them by itself. The plugin now uses all of its 1,800 description characters.
+- Bundle version 4.3.0.
 
 ### Fixed
+- The sizes of the `SKILL.md` files in the docs.
 - `q write fact-check --mode summary`: time stamps (`[43:12]`, `(00:12:33)`, SRT and VTT cue lines), utterance numbers and speaker numbers of a transcript no longer count as facts, so a wrong figure that only a stamp holds is reported. A time of day in a sentence is still compared.
 - `q write glossary-check apply`: an avoided word inside the right term, or inside another term of the list, is no longer reported (サーバ in サーバー); a separate occurrence still is. A01 is now a CHECK, not silence, when the target has the term only inside a longer term that the source uses too (在庫 beside 在庫管理).
 - `q write mail-lint`: a signature of more than three lines no longer hides the closing line.
@@ -33,16 +42,6 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `digest`: rule 11 names the exception of rule 10 ("one paragraph" sets the length, not the form).
 - `q write pptx-check` refuses a deck beyond the same limits as a `.docx` instead of running out of memory or stack.
 - A Word, Excel or PowerPoint file given to a command that reads text names the command that shows its text.
-- `report`: rule R05 no longer reports `1.200 triệu` as English notation. Up to three digits, a point and exactly three digits are Vietnamese thousands; `1,200.5` and `3.5 %` in a Vietnamese text are still reported.
-
-## [4.3.0] - 2026-12-31
-
-### Changed
-- Bundle version 4.3.0.
-- No change in what the skills do.
-
-### Fixed
-- The sizes of the `SKILL.md` files in the docs.
 
 ## [4.2.0] - 2026-12-28
 
