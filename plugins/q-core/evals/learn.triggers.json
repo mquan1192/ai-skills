@@ -105,8 +105,8 @@
    "id": "learn-en-n02",
    "lang": "en",
    "should_trigger": false,
-   "near": "update",
-   "query": "Record the decision to use PostgreSQL in the project KB"
+   "near": "status",
+   "query": "Show what Q Kit has switched on in this project"
   },
   {
    "id": "learn-en-n03",

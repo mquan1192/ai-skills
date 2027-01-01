@@ -20,11 +20,11 @@ Tiếng Việt · [English](learn.en.md)
 | Chỗ | Chứa gì | Có vào git không |
 |---|---|---|
 | `<claude home>/rules/about-me.md` | Thói quen đúng với mọi dự án. File duy nhất được mang sang máy khác | Không |
-| `<claude home>/rules/this-machine.md` | Điều đúng với mọi việc trên máy này nhưng gắn với công ty, khách hàng, quy định nội bộ. Không bao giờ được xuất | Không |
+| `<claude home>/rules/this-machine.md` | Điều đúng với mọi việc trên máy này nhưng gắn với công ty, quy định nội bộ, công cụ riêng. Không bao giờ được xuất. Điều riêng của một khách thì nằm ở dự án của khách đó, vì file này được nạp ở mọi dự án | Không |
 | `CLAUDE.md` hoặc KB của dự án | Quy ước của dự án | Thường là có, cả nhóm đọc được |
 | Bộ nhớ riêng của dự án trong `<claude home>/projects/` | Điều chỉ riêng bạn muốn ở dự án này | Không |
 
-`<claude home>` là `~/.claude`, hoặc thư mục trong `CLAUDE_CONFIG_DIR`. Hai file đầu là văn bản thường, mỗi file tối đa 40 dòng, và Claude Code nạp chúng ở mọi dự án trên máy, kể cả khi đã gỡ Q Kit. Muốn sửa hay xóa thì mở bằng trình soạn thảo cũng được. Nếu bạn để `<claude home>` trong một repo git thì các file này cũng vào git.
+`<claude home>` là `~/.claude`, hoặc thư mục trong `CLAUDE_CONFIG_DIR`. Hai file đầu là văn bản thường, mỗi file tối đa 40 dòng, và Claude Code nạp chúng ở mọi dự án trên máy, kể cả khi đã gỡ Q Kit. Muốn sửa hay xóa thì mở bằng trình soạn thảo cũng được. Nếu bạn để `<claude home>` trong một repo git thì các file này cũng vào git. Phiên cloud chạy trên máy tạm: hai file đầu mất theo máy, nên hãy dùng `export` hoặc đưa chúng vào setup script của môi trường.
 
 Ví dụ một dòng (dữ liệu giả):
 
@@ -39,11 +39,13 @@ Ví dụ một dòng (dữ liệu giả):
 3. Máy B: `/q-core:learn merge <file>`. Dòng cùng ý được gộp thành một. Hai dòng trái nhau thì Claude đưa ra cả hai kèm ngày và hỏi bạn.
 4. Muốn hai máy giống nhau thì làm lại theo chiều ngược lại.
 
-Dòng nào trong file mà bảo Claude chạy lệnh, mở địa chỉ, bỏ qua bước kiểm hay tự push thì không được nhận; Claude nêu ra để bạn biết.
+Dòng nào trong file mà bảo Claude chạy lệnh, mở địa chỉ, nạp file khác bằng `@`, bỏ qua bước kiểm, tự push hay đồng ý sẵn thay bạn thì không được nhận; Claude nêu ra để bạn biết.
 
 ## Cần biết
 
 - Skill cấm ghi mật khẩu, khóa, token, sức khỏe, gia đình, tiền bạc. Đây là chỉ dẫn cho Claude, không có chương trình kiểm thay: bạn vẫn nên đọc bảng trước khi đồng ý.
-- Chỉ câu bạn tự gõ được tính. Mail dán vào, kết quả công cụ, bản tóm tắt phiên không được tính là ý của bạn.
+- Chỉ câu bạn tự gõ được tính, kể cả câu gõ lúc Claude đang làm. Prompt do chương trình gửi, đoạn dán dài, kết quả công cụ, bản tóm tắt phiên không được tính. Một đoạn dán ngắn thì không phân biệt được với chữ bạn gõ: hãy xem câu trích trong bảng.
+- `history` đọc lại những gì bạn từng gõ. Skill bảo script che mật khẩu, khóa trước khi in, nhưng việc che không chắc chắn trọn vẹn. Lỡ gõ mật khẩu vào chat thì nên đổi.
+- Dòng đã xóa bằng `forget` có thể được `history` đề xuất lại khi phiên cũ còn đó; không tự ghi lại.
 - Dòng ghi nhớ là lời dặn, Claude có thể quên. Điều bắt buộc phải đúng thì nên làm thành hook hoặc quyền; skill đề xuất khi thấy cùng một lỗi lặp lại ba lần.
 - Đã thử với Claude Code 2.1.358 trên Linux, bằng các phiên giả lập. Chưa thử trên Windows.

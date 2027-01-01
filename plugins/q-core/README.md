@@ -122,7 +122,7 @@ Gỡ các gói khác trước, rồi `claude plugin uninstall q-core@qkit` (thê
 | Lớp | Số đo | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 0 ký tự; khối `CLAUDE.md`: 339 | `q lab skill-lint plugins/q-core` |
-| Khi gõ lệnh (`SKILL.md`) | 1,8 đến 5,6 KB mỗi skill | `wc -c plugins/q-core/skills/*/SKILL.md` |
+| Khi gõ lệnh (`SKILL.md`) | 1,8 đến 7,2 KB mỗi skill | `wc -c plugins/q-core/skills/*/SKILL.md` |
 | Hook | tối đa một dòng (≤ 200 ký tự) mỗi lượt; `skill-hint`: tối đa năm skill mỗi ngữ cảnh, mỗi skill 1.500 đến 2.000 token | `q auto status` |
 
 ## 🔒 An toàn
@@ -130,7 +130,7 @@ Gỡ các gói khác trước, rồi `claude plugin uninstall q-core@qkit` (thê
 - Chỉ `boot/` và lệnh `q setup fetch` (khi bạn gõ) dùng mạng, chỉ để tải `q` từ bản phát hành; file sai SHA-256 không được chạy. Router không gọi mạng, không gọi model, không lưu prompt.
 - Lỗi, quá 2 giây hay thiếu `q`: router thoát 0, im lặng.
 - `setup` in kế hoạch; mọi lệnh cài, gỡ chỉ chạy khi bạn đồng ý từng bước.
-- `learn` ghi thói quen vào `<claude home>/rules/`, ngoài git; quy ước dự án vào `CLAUDE.md`. Skill cấm ghi mật khẩu, khóa, chuyện riêng, nhưng không có chương trình kiểm thay: hãy đọc bảng trước khi đồng ý. Xem, sửa, xóa: [learn.md](../../docs/guide/learn.md).
+- `learn` ghi thói quen vào `<claude home>/rules/`, ngoài các dự án; quy ước dự án vào `CLAUDE.md`. Skill cấm ghi mật khẩu, khóa, chuyện riêng, nhưng không có chương trình kiểm thay: hãy đọc bảng trước khi đồng ý. Xem, sửa, xóa: [learn.md](../../docs/guide/learn.md).
 
 ## ⚠️ Giới hạn đã biết
 

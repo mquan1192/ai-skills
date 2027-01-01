@@ -20,7 +20,7 @@ Version 4.3.0 · Apache License 2.0 · The base plugin of the Q Kit set. Overvie
 | 📋 `help` | `/q-core:help I want to translate a file` | At most 5 skills that fit, one line each; without a task, the whole list by plugin |
 | 📡 `status` | `/q-core:status` | Router, plugins on, reminder switches, selftest result |
 | 🩺 `doctor` | `/q-core:doctor` | Read-only check; each `WARN` with its fix command; last line `doctor: OK` |
-| 🧰 `setup` | `/q-core:setup` | Install and removal plan step by step with the commands; Claude runs a step only after you agree to it |
+| 🧰 `setup` | `/q-core:setup` | Install and removal plan step by step with the commands; Claude runs a step only after you agree |
 | `learn` | `/q-core:learn history` | What you had to say more than once in old sessions, and where it belongs; only the lines you pick are written |
 
 ## ⌨️ What you type, what you get
@@ -122,7 +122,7 @@ Remove the other plugins first, then `claude plugin uninstall q-core@qkit` (with
 | Layer | Measure | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 0 characters; the `CLAUDE.md` block: 339 | `q lab skill-lint plugins/q-core` |
-| When typed (`SKILL.md`) | 1.8 to 5.6 KB per skill | `wc -c plugins/q-core/skills/*/SKILL.md` |
+| When typed (`SKILL.md`) | 1.8 to 7.2 KB per skill | `wc -c plugins/q-core/skills/*/SKILL.md` |
 | Hook | at most one line (≤ 200 characters) per turn; `skill-hint` at most five skill texts per context (the session, each sub-agent), about 1,500 to 2,000 tokens each | `q auto status` |
 
 ## 🔒 Safety
@@ -130,7 +130,7 @@ Remove the other plugins first, then `claude plugin uninstall q-core@qkit` (with
 - Only `boot/` and the command `q setup fetch` (when you type it) use the network, and only to download the program `q` from the release; a file with a wrong SHA-256 is never run. The router calls no network and no model and stores no prompt.
 - The router never blocks a tool (except `flow-clearguard`); an error, more than 2 seconds or a missing `q`: exit 0, silent.
 - `setup` prints a plan; every install or removal command runs only after you agree to that step.
-- `learn` writes habits to `<claude home>/rules/`, outside git, and project conventions to `CLAUDE.md`. The skill forbids passwords, keys and private matters, but no program checks that: read the table before you agree. See, change, delete: [learn.en.md](../../docs/guide/learn.en.md).
+- `learn` writes habits to `<claude home>/rules/`, outside your projects, and project conventions to `CLAUDE.md`. The skill forbids passwords, keys and private matters, but no program checks that: read the table before you agree. See, change, delete: [learn.en.md](../../docs/guide/learn.en.md).
 
 ## ⚠️ Known limits
 
