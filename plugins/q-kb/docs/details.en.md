@@ -89,6 +89,19 @@ Part of `q`, no network, reads the source trees read-only. It reads C / C++ / Qt
 - `q kb search` adds `code:` lines for functions whose name, signature, comment or body fits the question. A question by name nearly always finds it; a question that describes it has the right function in the first five lines about 6 times in 10 (57 trial questions on two repositories), so grep as well. English key terms do better than a long sentence.
 - Not wanted: `"skip_code_index": true` in `.qkb/config.json`.
 
+## Project map (beta, `q kb overview`)
+
+One HTML page to understand a large project, opened in a browser, without a network. Ask Claude: "make a project map page". It has:
+
+- **Map**: each box is a part (a package or a folder), and parts mostly use those on lower levels. Click a box to see its own lines and what the part does, whom it uses, who uses it, its main files, most used functions, tests and the pages about it.
+- **Flows**: one thing that happens, step by step, each step with its file and line.
+- **Reading route**: which file to read first and why; what you have read is remembered on your machine.
+- **Code without a page**: folders that no page describes, the most used first.
+
+The command works out the numbers and links from the index and the package files (`Cargo.toml`, `package.json`, `go.mod`, `pom.xml`, `build.gradle`, `pyproject.toml`, `composer.json`, `.csproj`). Claude writes the summaries, flows and reading route into `.qkb/overview.json`; keep that file in git, so that next time only what changed is edited. Each run looks the lines up again and reports a file or function that is gone.
+
+Limits of the beta: links are read from the text of the code, so some can be missing, and a dashed line is a guess from a name; calls over the network, through configuration or from another repository are not seen. At most 80 parts with code; the smallest packages beyond that share one box. The page holds names of files and functions and the first sentences of documents and comments; what looks like a password or key is always masked, still look through it before you send it outside.
+
 ## Example questions, source stamps and what is missing
 
 - **Example questions**: a hidden line `<!-- kb-ask: … -->` under a heading holds questions that the section answers, `<!-- kb-words: … -->` other names for it. They are only searched; no command prints them. `/q-kb:update` writes them for new pages; `/q-kb:update asks` adds them to old ones. On the 120 questions of the repository the right section came first 102 times instead of 84.
@@ -117,10 +130,10 @@ The KB reminder (item `kb-first`) fires only for a question that does not start 
 
 | Layer | Always on | When used | How to measure again |
 |---|---|---|---|
-| Skill descriptions | 484 characters (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` (365) and `q-kb:request` (287) are manual-only, so they are not in the context; the cap of 1,800 applies to the always-on part | 0 | `qdev budget-check --plugin plugins/q-kb` (in the repository) |
+| Skill descriptions | 521 characters (`q-kb:search` 260, `q-kb:index` 261); `q-kb:update` (365) and `q-kb:request` (287) are manual-only, so they are not in the context; the cap of 1,800 applies to the always-on part | 0 | `qdev budget-check --plugin plugins/q-kb` (in the repository) |
 | Always-loaded rules | 0 (v1: 921 bytes) | 0 | same |
 | Hooks | 0 when there is nothing to report | ≤ 200 characters at session start; ≤ 200 characters per turn (`q-core` router) | `cargo test -p qhook` (in `rust/`) |
-| Skill files (`SKILL.md`) | 0 | `q-kb:search` 8,089 bytes · `q-kb:update` 6,835 bytes · `q-kb:index` 5,501 bytes · `q-kb:request` 2,899 bytes; the 8 reference files of `q-kb:update` are 1,225 to 7,958 bytes, and only the file of the running mode is read | `wc -c` |
+| Skill files (`SKILL.md`) | 0 | `q-kb:search` 8,089 bytes · `q-kb:update` 6,835 bytes · `q-kb:index` 5,682 bytes · `q-kb:request` 2,899 bytes; the 8 reference files of `q-kb:update` are 1,225 to 7,958 bytes, and only the file of the running mode is read | `wc -c` |
 
 ## Upgrade and old names
 

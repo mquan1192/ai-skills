@@ -41,6 +41,7 @@ mod graph;
 mod incremental;
 mod interop;
 mod markdown;
+mod overview;
 mod search;
 mod sources;
 mod security;

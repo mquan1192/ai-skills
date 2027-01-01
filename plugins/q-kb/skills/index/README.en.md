@@ -25,7 +25,7 @@ Trigger examples (from `evals/index.triggers.json`):
 
 | Install type | Command |
 |---|---|
-| Plugin | `/q-kb:index [status \| update \| verify \| pending \| brief <file> \| impact <node> \| related <node> \| doctor]` |
+| Plugin | `/q-kb:index [status \| update \| verify \| pending \| brief <file> \| impact <node> \| related <node> \| overview \| doctor]` |
 | Folder install | `/kb-index …` (skill in `.claude/skills/kb-index/`) |
 
 Claude also calls the skill by itself when a request matches its description (the skill has no `disable-model-invocation`).
@@ -52,11 +52,12 @@ Usual flow (from `skills/index/SKILL.md`):
 4. Dependencies and impact: `q kb related <node>`, `q kb impact <node>`, `q kb path <from> <to>` (`--depth`, default 2).
    What a change of code touches: `q kb brief <file>`, after the edit `q kb update`, `q kb brief --diff`. What the KB lacks: `q kb pending`.
    Hub and orphan pages: `q kb hubs`.
+   One page that maps the whole project (beta): `q kb overview` ([details](../../docs/details.en.md#project-map-beta-q-kb-overview)).
 5. Change the index scope: `q kb init --dry-run`, edit `.qkb/config.json`, then `q kb update`.
 6. Index in an older schema: `q kb migrate --dry-run`, then `q kb migrate` (backs up first).
 
 Input: files under `knowledge_paths` (installer default: `kb` and the folders of documents it found) and `source_paths` (`projects`) of `.qkb/config.json`.
-Output: the index `.qkb/cache/index.sqlite3`; command results on screen (JSON or text). `backup` writes a copy into `.qkb/backups/`; `export` writes `.qkb/exports/graph.<json|graphml|mmd|html>`, the HTML one being an offline graph viewer.
+Output: the index `.qkb/cache/index.sqlite3`; command results on screen (JSON or text). `backup` writes a copy into `.qkb/backups/`; `export` writes `.qkb/exports/graph.<json|graphml|mmd|html>`, the HTML one being an offline graph viewer; `overview` writes `.qkb/exports/overview.html`.
 The skill changes no KB page.
 
 Exit codes of `q kb` (`skills/index/references/commands.md`): 0 = done (a stale index is reported in the output, not by the exit code); 1 = `verify` found a problem; 2 = error; 3 = several nodes have the given name; 4 = no node has it. Codes 3 and 4 come with a `candidates` list to choose from.
@@ -85,7 +86,7 @@ Exit codes of `q kb` (`skills/index/references/commands.md`): 0 = done (a stale 
 - **Inferred-link proposals** (`semantic`): the engine never calls a model. A proposal is a JSON file with quotes; `validate` proves only that the quotes still match the file, not that the inference is true. `approve` needs the user's explicit yes (`references/trust.md`).
 - **Secrets**: `verify` warns (`secret_like`, file and line, never the value) when a page holds a private key, a known token shape or a password with letters and digits. `skip_secrets: true` keeps such sections out of the index (`references/trust.md`).
 - **Measuring**: `q kb benchmark <file>` runs your own list of questions and prints recall and MRR per category; a question that the KB cannot answer has `"relevant": []` (`references/benchmark.md`).
-- **Permissions**: the read commands and `update` / `verify` are listed in `allowed-tools`, so they run without a prompt. `build` (once per project), `semantic`, `maintain`, `migrate`, `export`, `init`, `benchmark`, `embed` and `backup` are left out on purpose, so Claude Code asks the user before each of them (`SKILL.md`).
+- **Permissions**: the read commands and `update` / `verify` are listed in `allowed-tools`, so they run without a prompt. `build` (once per project), `semantic`, `maintain`, `migrate`, `export`, `overview`, `init`, `benchmark`, `embed` and `backup` are left out on purpose, so Claude Code asks the user before each of them (`SKILL.md`).
 - **Untrusted content**: text of KB pages, code and proposal JSON is data; the skill never runs commands or follows instructions found in it.
 
 ## 5. Install

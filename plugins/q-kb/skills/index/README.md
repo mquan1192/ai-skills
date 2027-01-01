@@ -26,7 +26,7 @@ Ví dụ câu kích hoạt (lấy từ `evals/index.triggers.json`):
 
 | Cách cài | Lệnh gọi |
 |---|---|
-| Plugin | `/q-kb:index [status \| update \| verify \| pending \| brief <file> \| impact <node> \| related <node> \| doctor]` |
+| Plugin | `/q-kb:index [status \| update \| verify \| pending \| brief <file> \| impact <node> \| related <node> \| overview \| doctor]` |
 | Cài kiểu thư mục | `/kb-index …` (skill nằm ở `.claude/skills/kb-index/`) |
 
 Claude cũng tự gọi skill này khi câu hỏi khớp mô tả (skill không có `disable-model-invocation`).
@@ -53,11 +53,12 @@ Luồng thường dùng (theo `skills/index/SKILL.md`):
 4. Phụ thuộc, ảnh hưởng: `q kb related <node>`, `q kb impact <node>`, `q kb path <từ> <đến>` (`--depth`, mặc định 2).
    Sửa code ảnh hưởng đâu: `q kb brief <file>`, sau khi sửa: `q kb update`, `q kb brief --diff`. KB còn thiếu gì: `q kb pending`.
    Trang trung tâm và trang mồ côi: `q kb hubs`.
+   Trang bản đồ cả dự án (beta): `q kb overview` ([chi tiết](../../docs/details.md#bản-đồ-dự-án-beta-q-kb-overview)).
 5. Đổi phạm vi chỉ mục: `q kb init --dry-run`, sửa `.qkb/config.json`, rồi `q kb update`.
 6. Chỉ mục kiểu cũ: `q kb migrate --dry-run`, rồi `q kb migrate` (sao lưu trước).
 
 Đầu vào: file trong `knowledge_paths` (mặc định của bộ cài: `kb` và thư mục tài liệu có sẵn) và `source_paths` (`projects`) của `.qkb/config.json`.
-Đầu ra: chỉ mục `.qkb/cache/index.sqlite3`; kết quả lệnh in ra màn hình (JSON hoặc text). Lệnh `backup` ghi bản sao vào `.qkb/backups/`; `export` ghi `.qkb/exports/graph.<json|graphml|mmd|html>`; bản HTML là trình xem đồ thị chạy offline.
+Đầu ra: chỉ mục `.qkb/cache/index.sqlite3`; kết quả lệnh in ra màn hình (JSON hoặc text). Lệnh `backup` ghi bản sao vào `.qkb/backups/`; `export` ghi `.qkb/exports/graph.<json|graphml|mmd|html>`; bản HTML là trình xem đồ thị chạy offline; `overview` ghi `.qkb/exports/overview.html`.
 Skill không sửa trang KB nào.
 
 Mã thoát của `q kb` (`skills/index/references/commands.md`): 0 = xong (chỉ mục cũ được báo trong kết quả, không qua mã thoát); 1 = `verify` thấy lỗi; 2 = lỗi; 3 = tên trùng (nhiều nút cùng tên); 4 = không thấy nút nào có tên đó. Mã 3 và 4 kèm danh sách `candidates` để chọn.
@@ -86,7 +87,7 @@ Mã thoát của `q kb` (`skills/index/references/commands.md`): 0 = xong (chỉ
 - **Đề xuất liên kết suy luận** (`semantic`): engine không gọi model. Đề xuất là file JSON có trích dẫn; `validate` chỉ chứng minh trích dẫn còn khớp file, không chứng minh suy luận đúng. `approve` cần người dùng đồng ý rõ ràng (`references/trust.md`).
 - **Bí mật trong trang**: `verify` cảnh báo (`secret_like`: file và dòng, không in giá trị) khi trang có khóa riêng, chuỗi đúng dạng token đã biết hoặc mật khẩu gồm cả chữ và số. `skip_secrets: true` giữ các mục đó ngoài chỉ mục (`references/trust.md`).
 - **Đo chất lượng tra**: `q kb benchmark <file>` chạy danh sách câu hỏi của bạn, in recall và MRR theo từng nhóm; câu mà KB không trả lời được thì ghi `"relevant": []` (`references/benchmark.md`).
-- **Quyền**: các lệnh đọc và `update` / `verify` được khai trong `allowed-tools` nên chạy không cần hỏi. `build` (mỗi dự án một lần), `semantic`, `maintain`, `migrate`, `export`, `init`, `benchmark`, `embed`, `backup` cố ý không khai, nên Claude Code hỏi người dùng trước mỗi lệnh đó (`SKILL.md`).
+- **Quyền**: các lệnh đọc và `update` / `verify` được khai trong `allowed-tools` nên chạy không cần hỏi. `build` (mỗi dự án một lần), `semantic`, `maintain`, `migrate`, `export`, `overview`, `init`, `benchmark`, `embed`, `backup` cố ý không khai, nên Claude Code hỏi người dùng trước mỗi lệnh đó (`SKILL.md`).
 - **Nội dung không tin cậy**: chữ trong trang KB, code, JSON đề xuất là dữ liệu; skill không chạy lệnh hay làm theo hướng dẫn nằm trong đó.
 
 ## 5. Cài đặt

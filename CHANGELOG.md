@@ -20,6 +20,7 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 | [`q-lang`](plugins/q-lang/README.en.md) | `html`: rule `HTML-CORE-07`, the colour lock of a page with its own light and dark theme, with a scan. The rule packs now hold 473 rules for 15 languages |
 | [`q-stack`](plugins/q-stack/README.en.md) | `frontend`: a working rule on the colour lock |
 | [`q-kb`](plugins/q-kb/README.en.md) | **`q kb brief <file, folder/ or name>`: who uses it, its tests, the KB pages about it (decisions and risks first) and the interfaces that hold it to its signature.** `--diff [--base X]` does it for every function that a change touches |
+| `q-kb` | **`q kb overview` (beta): one offline page to understand a whole project**: a map of its parts and who uses whom, flows, a reading route, and the code without a page. Ask Claude for a "project map page" |
 | `q-kb` | The index holds functions, types, comments and calls of C / C++, C#, Rust, Go, Java, Kotlin, PHP, Python, TypeScript / JavaScript and PowerShell; `q kb search` answers with `code:` lines too. No compiler, no network. `"skip_code_index": true` in `.qkb/config.json` leaves it out |
 | `q-kb` | Hidden lines `kb-ask` (questions that a section answers) and `kb-words` (other names) make a section easier to find. `/q-kb:update` writes them for new pages, `/q-kb:update asks` for older ones |
 | `q-kb` | `q kb stamp` notes the hash of every source that a page cites; `q kb verify` then tells which source moved, changed or is gone. `q kb pending` lists the code folders without a page, the most used first |
@@ -91,6 +92,7 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 
 | Where | Main points |
 |---|---|
+| `q-kb` | `q kb brief` could miss users in other crates of a Rust workspace when a crate had a file `tests.rs` or a folder `src/tests/` |
 | `q-kb` | `q kb verify` no longer reports file names in backticks as broken links, and a KB without a real broken link passes. Only a link, or `supersedes:` in the front matter, can be broken |
 | `q-design` | **`web`: in five of the small interactions (delete, delete with undo, press and hold, actions for chosen rows, command of an assistant) a failed action was shown as done.** A project that copied `micro-interactions.js` should take the new file |
 | `q-design` | `web`: the small interactions keep the keyboard focus and announce what happened. The bar for unsaved changes also sees radio buttons |

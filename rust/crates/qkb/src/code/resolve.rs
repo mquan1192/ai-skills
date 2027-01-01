@@ -155,12 +155,14 @@ pub struct File {
     pub imports: Vec<Import>,
     /// The path as its language names it: `[crate, module, …]`, or the folders and the name without its ending.
     pub module: Vec<String>,
+    /// How many parts of `module` are `crate::` of a Rust file: two in `tests/engine/`, which is a program of its own.
+    own: usize,
     /// `a.b` of `package a.b;` or `namespace a\\b;`; empty for the languages that have none.
     pub package: String,
 }
 
 impl File {
-    fn new(id: i64, path: String, lang: Lang, test: bool, partial: bool, imports: &str) -> File {
+    fn new(id: i64, path: String, lang: Lang, test: bool, partial: bool, imports: &str, roots: &Roots) -> File {
         let list = pyjson::loads(imports).unwrap_or_default();
         let part = |v: &[&str], i: usize| v.get(i).copied().unwrap_or("").to_owned();
         let imports: Vec<Import> = list.as_array().into_iter().flatten().map(|v| {
@@ -169,11 +171,64 @@ impl File {
         }).collect();
         let own = |i: &&Import| matches!(lang, Lang::Java | Lang::Kt | Lang::Php) && i.alias.is_empty() && i.name.is_empty();
         let package = imports.iter().find(own).map(|i| i.module.clone()).unwrap_or_default();
-        File { module: module_of(&path, lang), dir: rx::parent(&path), imports, package, id, path, lang, test, partial }
+        let (module, own) = if lang == Lang::Rust { roots.module(&path) } else { (module_of(&path, lang), 1) };
+        File { module, own, dir: rx::parent(&path), imports, package, id, path, lang, test, partial }
     }
 
     fn glob(&self) -> bool {
         self.imports.iter().any(|i| i.name == "*")
+    }
+}
+
+/// Folders of a crate whose files it calls by their place below them.
+const AREAS: [&str; 4] = ["src", "tests", "examples", "benches"];
+
+/// Where the crates of the project begin.
+#[derive(Debug, Default)]
+struct Roots {
+    /// Folders with a `Cargo.toml` that names a package, `.` for the project itself.
+    packages: HashSet<String>,
+    /// `tests/engine` with a `main.rs`: one program, and `crate::` in it means this folder.
+    programs: HashSet<String>,
+}
+
+impl Roots {
+    /// The folder of the crate of a file, and whether a manifest says so. Without one, the folder above the last `src`, or
+    /// above `tests`: `src/map/tests/x.rs` is a module of the crate around `src`.
+    fn crate_of(&self, path: &str) -> (Option<String>, bool) {
+        let mut dir = rx::parent(path);
+        loop {
+            if self.packages.contains(&dir) {
+                return (Some(dir), true);
+            }
+            let above = rx::parent(&dir);
+            if above == dir {
+                break;
+            }
+            dir = above;
+        }
+        let folders: Vec<&str> = path.split('/').rev().skip(1).collect::<Vec<_>>().into_iter().rev().collect();
+        let root = folders.iter().rposition(|p| *p == "src").or_else(|| folders.iter().rposition(|p| AREAS.contains(p)));
+        (root.map(|r| folders.get(..r).unwrap_or_default().join("/")).map(|d| if d.is_empty() { ".".to_owned() } else { d }), false)
+    }
+
+    /// `[crate, module, …]` of a Rust file, and how many of them are `crate::` in it.
+    fn module(&self, path: &str) -> (Vec<String>, usize) {
+        let root = self.crate_of(path).0;
+        let dir = root.as_deref().filter(|d| *d != ".");
+        let below = dir.and_then(|d| path.strip_prefix(d)).unwrap_or(path);
+        let plain = below.strip_suffix(rx::suffix(below)).unwrap_or(below);
+        let parts: Vec<&str> = plain.split('/').filter(|p| !p.is_empty() && *p != ".").collect();
+        // `<crate>/src/a/b.rs`, `<crate>/tests/x.rs`
+        let area = parts.first().filter(|a| root.is_some() && parts.len() > 1 && AREAS.contains(*a));
+        let mut out = vec![dir.map_or("crate", rx::basename).replace('-', "_")];
+        out.extend(parts.iter().skip(usize::from(area.is_some())).map(|p| (*p).to_owned()));
+        let program = area.filter(|a| **a != "src").and_then(|a| Some(rx::join(&rx::join(dir.unwrap_or("."), a), parts.get(1)?)));
+        let own = if parts.len() > 2 && program.is_some_and(|p| self.programs.contains(&p)) { 2 } else { 1 };
+        if out.len() > 1 && matches!(out.last().map(String::as_str), Some("mod" | "lib" | "main")) {
+            out.pop();
+        }
+        (out, own)
     }
 }
 
@@ -182,18 +237,6 @@ fn module_of(path: &str, lang: Lang) -> Vec<String> {
     let mut parts: Vec<String> = plain.split('/').filter(|p| !p.is_empty() && *p != ".").map(str::to_owned).collect();
     let last = parts.last().map_or("", String::as_str);
     match lang {
-        Lang::Rust => {
-            let index = matches!(last, "mod" | "lib" | "main");
-            // `<crate>/src/a/b.rs`, `<crate>/tests/x.rs`
-            let root = parts.iter().rposition(|p| matches!(p.as_str(), "src" | "tests" | "examples" | "benches"));
-            let name = root.and_then(|r| r.checked_sub(1)).and_then(|r| parts.get(r)).map_or("crate", String::as_str).replace('-', "_");
-            let mut out = vec![name];
-            out.extend(parts.iter().skip(root.map_or(0, |r| r + 1)).cloned());
-            if index && out.len() > 1 {
-                out.pop();
-            }
-            return out;
-        }
         Lang::Py if last == "__init__" => {
             parts.pop();
         }
@@ -236,6 +279,7 @@ pub struct Resolver<'a> {
     files: RefCell<HashMap<i64, Rc<File>>>,
     named: RefCell<HashMap<String, Rc<Vec<Rc<Symbol>>>>>,
     crates: RefCell<Option<Rc<Crates>>>,
+    roots: RefCell<Option<Rc<Roots>>>,
     js: RefCell<Option<Rc<JsNames>>>,
     defaults: RefCell<Option<Rc<Defaults>>>,
     packages: RefCell<Option<Rc<HashSet<String>>>>,
@@ -271,18 +315,19 @@ const SITE: &str = "SELECT rowid,file,source,name,qual,form,line,n FROM code_cal
 
 impl<'a> Resolver<'a> {
     pub fn new(store: &'a Store) -> Resolver<'a> {
-        Resolver { store, files: RefCell::default(), named: RefCell::default(), crates: RefCell::default(), js: RefCell::default(), defaults: RefCell::default(), packages: RefCell::default(), ids: RefCell::default(), links: RefCell::default(), meant: RefCell::default(), known: RefCell::default(), folders: RefCell::default(), content: RefCell::default(), modules: RefCell::default(), below: RefCell::default() }
+        Resolver { store, files: RefCell::default(), named: RefCell::default(), crates: RefCell::default(), roots: RefCell::default(), js: RefCell::default(), defaults: RefCell::default(), packages: RefCell::default(), ids: RefCell::default(), links: RefCell::default(), meant: RefCell::default(), known: RefCell::default(), folders: RefCell::default(), content: RefCell::default(), modules: RefCell::default(), below: RefCell::default() }
     }
 
     pub fn file(&self, id: i64) -> Res<Rc<File>> {
         if let Some(f) = self.files.borrow().get(&id) {
             return Ok(f.clone());
         }
+        let roots = self.roots()?;
         let mut stmt = self.store.db.prepare_cached("SELECT path,lang,test,partial,imports FROM code_files WHERE id=?")?;
         let file = stmt.query_row(params![id], |r| {
             let lang: String = r.get(1)?;
             let imports: String = r.get(4)?;
-            Ok(File::new(id, r.get(0)?, Lang::of_key(&lang).unwrap_or(Lang::Cpp), r.get(2)?, r.get(3)?, &imports))
+            Ok(File::new(id, r.get(0)?, Lang::of_key(&lang).unwrap_or(Lang::Cpp), r.get(2)?, r.get(3)?, &imports, &roots))
         })?;
         let file = Rc::new(file);
         self.files.borrow_mut().insert(id, file.clone());
@@ -859,6 +904,19 @@ impl Ask<'_> {
         self.list.iter().filter(|s| keep(s)).cloned().collect()
     }
 
+    /// Those of the same crate.
+    fn in_crate(&self, keep: impl Fn(&Symbol) -> bool) -> Vec<Rc<Symbol>> {
+        self.without_tests(self.pick(|s| keep(s) && s.file.module.first() == self.from.module.first()))
+    }
+
+    /// Code of a Rust program never calls the functions of its tests: they make no name unclear there.
+    fn without_tests(&self, mut hits: Vec<Rc<Symbol>>) -> Vec<Rc<Symbol>> {
+        if !Self::one(&hits) && !self.from.test && self.from.lang == Lang::Rust && hits.iter().any(|s| !s.test && !s.file.test) {
+            hits.retain(|s| !s.test && !s.file.test);
+        }
+        hits
+    }
+
     /// All of them are one function.
     fn one(hits: &[Rc<Symbol>]) -> bool {
         hits.first().is_some_and(|a| hits.iter().all(|b| a.same(b)))
@@ -900,7 +958,7 @@ impl Ask<'_> {
         let mut want: Vec<String> = Vec::new();
         for (i, part) in module.split("::").filter(|p| !p.is_empty()).enumerate() {
             match part {
-                "crate" => want = own.iter().take(1).cloned().collect(),
+                "crate" => want = own.iter().take(self.from.own).cloned().collect(),
                 "self" if i == 0 => want.clone_from(own),
                 "super" => {
                     if i == 0 {
@@ -920,7 +978,7 @@ impl Ask<'_> {
                     want.push(part.to_owned());
                     // a path that starts at the root of the crate
                     if !target.module.starts_with(&want) {
-                        want = own.iter().take(1).cloned().collect();
+                        want = own.iter().take(self.from.own).cloned().collect();
                         want.push(part.to_owned());
                     }
                 }
@@ -961,6 +1019,7 @@ impl Ask<'_> {
             let least = best.1.iter().map(root).min().unwrap_or(0);
             best.1.retain(|s| root(s) == least);
         }
+        best.1 = self.without_tests(best.1);
         Ok(best)
     }
 
@@ -1012,7 +1071,11 @@ impl Ask<'_> {
             }
             let first = i.module.split("::").next().unwrap_or("");
             let outside = match from.lang {
-                Lang::Rust => !matches!(first, "crate" | "self" | "super") && self.r.crates()?.outside(first) && !from.module.contains(&first.to_owned()),
+                Lang::Rust => {
+                    // `use crate::gen::names; use names::Id;`: a module of this crate holds the function
+                    let module = |s: &Rc<Symbol>| s.file.module.first() == from.module.first() && s.file.module.iter().any(|m| m == first);
+                    !matches!(first, "crate" | "self" | "super") && !self.list.iter().any(module) && self.r.crates()?.outside(first) && !from.module.contains(&first.to_owned())
+                }
                 Lang::Js => self.r.js_outside(&i.module)?,
                 Lang::Py => PYTHON_LIBRARY.contains(&i.module.split('.').next().unwrap_or("")),
                 _ => false,
@@ -1021,7 +1084,7 @@ impl Ask<'_> {
                 return Ok(None);
             }
             // handed on by another module
-            let near = self.pick(|s| usable(s) && s.file.module.first() == from.module.first());
+            let near = self.in_crate(usable);
             return Ok(if Self::one(&near) { Some((Tier::Likely, near.into())) } else { self.name_only() });
         }
         if from.lang == Lang::Go {
@@ -1071,7 +1134,7 @@ impl Ask<'_> {
         if !hits.is_empty() && !Self::one(&hits) {
             let (fit, fitting) = self.in_module(&full, holder)?;
             let same_file = self.pick(|s| holder(s) && s.file.id == from.id);
-            let same_crate = self.pick(|s| holder(s) && s.file.module.first() == from.module.first());
+            let same_crate = self.in_crate(holder);
             hits = if fit != Fit::No && Self::one(&fitting) { fitting } else if Self::one(&same_file) { same_file } else { same_crate };
         }
         if !hits.is_empty() {
