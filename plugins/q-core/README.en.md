@@ -8,11 +8,11 @@ Version 4.3.0 · Apache License 2.0 · The base plugin of the Q Kit set. Overvie
 
 | Item | Content |
 |---|---|
-| Does | Brings the program `q` that the skills of the other plugins call. Takes every Claude Code hook event in **one** process, then tells Claude the right `/q-plugin:skill` command (at most one line per turn) for the Q Kit plugins that are on, and hands it the text of the skill made for the files at hand. Adds 4 typed commands: find the skill for a task, show status, diagnose, plan the install |
+| Does | Brings the program `q` that the skills of the other plugins call. Takes every Claude Code hook event in **one** process, then tells Claude the right `/q-plugin:skill` command (at most one line per turn) for the Q Kit plugins that are on, and hands it the text of the skill made for the files at hand. Adds 5 typed commands, see the table below |
 | Good for | You use a Q Kit plugin that has `q` commands (checks, measurements, file building); you want automatic reminder lines; you want to know why a reminder line did not show |
 | Not for | You use no other Q Kit plugin. Every other plugin declares that it needs `q-core`: Claude Code installs it with the first one, and it cannot be left out |
-| Runs by itself when | Every event: session start, prompt, after a tool, a failed shell command, a finished sub-agent. The 4 skills run only when typed |
-| Writes to | `bin/` in the plugin's own folder (the program `q`). State files in `<claude home>/qkit/state/` (item keys, times, turn counters; never the prompt). In a project only when you run `q setup`: the block in `CLAUDE.md` and `.qkit/`. Skills: nothing |
+| Runs by itself when | Every event: session start, prompt, after a tool, a failed shell command, a finished sub-agent. The 5 skills run only when typed |
+| Writes to | `bin/` in the plugin's own folder (the program `q`). State files in `<claude home>/qkit/state/` (item keys, times, turn counters; never the prompt). In a project only when you run `q setup`: the block in `CLAUDE.md` and `.qkit/`. Skills: only `learn`, after you agree to each line |
 | Needs | Claude Code on Windows x64 or Linux x64; no Python. **Windows needs Git for Windows**. macOS and Linux arm64: stay on Q Kit 3.1.0 |
 
 | Skill | Try | You get |
@@ -21,6 +21,7 @@ Version 4.3.0 · Apache License 2.0 · The base plugin of the Q Kit set. Overvie
 | 📡 `status` | `/q-core:status` | Router, plugins on, reminder switches, selftest result |
 | 🩺 `doctor` | `/q-core:doctor` | Read-only check; each `WARN` with its fix command; last line `doctor: OK` |
 | 🧰 `setup` | `/q-core:setup` | Install and removal plan step by step with the commands; Claude runs a step only after you agree to it |
+| `learn` | `/q-core:learn history` | What you had to say more than once in old sessions, and where it belongs; only the lines you pick are written |
 
 ## ⌨️ What you type, what you get
 
@@ -28,9 +29,8 @@ Version 4.3.0 · Apache License 2.0 · The base plugin of the Q Kit set. Overvie
 |---|---|---|
 | "translate this mail into Japanese" (no command) | The router matches the translation group | Claude receives one reminder line naming `/q-write:translate` |
 | `/q-core:status` | Runs `q core status` | `router: q-core enabled; selftest OK 3 ms (register ok, line ok, once ok, turn ok)` |
-| `/q-core:doctor` | Runs `q doctor` | `OK   program   the program bin/linux-x64/q is the published one (SHA-256)` … `doctor: OK` |
 | "turn off the figure reminder" | Runs `q auto off figure` | Item `figure` off in the user scope; other items unchanged |
-| `/q-core:setup` | Runs `q core setup` | `1. [todo] check the installs` … `setup: plan only, nothing written` |
+| `/q-core:learn export`, on the other machine `/q-core:learn merge <file>` | Carries your habits to another machine as a file, without a network | The whole text before it is written; contradictions are asked |
 
 ## 🔬 How it works inside
 
@@ -74,7 +74,7 @@ sequenceDiagram
 | Kind | Component | Job | Details |
 |---|---|---|---|
 | 🪝 Hook | `hooks/hooks.json` | One `q hook …` command per event; session start runs `boot/q-boot` first | [hooks.json](hooks/hooks.json) |
-| ⌨️ Typed only | skills `help`, `status`, `doctor`, `setup` | Find a skill; status; diagnosis; install and removal plan | [skills/](skills/) |
+| ⌨️ Typed only | skills `help`, `status`, `doctor`, `setup`, `learn` | Find a skill; status; diagnosis; install and removal plan; remember habits | [skills/](skills/) |
 | 📜 Command | `q core help`, `q core status`, `q core setup`, `q doctor` | Read-only, print to the screen; `--json` for programs | `q core --help` |
 | 📜 Command | `q auto status`, `q auto on`, `q auto off` | Show and change the reminder switches | section Configuration below |
 | 📜 Command | `q setup env`, `q setup plugin design`, `flow`, `kb` | Show the machine and the program; folder install (dry run first) | `q setup --help` |
@@ -89,7 +89,7 @@ sequenceDiagram
 3. Open a new session: the first one downloads the program `q`. Type `/q-core:doctor`.
 4. In each project: `q setup plugin core --target <project>` (dry run; add `--apply`) writes one paragraph into `CLAUDE.md`: open the Q Kit skill that fits, also after a process skill of another set. Your own text stays.
 
-A machine that cannot reach GitHub: copy the release file `q-windows-x64.exe` or `q-linux-x64` into a folder and run `sh "<plugin folder>/boot/q-boot.sh" --from <that folder>`. Cloud sessions: allow `github.com` and `release-assets.githubusercontent.com`; `/q-core:setup` names the ways to keep plugins for later sessions.
+A machine that cannot reach GitHub, cloud sessions: [install.en.md](../../docs/guide/install.en.md).
 
 ### ✅ Check that it works
 
@@ -105,7 +105,7 @@ On 22/12/2026, on Linux x64, with the program `q` built from source:
 
 ### Uninstall
 
-Remove the other plugins first, then `claude plugin uninstall q-core@qkit` (with the `--scope` used at install). Claude Code does not load a Q Kit plugin that is left without `q-core`. What stays in `<claude home>`: `qkit/state/` and `qkit.auto.json`; you can delete them by hand.
+Remove the other plugins first, then `claude plugin uninstall q-core@qkit` (with the `--scope` used at install). Claude Code does not load a Q Kit plugin that is left without `q-core`. What stays in `<claude home>`: `qkit/state/`, `qkit.auto.json` and the two files of `learn` in `rules/` (still loaded every session); you can delete them by hand.
 
 ## ⚙️ Configuration
 
@@ -117,14 +117,12 @@ Remove the other plugins first, then `claude plugin uninstall q-core@qkit` (with
 | `QKIT_BIN_SOURCE` | Another place to download `q` from: an address or a folder; the SHA-256 is still checked |
 | `QKIT_BOOT=off` | Downloads nothing at session start |
 
-From 3.1.0 the state names are `qkit.auto.json` and `qkit/state/`. The old names (`ai-skills.auto.json`, `ai-skills/state/`) are still read while the new file does not exist.
-
 ## 📏 Context cost
 
 | Layer | Measure | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 0 characters; the `CLAUDE.md` block: 339 | `q lab skill-lint plugins/q-core` |
-| When typed (`SKILL.md`) | `help` 1857 · `status` 2024 · `setup` 3712 · `doctor` 3668 bytes | `wc -c plugins/q-core/skills/*/SKILL.md` |
+| When typed (`SKILL.md`) | 1.8 to 5.6 KB per skill | `wc -c plugins/q-core/skills/*/SKILL.md` |
 | Hook | at most one line (≤ 200 characters) per turn; `skill-hint` at most five skill texts per context (the session, each sub-agent), about 1,500 to 2,000 tokens each | `q auto status` |
 
 ## 🔒 Safety
@@ -132,10 +130,11 @@ From 3.1.0 the state names are `qkit.auto.json` and `qkit/state/`. The old names
 - Only `boot/` and the command `q setup fetch` (when you type it) use the network, and only to download the program `q` from the release; a file with a wrong SHA-256 is never run. The router calls no network and no model and stores no prompt.
 - The router never blocks a tool (except `flow-clearguard`); an error, more than 2 seconds or a missing `q`: exit 0, silent.
 - `setup` prints a plan; every install or removal command runs only after you agree to that step.
+- `learn` writes habits to `<claude home>/rules/`, outside git, and project conventions to `CLAUDE.md`. The skill forbids passwords, keys and private matters, but no program checks that: read the table before you agree. See, change, delete: [learn.en.md](../../docs/guide/learn.en.md).
 
 ## ⚠️ Known limits
 
-- While the program `q` is not downloaded there are no reminder lines; the skills still run and say which checks did not run. A folder install has its own copy of `q` in the project.
+- While the program `q` is not downloaded there are no reminder lines; the skills still run. A folder install has its own copy of `q` in the project.
 - Q Kit runs only on Windows x64 and Linux x64. Other machines stay on 3.1.0: [UPGRADING.en.md](../../UPGRADING.en.md).
 - To the router, a scheduled task or a forwarded message in plain text looks like your own typing.
 - `help` sees only plugins next to q-core (same marketplace). Timings come from one test machine.

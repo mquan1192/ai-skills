@@ -34,6 +34,7 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 | `q-write` | `report brief`: a one-page report. `edit short`: a new passage of a given length from notes or data |
 | `q-write` | `q write length-check`: length and speaking time of a text, and what cannot be said as written |
 | `q-core` | **`CLAUDE.md` block.** `q setup` writes at most 400 characters into the project's `CLAUDE.md`: Claude opens the Q Kit skill that fits the task, also after a process skill of another set, and does small, clear work at once. Only skills of plugins that are on are named (`change`, `debug`, `web`, `deck`). Alone: `q setup plugin core --target <project> --apply`; out again with `--uninstall`; `--no-claude-md` leaves it out of `q setup apply` |
+| `q-core` | `/q-core:learn` (typed): remembers how you work. It shows what you had to say more than once and writes the lines you agree to; `export` and `merge` carry them to another machine as a file. [Guide](docs/guide/learn.en.md) |
 | `q-code`, `q-video`, `q-motion` | `/q-code:script`, `/q-video:subtitle` and `/q-motion:gsap` also come by themselves: when a `.sh`, `.ps1`, `.bat` or `.cmd` file is named in the prompt or edited, with a `.srt` or `.vtt` file, and with a file that uses GSAP. Typing them works as before |
 | [`q-flow`](plugins/q-flow/README.en.md) | `q flow review start` and `q flow review done`: one command for each side of the independent review of a card. A small card takes 5 commands instead of 10; every check still runs |
 | [`q-review`](plugins/q-review/README.en.md) | `/q-review:code light`: one fresh reviewer, the findings in chat, no report file. A small change takes this level by itself |
@@ -64,7 +65,7 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 | Maintainers | The repository has its own `q kb` settings, so its documents and its Rust code can be searched. The privacy scan and the packages leave out the index, which Git ignores |
 | `q-core` | A request to write tests for a file such as `humanize.py` no longer gets the reminder of `/q-write:edit` |
 | Icon | A new icon (tool box with a spark, golden Q, sky blue) replaces the old one in `docs/img/brand/`, under new file names, and stands on the cover picture of the READMEs |
-| Whole set | 13 plugins, 70 skills (4.2.0: 72): one new skill, three merged into others; the cap stays 72. The always-loaded descriptions went from 5,175 to 5,189 characters. Bundle version 4.3.0 |
+| Whole set | 13 plugins, 71 skills (4.2.0: 72): two new skills, three merged into others; the cap stays 72. The always-loaded descriptions went from 5,175 to 5,189 characters. Bundle version 4.3.0 |
 | `q-write` | `edit`, `report` and `digest` write an enumeration as a list, a heading as the short gist of its part, and may open a line with ➞ (conclusion, inference) or ※ (note) |
 | [`q-design`](plugins/q-design/README.en.md) | `liquid-glass` is no longer listed in every session: the router brings it when you name the effect, or type `/q-design:liquid-glass` |
 | [`q-core`](plugins/q-core/README.en.md) | The reminder for writing requests knows spoken reports, likely questions and short passages |

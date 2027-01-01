@@ -1,0 +1,175 @@
+{
+ "plugin": "q-core",
+ "skill": "learn",
+ "invocation": "manual",
+ "cases": [
+  {
+   "id": "learn-vi-o01",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Mình phải nhắc hoài chuyện trả lời ngắn, lưu lại giúp để phiên sau khỏi nhắc"
+  },
+  {
+   "id": "learn-vi-o02",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Đọc lại các phiên cũ của dự án này, rút ra thói quen làm việc của mình"
+  },
+  {
+   "id": "learn-vi-o03",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Xuất hồ sơ cá nhân ra file để mang sang máy công ty"
+  },
+  {
+   "id": "learn-vi-o04",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Gộp file hồ sơ từ máy ở nhà vào máy này"
+  },
+  {
+   "id": "learn-vi-o05",
+   "lang": "vi",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Claude đang nhớ gì về cách làm việc của mình, cho xem và xóa dòng sai"
+  },
+  {
+   "id": "learn-vi-n01",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "setup",
+   "query": "Lập kế hoạch cài các gói Q Kit cho dự án này"
+  },
+  {
+   "id": "learn-vi-n02",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "update",
+   "query": "Ghi quyết định chọn PostgreSQL này vào KB của dự án"
+  },
+  {
+   "id": "learn-vi-n03",
+   "lang": "vi",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Học giúp mình cú pháp mới của Java 21 rồi giải thích"
+  },
+  {
+   "id": "learn-en-o01",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "I keep telling you to answer briefly, remember it for later sessions"
+  },
+  {
+   "id": "learn-en-o02",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Go through the old sessions of this project and learn how I like to work"
+  },
+  {
+   "id": "learn-en-o03",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Export my personal profile to a file for my other machine"
+  },
+  {
+   "id": "learn-en-o04",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Merge the profile file from my home computer into this one"
+  },
+  {
+   "id": "learn-en-o05",
+   "lang": "en",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "Show what you remember about my habits and delete the wrong line"
+  },
+  {
+   "id": "learn-en-n01",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "setup",
+   "query": "Plan the install of the Q Kit plugins for this project"
+  },
+  {
+   "id": "learn-en-n02",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "update",
+   "query": "Record the decision to use PostgreSQL in the project KB"
+  },
+  {
+   "id": "learn-en-n03",
+   "lang": "en",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Teach me the new syntax of Java 21"
+  },
+  {
+   "id": "learn-ja-o01",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "毎回「短く答えて」と言っているので、次のセッションでも覚えておいてください"
+  },
+  {
+   "id": "learn-ja-o02",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "このプロジェクトの過去のセッションから、私の仕事の進め方を学んでください"
+  },
+  {
+   "id": "learn-ja-o03",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "別のPCで使うので、私のプロファイルをファイルに書き出してください"
+  },
+  {
+   "id": "learn-ja-o04",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "自宅のPCのプロファイルをこのPCに統合してください"
+  },
+  {
+   "id": "learn-ja-o05",
+   "lang": "ja",
+   "should_trigger": false,
+   "on_topic": true,
+   "query": "私の好みについて覚えている内容を見せて、間違った行を消してください"
+  },
+  {
+   "id": "learn-ja-n01",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "setup",
+   "query": "このプロジェクトにQ Kitのプラグインを入れる計画を立ててください"
+  },
+  {
+   "id": "learn-ja-n02",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "update",
+   "query": "PostgreSQLを採用した決定をプロジェクトのKBに記録してください"
+  },
+  {
+   "id": "learn-ja-n03",
+   "lang": "ja",
+   "should_trigger": false,
+   "near": "none",
+   "query": "Java 21の新しい構文を教えてください"
+  }
+ ]
+}
