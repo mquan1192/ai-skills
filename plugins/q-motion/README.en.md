@@ -2,7 +2,7 @@
 
 # q-motion: web animation with GSAP, safe and machine-checked
 
-Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). New in 3.0.0, **off by default**: turn it on when needed.
+Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` command is in `q-core`, installed with it automatically. Overview of the whole set: [root README](../../README.en.md) (in a zip: the README that comes with the zip files). New in 3.0.1, **off by default**: turn it on when needed.
 
 ## 🪪 Plugin card
 
@@ -80,7 +80,7 @@ Design limits of the lint: pattern-based, per file. G06 passes when anything in 
 
 On 22/12/2026, on Linux with GSAP 3.15.1 and Chromium: every rule of `q motion gsap-lint` that changed in 4.0.0 was run on a sample; the SplitText rules for Vietnamese (NFC, NFD) and Japanese were tried in the browser.
 
-In `rust/`: `cargo test --locked -p qopt` → 75 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 30/12/2026).
+In `rust/`: `cargo test --locked -p qopt` → 95 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 01/01/2027).
 
 ### Remove
 

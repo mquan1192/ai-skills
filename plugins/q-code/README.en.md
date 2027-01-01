@@ -35,7 +35,7 @@ Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | You type | Claude does | You see |
 |---|---|---|
 | `/q-code:debug …` | Builds a repro command, lists hypotheses, writes a failing test, fixes, scans temporary logs | Logs left: `log_tags: FAIL; 1 tagged line(s) in 1 file(s); labels H2; …` |
-| `/q-code:change …` | Done-list, checks before the edit, search for every use, smallest change, checks again, `shortcut:` scan | `shortcuts: 1 found in 1 file(s); 0 without a reason; …` |
+| `/q-code:change …` | Done-list, checks before the edit, search for every use (with a KB: `q kb brief`), smallest change, checks again, `shortcut:` scan | `shortcuts: 1 found in 1 file(s); 0 without a reason; …` |
 | `/q-code:perf …` | Baseline, one change at a time, old and new measured in turns with `q code bench pair --apply` | Median, min, max (ms); exit 1 when slower than the baseline by more than 10 % |
 | `/q-code:port …` | Module inventory, golden outputs in the source language, one module at a time, `q code golden-diff --apply` | Per input: match or difference (exit code, stdout); a diff when they differ |
 
@@ -83,7 +83,7 @@ Both figures are built from the `.json` specs of the same name in `docs/img/` wi
 
 From the repository root, on 22/12/2026 (Linux):
 
-- `cargo test --locked -p qcode` (in `rust/`) → `82 passed; 0 failed`.
+- `cargo test --locked -p qcode` (in `rust/`) → `129 passed; 0 failed`.
 - 6 output cases in `evals/`: `claude plugin eval` finds them all; no scored run yet.
 - [ ] Your own check: open a new session and type `/q-code:`; the list shows the skills of the table above.
 
@@ -107,7 +107,7 @@ Measured with `qdev budget-check --plugin plugins/q-code` (in the repository, 22
 | Layer | Measure |
 |---|---|
 | Always loaded (skill descriptions) | 707 characters (`rust` 264, `debug` 214, `change` 229); skills called by command are not counted; cap 1,800 per plugin, 5,200 for the set |
-| When used (`SKILL.md`) | 5 to 7 KB per skill (target 6,144 bytes), `rattle` 8,329 bytes; a reference page is at most 8,192 bytes, and only the page that fits is read |
+| When used (`SKILL.md`) | 5 to 7 KB per skill (target 6,144 bytes), `rattle` 8,329 and `test` 13,340 bytes; a reference page is at most 8,192 bytes, and only the page that fits is read |
 | Hook | The plugin starts nothing at session start; reminder lines ≤ 200 characters come from the router |
 
 ## 🔒 Safety

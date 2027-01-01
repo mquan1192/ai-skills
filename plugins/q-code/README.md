@@ -4,7 +4,7 @@ Tiếng Việt · [English](README.en.md)
 
 Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip).
 
-> Đổi tên ở 3.0.0: `code` → `q-code`, `/code:<skill>` → `/q-code:<skill>`; bí danh tên cũ đã bỏ ở 3.1.0.
+> Trước 3.0.0 gói tên `code`; lệnh `/code:<skill>` đã bỏ.
 
 ## 🪪 Phiếu gói
 
@@ -27,7 +27,7 @@ Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 | 🐹 `go` (gõ tay, hoặc tự vào khi có file `.go`) | `/q-code:go sửa lỗi timeout` | `gofmt -l`, `go vet`, `go test` theo thứ tự, không tải module |
 | 🧷 `cpp` (gõ tay, hoặc tự vào khi có file C++) | `/q-code:cpp sửa cảnh báo ở parser.cpp` | Luật C++ theo chủ đề (vòng đời, đồng thời, hiệu năng); biên dịch có cảnh báo, clang-tidy, sanitizer |
 | 🔁 `port` (gõ tay) | `/q-code:port tools/parser.py rust` | Từng module: test hành vi ở ngôn ngữ gốc, so cùng đầu vào hai bên |
-| 📜 `script` (gõ tay, hoặc khi sửa `.sh`, `.ps1`, `.bat`) | `/q-code:script đếm đơn hàng theo trạng thái` | Script đúng hợp đồng 7 điểm; có trang riêng cho Bash và PowerShell |
+| 📜 `script` (gõ tay, hoặc khi sửa `.sh`, `.ps1`, `.bat`, `.cmd`) | `/q-code:script đếm đơn hàng theo trạng thái` | Script đúng hợp đồng 7 điểm; có trang riêng cho Bash và PowerShell |
 | 🧪 `rattle` (beta, gõ tay) | `/q-code:rattle chứng minh hàm này` | Viết và chứng minh chương trình Rattle; nói rõ phần nào trình kiểm đã chấp nhận |
 
 ## ⌨️ Bạn gõ gì, nhận được gì
@@ -35,7 +35,7 @@ Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 | Bạn gõ | Claude làm | Bạn thấy gì |
 |---|---|---|
 | `/q-code:debug …` | Dựng lệnh tái hiện, lập giả thuyết, viết test hỏng rồi sửa, quét log tạm | Còn sót log: `log_tags: FAIL; 1 tagged line(s) in 1 file(s); labels H2; …` |
-| `/q-code:change …` | Danh sách điều kiện xong, chạy kiểm trước khi sửa, tìm mọi nơi dùng, sửa nhỏ nhất, chạy kiểm lại, quét `shortcut:` | `shortcuts: 1 found in 1 file(s); 0 without a reason; …` |
+| `/q-code:change …` | Danh sách điều kiện xong, chạy kiểm trước khi sửa, tìm mọi nơi dùng (có KB thì bằng `q kb brief`), sửa nhỏ nhất, chạy kiểm lại, quét `shortcut:` | `shortcuts: 1 found in 1 file(s); 0 without a reason; …` |
 | `/q-code:perf …` | Đo mốc, đổi từng thứ một, đo bản cũ và bản mới xen kẽ bằng `q code bench pair --apply` | Trung vị, min, max (ms); chậm hơn mốc quá 10 % thì mã thoát 1 |
 | `/q-code:port …` | Kiểm kê module, ghi đầu ra mẫu ở ngôn ngữ gốc, chuyển từng module, `q code golden-diff --apply` | Mỗi đầu vào khớp hay khác (mã thoát, stdout); khác thì có bản diff |
 
@@ -83,7 +83,7 @@ Hai hình sinh từ spec `.json` cùng tên trong `docs/img/` bằng `q-design`.
 
 Từ gốc repo, ngày 22/12/2026 (Linux):
 
-- `cargo test --locked -p qcode` (trong `rust/`) → `82 passed; 0 failed`.
+- `cargo test --locked -p qcode` (trong `rust/`) → `129 passed; 0 failed`.
 - 6 ca chấm đầu ra trong `evals/`: `claude plugin eval` nhận đủ, chưa có lượt chấm nào.
 - [ ] Việc bạn tự kiểm: mở phiên mới, gõ `/q-code:`; danh sách hiện các skill ở bảng trên.
 
@@ -107,7 +107,7 @@ Gói không có cấu hình riêng. Bật, tắt dòng nhắc bằng `qkit.auto.
 | Lớp | Số đo |
 |---|---|
 | Luôn nạp (mô tả skill) | 707 ký tự (`rust` 264, `debug` 214, `change` 229); skill gọi bằng lệnh không tính; trần 1.800 mỗi gói, 5.200 cả bộ |
-| Khi gọi (`SKILL.md`) | 5 đến 7 KB mỗi skill (đích 6.144 byte), riêng `rattle` 8.329 byte; trang tham khảo tối đa 8.192 byte, chỉ đọc trang hợp việc |
+| Khi gọi (`SKILL.md`) | 5 đến 7 KB mỗi skill (đích 6.144 byte), riêng `rattle` 8.329 và `test` 13.340 byte; trang tham khảo tối đa 8.192 byte, chỉ đọc trang hợp việc |
 | Hook | Gói không chạy gì lúc mở phiên; dòng nhắc ≤ 200 ký tự do router in |
 
 ## 🔒 An toàn

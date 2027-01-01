@@ -62,7 +62,7 @@ Ba lệnh con của `q` (đi cùng gói `q-core`), chạy từ gốc dự án, k
 |---|---|---|
 | `q design report-check FILE.html FILE.pdf [--pages N] [--quiet]` | Kiểm HTML (H01–H21) và PDF (P01–P11); in `FAIL\|CHECK\|WAIVED <quy tắc> <file>: <thông báo>` | 0 không có FAIL · 1 có FAIL · 2 lỗi cách dùng |
 | `q design html-to-pdf FILE.html [--out FILE.pdf] [--browser PATH] [--timeout 120] [--force] [--net-log FILE.json]` | In PDF bằng trình duyệt không giao diện (headless) | 0 đã ghi · 1 lỗi chuyển · 2 lỗi cách dùng · 3 không có trình duyệt · 4 có H08 / H12, không ghi gì |
-| `q design svg-chart --data FILE.csv --type bar\|line\|stacked --x COL --y COL[,COL] --title "…" --out FILE.svg [--unit U] [--source TEXT] [--lang vi\|en\|ja] [--decimal-comma] [--allow-gaps] [--force]` | Vẽ biểu đồ cột, cột nhóm (nhiều cột `--y`), đường, cột chồng | 0 đã ghi · 1 lỗi dữ liệu (kèm số dòng CSV) · 2 lỗi cách dùng |
+| `q design svg-chart --data FILE.csv --type bar\|line\|stacked --x COL --y COL[,COL] --title "…" --out FILE.svg [--unit U] [--source TEXT] [--lang vi\|en\|ja] [--horizontal] [--highlight NAME] [--drop-total] [--hide-title] [--width-mm N] [--height-mm N] [--tokens FILE] [--decimal-comma] [--allow-gaps] [--force]` | Vẽ biểu đồ cột, cột nhóm (nhiều cột `--y`), đường, cột chồng | 0 đã ghi · 1 lỗi dữ liệu (kèm số dòng CSV) · 2 lỗi cách dùng |
 
 - **Trình duyệt**: tìm theo thứ tự `--browser`, biến môi trường `REPORT_BROWSER`, rồi Edge, Chrome, Chromium đã cài.
 - **Mẫu**: `templates/report.html`, `templates/one-page.html` (CSS trong `<style>`, `@page`, số trang ở lề).

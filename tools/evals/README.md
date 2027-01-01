@@ -54,7 +54,7 @@ qdev evals trigger validate
    ```
    qdev evals trigger plan
    ```
-   On 2026-12-22: 1,823 cases of 66 skills x 3 runs = 5,469 runs of `claude -p ... --max-turns 1`, about 137 million
+   On 2027-01-01: 2,102 cases of 71 skills x 3 runs = 6,306 runs of `claude -p ... --max-turns 1`, about 158 million
    input tokens. That is an estimate (default 25,000 per run); measure one run and pass `--tokens-per-run`. A run loads
    only the plugins of one set (`--config`, default `all` = the 4 plugins above). The skills of the other plugins are not
    in any set: use `--plugin` to leave them out.

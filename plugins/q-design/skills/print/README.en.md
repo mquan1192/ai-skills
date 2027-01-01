@@ -61,7 +61,7 @@ Three subcommands of `q` (it comes with the `q-core` plugin), run from the proje
 |---|---|---|
 | `q design report-check FILE.html FILE.pdf [--pages N] [--quiet]` | Checks HTML (H01–H21) and PDF (P01–P11); prints `FAIL\|CHECK\|WAIVED <rule> <file>: <message>` | 0 no FAIL · 1 a FAIL · 2 usage error |
 | `q design html-to-pdf FILE.html [--out FILE.pdf] [--browser PATH] [--timeout 120] [--force] [--net-log FILE.json]` | Prints the PDF with a headless browser | 0 written · 1 conversion error · 2 usage error · 3 no browser · 4 H08 / H12 found, nothing written |
-| `q design svg-chart --data FILE.csv --type bar\|line\|stacked --x COL --y COL[,COL] --title "…" --out FILE.svg [--unit U] [--source TEXT] [--lang vi\|en\|ja] [--decimal-comma] [--allow-gaps] [--force]` | Draws bar, grouped bar (several `--y` columns), line and stacked bar charts | 0 written · 1 data error (with the CSV line) · 2 usage error |
+| `q design svg-chart --data FILE.csv --type bar\|line\|stacked --x COL --y COL[,COL] --title "…" --out FILE.svg [--unit U] [--source TEXT] [--lang vi\|en\|ja] [--horizontal] [--highlight NAME] [--drop-total] [--hide-title] [--width-mm N] [--height-mm N] [--tokens FILE] [--decimal-comma] [--allow-gaps] [--force]` | Draws bar, grouped bar (several `--y` columns), line and stacked bar charts | 0 written · 1 data error (with the CSV line) · 2 usage error |
 
 - **Browser**: searched in this order: `--browser`, the environment variable `REPORT_BROWSER`, then the installed Edge, Chrome or Chromium.
 - **Templates**: `templates/report.html`, `templates/one-page.html` (CSS in `<style>`, `@page`, page numbers in the margin).

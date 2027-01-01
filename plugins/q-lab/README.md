@@ -65,7 +65,7 @@ Công nghệ: các lệnh `q lab …` trong một chương trình Rust duy nhấ
 
 ### ✅ Kiểm đã chạy
 
-- [x] Trong `rust/`: `cargo test --locked -p qopt` → 75 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 30/12/2026).
+- [x] Trong `rust/`: `cargo test --locked -p qopt` → 95 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 01/01/2027).
 - [x] `claude plugin validate plugins/q-lab --strict` thoát với mã 0 (22/12/2026).
 - [ ] Chưa thử `eval run` với Claude thật (tốn token, cần bạn đồng ý).
 
@@ -78,7 +78,7 @@ Công nghệ: các lệnh `q lab …` trong một chương trình Rust duy nhấ
 | Lớp | Độ lớn | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 0 (cả 5 skill đặt `disable-model-invocation: true`) | `q lab skill-lint plugins/q-lab` in số ký tự mô tả mà model được gọi |
-| Khi gõ lệnh (thân `SKILL.md`) | từ khoảng 2.800 đến 4.600 byte mỗi skill | `wc -c plugins/q-lab/skills/*/SKILL.md` |
+| Khi gõ lệnh (thân `SKILL.md`) | từ khoảng 2.800 đến 5.000 byte mỗi skill | `wc -c plugins/q-lab/skills/*/SKILL.md` |
 | Hook | Không có hook | |
 
 ## 🔒 An toàn

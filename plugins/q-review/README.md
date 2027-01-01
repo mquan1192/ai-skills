@@ -35,7 +35,7 @@ Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 |---|---|---|
 | `/q-review:design basic.md detail.md` | Soát hai tài liệu, ghi `DesignReview_<tài liệu>_<YYYYMMDD>.md` | Dòng đầu `Verdict: PASS`, `PASS WITH COMMENTS`, `FAIL` hoặc `NOT JUDGED`; số lỗi theo mức; phần chưa soát được |
 | `/q-review:design light detail.md` | Soát nhanh tài liệu vừa đổi | Tối đa 10 lỗi trong chat, mở đầu "Light review, not a full review"; không ghi file |
-| `/q-review:code card.md` rồi nêu nhánh gốc | Lập danh sách thay đổi từ git, soát ba trục, ghi `CodeReview_<tên>_<ngày>.md` | Dòng đầu: `change_set: 1 file(s): 0 added, 1 changed, 0 removed; +1 -2 lines; …` |
+| `/q-review:code card.md` rồi nêu nhánh gốc | Lập danh sách thay đổi từ git, có KB thì tìm nơi dùng và test bằng `q kb brief --diff`, soát ba trục, ghi `CodeReview_<tên>_<ngày>.md` | Dòng đầu: `change_set: 1 file(s): 0 added, 1 changed, 0 removed; +1 -2 lines; …` |
 | `/q-review:code ticket.md before/ after/` | Như trên, không cần git: so hai bản sao thư mục | `source dirs before -> after` |
 | `/q-review:doc minutes.docx` | Quét máy, tính lại số, soát 8 góc nhìn, ghi `DocReview_<tên>_<ngày>.md` | Như `design`, kèm bảng số đã tính lại |
 | `/q-review:doc light slides.pptx` | Soát nhanh phần vừa đổi | Tối đa 10 lỗi trong chat, không ghi file |
@@ -103,7 +103,7 @@ Tùy chọn của từng lệnh, bảng mã gợi ý và mã luật: [docs/detai
 
 ### ✅ Kiểm đã chạy
 
-- Trong `rust/`: `cargo test --locked -p qreview` → 27 test đạt (22/12/2026, Linux).
+- Trong `rust/`: `cargo test --locked -p qreview` → 36 test đạt (01/01/2027, Linux).
 - [ ] Mở phiên mới, gõ `/`: có sáu skill `q-review:*`.
 - [ ] `q review change-set --dirs before/ after/`: dòng đầu là tóm tắt; thoát 0 khi có thay đổi, 1 khi không.
 - [ ] Trong thư mục gói, `q review doc-scan evals/data/doc-sample.md`: mở đầu bằng `doc_scan: doc-sample.md:`.
@@ -124,7 +124,7 @@ Tất cả tùy chọn: sao `config/review.config.example.json` thành `<dự á
 | Lớp | Số đo |
 |---|---|
 | Luôn nạp (mô tả skill) | 773 ký tự cho 3 skill tự chạy; 3 skill còn lại không tính |
-| Khi gọi (thân `SKILL.md`) | 7.992 đến 9.040 byte mỗi skill tự chạy (vượt mục tiêu 6.144: chỉ cảnh báo); `security` 7.241; file tham chiếu chỉ đọc khi tới bước cần |
+| Khi gọi (file `SKILL.md`) | 7.992 đến 9.040 byte mỗi skill tự chạy (vượt mục tiêu 6.144: chỉ cảnh báo); `security` 7.241; file tham chiếu chỉ đọc khi tới bước cần |
 
 ## 🔒 An toàn
 

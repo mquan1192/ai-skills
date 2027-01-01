@@ -12,11 +12,11 @@
       "bytes": 4367
     },
     "README.en.md": {
-      "sha256": "7a1df2ac458706e0e8949943ecf6b7e74fb4d5c659fc2055b457e476743d9ead",
+      "sha256": "4309af3eb68c65fee0315592c54c6aa833699c9fdf5b5c065bcfd663dd80b53c",
       "bytes": 11190
     },
     "README.md": {
-      "sha256": "ba07f58ed6c216791c49932915f5a04c22afdbb1f8189e0bc189629a5dc06019",
+      "sha256": "89c208279f924b7d43bdfc91596fd2778b04fedf24e287aa14e476f5fd7fd8ba",
       "bytes": 12257
     },
     "evals/cut.triggers.json": {
@@ -36,12 +36,12 @@
       "bytes": 5393
     },
     "skills/cut/README.en.md": {
-      "sha256": "203e6736113aa9b0afebf845a0c37ce3a56791f742547fac5b0b6569339761c1",
-      "bytes": 2067
+      "sha256": "72fc9dbe43e2aab9aa8e3e02d41fcd3b6d0ab06dc5ef8dd5ae55e879edcf642b",
+      "bytes": 2195
     },
     "skills/cut/README.md": {
-      "sha256": "8ca0f4e8cebecddfa230342b7a93c4b3a8869c20ea020caa39606b9fd7c88b8b",
-      "bytes": 2312
+      "sha256": "2298d6462d2d080f46f48084c6ee788e7e008ad8a5cdd1e28dc9edc27ad07ec2",
+      "bytes": 2464
     },
     "skills/cut/SKILL.md": {
       "sha256": "dd87c94fb213080db1b0bce21541a98cf0cdcd7cbbafaf5993a105d2e76f7eec",

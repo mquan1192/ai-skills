@@ -127,7 +127,7 @@ Only known keys are accepted. An unknown key, for example a misspelled one, stop
 Fixed: `network_enabled` false, `auto_modify_docs` false, `semantic_mode` `approval_required`.
 
 ### Limits
-- C / C++ reading is a static scan: declared names are candidates, not compiler results. JS / TS is recorded only at file level in the engine (a finer code map is the job of `kb-update codemap`).
+- C / C++ reading is a static scan: declared names are candidates, not compiler results.
 - Document references give context, not proof of a runtime dependency (`references/commands.md`).
 - There is no command to export / import KB data packs; the engine still reads a pack that was imported before.
 - There is no model search ([semantic-model.en.md](../../docs/semantic-model.en.md)).

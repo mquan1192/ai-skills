@@ -18,7 +18,7 @@ You need: Windows x64 or Linux x64, Git (on Windows: Git for Windows), and netwo
 
 Upgrades from: 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0, 3.0.1, 3.1.0, 4.0.0, 4.1.0 and 4.2.0. Not upgraded directly: version 1, 2.0.x and 3.0.0 (see "Cannot upgrade yet").
 
-The upgrade leaves your KB pages, proposals, approvals and history as they are. The KB index needs one update after the upgrade; Claude does this step. The `q-flow` settings move to schema 3; dropped keys are written to the log. Every file it changes is backed up first, and there is a command to go back.
+The upgrade leaves your KB pages, proposals, approvals and history as they are. The KB index needs one update after the upgrade; Claude does this step. From a version before 4.0.0 the `q-flow` settings move to schema 3; dropped keys are written to the log. Every file it changes is backed up first, and there is a command to go back.
 
 ## For Claude
 
@@ -78,7 +78,7 @@ Take the digest from this line only; the log file also holds another digest, tha
 - `qkit_setup: DA CAI 4.3.0 (…); khong lam gi. …`: the project is on the new version already. Tell the user and stop.
 - `HAI CACH CAI TRUNG NHAU` (two install ways at once): ask the user to choose `--way plugin` or `--way folder`, then run `plan` again with that choice.
 - `CANH BAO … con goi script Python cu …`: the log lists the lines in the user's own files that still call an old script, each with the new command. The installer does not change them; give the list to the user in section 4.
-- `DUNG: … cai bang claude plugin …` (exit code 1): Q Kit was installed with the `claude plugin` command. Follow the section "Installed with `claude plugin`" of [`UPGRADING.en.md`](UPGRADING.en.md); still report and wait for a yes as in section 4 before any command that writes. The part for 2.x needs Claude Code closed, so give the user those commands to run themselves.
+- `DUNG: … cai bang claude plugin …` (exit code 1): Q Kit was installed with the `claude plugin` command. From 4.0.0 or later, follow "From 4.2.0 to 4.3.0" of [`UPGRADING.en.md`](UPGRADING.en.md); from an older version, "Installed with `claude plugin`" there; still report and wait for a yes as in section 4 before any command that writes. The part for 2.x needs Claude Code closed, so give the user those commands to run themselves.
 - Any other exit code 1: see "Cannot upgrade yet".
 
 ### 4. Tell the user and wait for a yes
@@ -86,7 +86,7 @@ Take the digest from this line only; the log file also holds another digest, tha
 Say it in plain words, briefly:
 
 - The version and the kind of install that the installer found.
-- What will change: which files, which settings keys are dropped (from the log); the skills `team` and `lead` are replaced by `tasks`.
+- What will change: which files, which settings keys are dropped (from the log); from a version before 4.0.0, the skills `team` and `lead` are replaced by `tasks`. Name the rows of "What to look at" in [`UPGRADING.en.md`](UPGRADING.en.md) that fit the project too: command names that are gone, `q-lang` and `q-stack` switched off.
 - The lines in their own files that still call an old script, if any.
 - What stays: KB pages, proposals, approvals, history. With a KB, the index gets one update after the upgrade.
 - The backup is in `<project>/.qkit-backup/<stamp>/`. It can hold keys or tokens from `settings.json`: do not share it and do not put it in git.

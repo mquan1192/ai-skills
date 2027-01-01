@@ -75,7 +75,7 @@ flowchart TD
 4. 📊 **`chart`**: takes numbers from the CSV file only, never fills them in; an empty or non-numeric cell stops it, and it lists every such cell with its row. For a number such as `1.240` it says how it was read. Long names wrap, or the bars turn horizontal. Reads UTF-8, Shift-JIS and a few other encodings (a note asks you to look at the labels). Numbers on the chart follow the language (vi `1.234,5`; ja, en `1,234.5`); pie percentages are computed from the file.
 5. 🔀 **`diagram`**: Claude writes only the JSON spec; `q design diagram` lays it out itself. Five types: `flow`, `block`, `sequence`, `state`, `er` (tables and their relations). Limits: 9 nodes, 12 edges (`flow` 24, 36; `er` 16, 24), labels ≤ 40 characters, 12 columns per table. Text / fill contrast of at least 4.5:1. Every figure carries a description in words that lists each edge. It says the text size in A4 print; on a problem it writes nothing.
 6. 🎯 **`extract`**: reads one page you name, read-only (no click, no login, no internal address), and writes `design-tokens.md`, `design-tokens.json` (Design Tokens Community Group format 2025.10), `variables.css`. The result is evidence for `/q-design:web design`.
-7. 💧 **`liquid-glass`**: plain CSS / SVG for any stack by default (with `demo.html`). 4 React 19 + Tailwind 4 components (MIT) are included; what was tried: [docs/details.en.md](docs/details.en.md). Where the effect is not supported it returns to a readable look.
+7. 💧 **`liquid-glass`**: plain CSS / SVG for any stack by default (with `demo.html`). 4 React 19 + Tailwind 4 components (MIT) are included; what was tried: [docs/details.en.md](docs/details.en.md). Where the effect is not supported it returns to a readable look. Since 4.3.0 the glass follows the `color-scheme` of the page, not the device.
 
 Details: [web skill README](skills/web/README.en.md), [print skill README](skills/print/README.en.md), [docs/details.en.md](docs/details.en.md), [docs/limitations.md](docs/limitations.md).
 
@@ -90,7 +90,7 @@ Details: [web skill README](skills/web/README.en.md), [print skill README](skill
 - [ ] In a new session, type `/q-design`; you see the seven skills of the table above.
 - [ ] `q design diagram --example flow` prints a sample JSON spec.
 - [x] The three templates of `print` and `deck` were printed with Chromium on Linux with Vietnamese, Japanese and English text and every page was looked at (22/12/2026).
-- [x] In `rust/`: `cargo test --locked -p qdesign` → 113 tests pass (Linux, 31/12/2026).
+- [x] In `rust/`: `cargo test --locked -p qdesign` → 127 tests pass (Linux, 01/01/2027).
 
 ### Remove
 

@@ -65,7 +65,7 @@ Technology: the `q lab …` commands of one Rust program; no extra packages, no 
 
 ### ✅ Checks that were run
 
-- [x] In `rust/`: `cargo test --locked -p qopt` → 75 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 30/12/2026).
+- [x] In `rust/`: `cargo test --locked -p qopt` → 95 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 01/01/2027).
 - [x] `claude plugin validate plugins/q-lab --strict` exits 0 (22/12/2026).
 - [ ] `eval run` was not tried with a real Claude (it costs tokens and needs your agreement).
 
@@ -78,7 +78,7 @@ Technology: the `q lab …` commands of one Rust program; no extra packages, no 
 | Layer | Size | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 0 (all 5 skills set `disable-model-invocation: true`) | `q lab skill-lint plugins/q-lab` prints the characters of the descriptions the model may call |
-| When you type a command (`SKILL.md` body) | about 2,800 to 4,600 bytes per skill | `wc -c plugins/q-lab/skills/*/SKILL.md` |
+| When you type a command (`SKILL.md` body) | about 2,800 to 5,000 bytes per skill | `wc -c plugins/q-lab/skills/*/SKILL.md` |
 | Hook | No hook | |
 
 ## 🔒 Safety
