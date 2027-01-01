@@ -65,7 +65,7 @@ Answer shape: summary first, one fact per bullet. Parts (empty ones dropped): co
 
 ## 4. Notable processing and design points
 
-- **Read-only**: `allowed-tools` lists only `Read`, `Grep`, `Glob` and the read commands of `q kb`. These run without a prompt; the list does not block other tools, which still go through the permission rules of your session. What keeps the skill read-only is its text: create, edit or delete no file; run no `q kb` command other than these eight read commands.
+- **Read-only**: `allowed-tools` lists only `Read`, `Grep`, `Glob` and the read commands of `q kb`. These run without a prompt; the list does not block other tools, which still go through the permission rules of your session. What keeps the skill read-only is its text: create, edit or delete no file; run no `q kb` command other than these nine read commands.
 - **No invented query terms**: variants come only from the question and the KB's term tables; duplicates are dropped; each source names the variant that found it.
 - **Secrets**: a value that looks like a password, key or token is never repeated in the answer; the skill gives the page and line and says that it must be taken out of the KB.
 - **No inference**: no combining facts into a new conclusion, no computed values, no general knowledge. An unavoidable inference goes on its own line `Inference: …` (in the reply language) with its basis.

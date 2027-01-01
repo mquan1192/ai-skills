@@ -8,7 +8,7 @@ Từ 2.2.0, cả bộ có một số phiên bản chung: mọi gói mang cùng s
 
 ## Từ 4.2.0 lên 4.3.0
 
-Không phải chuyển đổi gì: không file cấu hình nào đổi dạng. Ba skill đã gộp vào skill khác, tên cũ không còn gọi được (các dòng cuối bảng). Có gì mới: [`CHANGELOG.md`](CHANGELOG.md).
+Không phải chuyển đổi gì: không file cấu hình nào đổi dạng. Ba skill đã gộp vào skill khác, tên cũ không còn gọi được (xem trong bảng). Có gì mới: [`CHANGELOG.md`](CHANGELOG.md).
 
 ### Cách nâng
 

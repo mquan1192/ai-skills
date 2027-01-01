@@ -113,7 +113,7 @@ flowchart TD
 | ⌨️ Typed only | skill `update` | Writes to the KB: ingest new documents or code, add verified facts, code map, publish a new KB version with a link check | [skill README](skills/update/README.en.md) |
 | ⌨️ Typed only | skill `request` | Team mode: send an update request to the KB manager instead of editing the KB | [skill README](skills/request/README.en.md) |
 | 🪝 Hook | `q hook kb-session` | Session start: one line when the index is stale, new sources wait or a request is open; reminder lines: `q-core` router | [Hooks](docs/details.en.md#hooks) |
-| 📜 Command | `q kb` | Offline index tool: SQLite FTS5, code ↔ document links, functions and their users in 7 language groups; commands `query`, `read`, `brief` (what a change of code touches), `pending` (what the KB lacks), `overview` (project map, beta), `verify` | [skill README](skills/index/README.en.md) |
+| 📜 Command | `q kb` | Offline index tool: SQLite FTS5, code ↔ document links, functions and their users in 10 language groups; commands `query`, `read`, `brief` (what a change of code touches), `pending` (what the KB lacks), `overview` (project map, beta), `verify` | [skill README](skills/index/README.en.md) |
 | 📜 Command | `q kb codemap`, `q kb scope`, `q kb scaffold` | Offline code index · remembers the search scope on this machine · empty KB of a project part (dry run unless `--apply`) | [Code map](docs/details.en.md#code-map-q-kb-codemap) |
 | 🩺 doctor | `q doctor` | Health check of the install, read-only | [Index tool](docs/details.en.md#index-tool-lookup-q-kb-changes-output-cap) |
 
@@ -149,8 +149,8 @@ Full table (`kb_root`, `languages`, `approver`, `codemap`, …): [docs/details.e
 
 | Layer | Characters | How to measure again |
 |---|---|---|
-| Always loaded (skill descriptions) | 484 (`q-kb:search` 260, `q-kb:index` 224); `q-kb:update` 365 and `q-kb:request` 287 are typed only and not loaded | `qdev budget-check --plugin plugins/q-kb` (in the repository) |
-| When used (`SKILL.md` file) | `q-kb:search` 8,089 · `q-kb:update` 6,835 · `q-kb:index` 5,501 · `q-kb:request` 2,899 bytes | `wc -c skills/*/SKILL.md` |
+| Always loaded (skill descriptions) | 521 (`q-kb:search` 260, `q-kb:index` 261); `q-kb:update` 365 and `q-kb:request` 287 are typed only and not loaded | `qdev budget-check --plugin plugins/q-kb` (in the repository) |
+| When used (`SKILL.md` file) | `q-kb:search` 8,089 · `q-kb:update` 6,835 · `q-kb:index` 5,745 · `q-kb:request` 2,899 bytes | `wc -c skills/*/SKILL.md` |
 | Hook (each print) | ≤ 200; silent when there is nothing to report | `cargo test -p qhook` (in `rust/`) |
 
 ## 🔒 Safety

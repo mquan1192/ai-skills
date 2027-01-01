@@ -27,7 +27,7 @@ viết hoặc trả lời mail, tin chat dùng skill `mail`, bảng thuật ng�
 | Plugin (`/plugin install q-write@qkit`) | `/q-write:edit <chế độ> [văn bản hoặc file]` |
 
 Không gõ lệnh cũng được: khi bạn nhờ viết hay sửa, Claude tự dùng skill. Tham số gợi ý:
-`[proofread | polish | restructure | summarize | rewrite | humanize | plain | voice | audit | doc] [văn bản hoặc file]`.
+`[short | proofread | polish | restructure | summarize | rewrite | humanize | plain | voice | audit | doc] [văn bản hoặc file]`.
 
 ## 2. Cách hoạt động
 
@@ -136,9 +136,9 @@ của bản 2.3.1 (`UPGRADING.md` của bộ). Gói không có cài bằng thư 
 | `prompt_reminder.enabled`, `keywords` | `true`, trống | Nhắc theo yêu cầu; từ khóa ở đây được thêm vào danh sách có sẵn |
 | `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .pptx`, mọi thư mục | Nhắc sau khi ghi file, mỗi lần ghi một lần; có `output_dirs` thì chỉ nhắc cho file trong các thư mục đó. Router không đọc khóa `repeat` |
 
-**Chi phí ngữ cảnh** (README của gói): mô tả skill luôn nạp 254 ký tự; `SKILL.md` 15.638 byte khi dùng. Hai đường đi
-(`SKILL.md` + file tham chiếu, đo ngày 30/12/2026): báo cáo tiếng Việt 44.846 byte (`style-guide-principles`, `style-guide-vi`,
-`flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); bài đăng tiếng Việt 56.071 (thay `flow-open-lists` bằng `craft-general`,
+**Chi phí ngữ cảnh** (README của gói): mô tả skill luôn nạp 303 ký tự; `SKILL.md` 17.065 byte khi dùng. Hai đường đi
+(`SKILL.md` + file tham chiếu, đo ngày 01/01/2027): báo cáo tiếng Việt 46.539 byte (`style-guide-principles`, `style-guide-vi`,
+`flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); bài đăng tiếng Việt 57.498 (thay `flow-open-lists` bằng `craft-general`,
 `craft-vi`). Cả hai vượt trần chung 24 KB. Số token thật chưa đo.
 
 **Giới hạn.** `q write pptx-check` chỉ đọc font và
@@ -158,7 +158,7 @@ trong `evals/` chỉ chạy khi có Claude Code.
 **Kiểm thử**
 
 ```bash
-cargo test --locked -p qwrite                       # trong rust/: ba lệnh trên và năm lệnh còn lại của gói
+cargo test --locked -p qwrite                       # trong rust/: ba lệnh trên và sáu lệnh còn lại của gói
 ```
 
-Ngày 31/12/2026 (Linux): `qwrite` 214 test đạt, trong đó `fact_check` 33, `lint_text` 23, `pptx_check` 30.
+Ngày 01/01/2027 (Linux): `qwrite` 239 test đạt, trong đó `fact_check` 39, `lint_text` 23, `pptx_check` 31.

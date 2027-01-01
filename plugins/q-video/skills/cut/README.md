@@ -6,7 +6,7 @@ Gói `q-video` · có từ phiên bản 3.0.1 · chỉ chạy khi người dùng
 
 ## 1. Skill làm gì, khi nào dùng
 
-`cut` biến "giữ 0:05 đến 0:12 của clip A, rồi 1:00 đến 1:30 của clip B" thành danh sách cắt đã kiểm và các lệnh ffmpeg. Lệnh được in ra trước; chỉ chạy khi có `--run`. Viết kế hoạch video mới là việc của `script`.
+`cut` biến "giữ 0:05 đến 0:12 của clip A, rồi 1:00 đến 1:30 của clip B" thành danh sách cắt đã kiểm và các lệnh ffmpeg. Lệnh được in ra trước; chỉ chạy khi có `--run`. Có bản ghi lời kèm mốc thời gian và mục tiêu (ví dụ "dưới 45 giây") thì skill tự chọn đoạn và nêu lý do từng đoạn. Viết kế hoạch video mới là việc của `script`.
 
 **Dùng khi** cần cắt một đoạn, giữ vài đoạn rồi ghép, hoặc kiểm danh sách mốc vào / ra. Ví dụ (từ `evals/cut.triggers.json`):
 

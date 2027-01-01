@@ -35,7 +35,7 @@ Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 |---|---|---|
 | `/q-review:design basic.md detail.md` | Reviews the two documents, writes `DesignReview_<document>_<YYYYMMDD>.md` | First line `Verdict: PASS`, `PASS WITH COMMENTS`, `FAIL` or `NOT JUDGED`; counts by severity; what was not reviewed |
 | `/q-review:design light detail.md` | Quick check of the changed document | At most 10 findings in chat, starting "Light review, not a full review"; no file |
-| `/q-review:code card.md`, then the base branch | Lists the changes from git, reviews three axes, writes `CodeReview_<name>_<date>.md` | First line: `change_set: 1 file(s): 0 added, 1 changed, 0 removed; +1 -2 lines; …` |
+| `/q-review:code card.md`, then the base branch | Lists the changes from git, with a KB finds users and tests by `q kb brief --diff`, reviews three axes, writes `CodeReview_<name>_<date>.md` | First line: `change_set: 1 file(s): 0 added, 1 changed, 0 removed; +1 -2 lines; …` |
 | `/q-review:code ticket.md before/ after/` | The same without git: compares two folder copies | `source dirs before -> after` |
 | `/q-review:doc minutes.docx` | Machine scan, numbers recomputed, 8-viewpoint review, writes `DocReview_<name>_<date>.md` | As for `design`, with a table of the recomputed numbers |
 | `/q-review:doc light slides.pptx` | Quick check of the changed part | At most 10 findings in chat, no file |
@@ -103,7 +103,7 @@ Options of each command, hint codes and rule codes: [docs/details.en.md](docs/de
 
 ### ✅ Checks that were run
 
-- In `rust/`: `cargo test --locked -p qreview` → 27 tests pass (22/12/2026, Linux).
+- In `rust/`: `cargo test --locked -p qreview` → 36 tests pass (01/01/2027, Linux).
 - [ ] Open a new session and type `/`; the list shows six `q-review:*` skills.
 - [ ] `q review change-set --dirs before/ after/`: the first line is the summary; exit 0 with changes, 1 with none.
 - [ ] In the plugin folder, `q review doc-scan evals/data/doc-sample.md`: the first line starts with `doc_scan: doc-sample.md:`.
@@ -124,7 +124,7 @@ Measured on 22/12/2026 with `qdev budget-check`.
 | Layer | Measure |
 |---|---|
 | Always loaded (skill descriptions) | 773 characters for the 3 automatic skills; the other 3 skills do not count |
-| When called (`SKILL.md` body) | 7,992 to 9,040 bytes for each automatic skill (above the 6,144-byte target: warning only), 7,241 for `security`; reference files are read only at the step that needs them |
+| When called (`SKILL.md` file) | 7,992 to 9,040 bytes for each automatic skill (above the 6,144-byte target: warning only), 7,241 for `security`; reference files are read only at the step that needs them |
 
 ## 🔒 Safety
 

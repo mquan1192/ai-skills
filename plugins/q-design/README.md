@@ -75,7 +75,7 @@ flowchart TD
 4. 📊 **`chart`**: chỉ lấy số từ file CSV, không tự điền; ô trống hay không phải số thì dừng, nêu mọi ô kèm số dòng. Số như `1.240` thì báo đã hiểu là bao nhiêu. Tên dài thì xuống dòng hoặc cột nằm ngang. Đọc UTF-8, Shift-JIS và vài mã khác. Số trên hình viết theo ngôn ngữ (vi `1.234,5`; ja, en `1,234.5`); phần trăm của biểu đồ tròn tính từ file.
 5. 🔀 **`diagram`**: Claude chỉ viết spec JSON; `q design diagram` tự dàn bố cục. Năm loại: `flow`, `block`, `sequence`, `state`, `er` (bảng dữ liệu và quan hệ). Giới hạn 9 nút, 12 cạnh (`flow` 24, 36; `er` 16, 24), nhãn ≤ 40 ký tự, mỗi bảng ≤ 12 cột. Chữ / nền tương phản ≥ 4,5:1. Mỗi hình kèm mô tả bằng chữ. Báo cỡ chữ khi in A4. Có lỗi thì không ghi gì.
 6. 🎯 **`extract`**: đọc một trang do bạn nêu, chỉ đọc (không bấm, không đăng nhập, không mở địa chỉ nội bộ), ghi `design-tokens.md`, `design-tokens.json` (dạng Design Tokens Community Group 2025.10), `variables.css`. Kết quả dùng làm bằng chứng cho `/q-design:web design`.
-7. 💧 **`liquid-glass`**: mặc định là CSS / SVG thuần cho mọi stack (có `demo.html`). Kèm 4 component React 19 + Tailwind 4 (MIT); đã thử tới đâu: [docs/details.md](docs/details.md). Thiếu hỗ trợ thì về dạng đọc được.
+7. 💧 **`liquid-glass`**: mặc định là CSS / SVG thuần cho mọi stack (có `demo.html`). Kèm 4 component React 19 + Tailwind 4 (MIT, xem docs/details.md). Thiếu hỗ trợ thì về dạng đọc được. Từ 4.3.0 kính theo `color-scheme` của trang.
 
 Chi tiết: [README skill web](skills/web/README.md), [README skill print](skills/print/README.md), [docs/details.md](docs/details.md), [docs/limitations.md](docs/limitations.md).
 
@@ -90,7 +90,7 @@ Chi tiết: [README skill web](skills/web/README.md), [README skill print](skill
 - [ ] Trong phiên mới, gõ `/q-design`; có đủ bảy skill.
 - [ ] `q design diagram --example flow` in một spec JSON mẫu.
 - [x] Ba mẫu của `print` và `deck` đã in thật bằng Chromium trên Linux với chữ Việt, Nhật, Anh, đã xem từng trang (22/12/2026).
-- [x] Trong `rust/`: `cargo test --locked -p qdesign` → 113 test đạt (Linux, 31/12/2026).
+- [x] Trong `rust/`: `cargo test --locked -p qdesign` → 127 test đạt (Linux, 01/01/2027).
 
 ### Gỡ
 

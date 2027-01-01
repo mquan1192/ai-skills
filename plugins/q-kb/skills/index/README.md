@@ -128,7 +128,7 @@ Chỉ nhận khóa đã biết. Khóa lạ, ví dụ gõ sai tên, làm mọi l�
 Cố định: `network_enabled` false, `auto_modify_docs` false, `semantic_mode` `approval_required`.
 
 ### Giới hạn
-- Đọc code C / C++ là quét tĩnh: tên khai báo là ứng viên, không phải kết quả biên dịch. JS / TS chỉ được ghi nhận ở mức file trong engine (bản đồ code chi tiết hơn là việc của `kb-update codemap`).
+- Đọc code C / C++ là quét tĩnh: tên khai báo là ứng viên, không phải kết quả biên dịch.
 - Liên kết trong tài liệu cho biết ngữ cảnh, không chứng minh phụ thuộc lúc chạy (`references/commands.md`).
 - Chưa có lệnh xuất / nhập gói dữ liệu KB; engine vẫn đọc gói đã nhập từ trước.
 - Không có tìm theo model ([semantic-model.md](../../docs/semantic-model.md)).

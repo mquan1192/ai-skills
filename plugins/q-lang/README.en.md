@@ -30,7 +30,7 @@ The other nine skills (`javascript`, `html`, `css`, `csharp`, `java`, `kotlin`, 
 The plugin is text only: 12 `SKILL.md` files and 13 files in `references/`; no script, no hook, no network call.
 
 1. 📄 **One frame.** Each `SKILL.md` has the goal, "Before you start", rules and examples, the check order (with the commands that report success without checking anything), working rules, report content, boundaries.
-2. 🔎 **Ten wrong / right pairs for each language**, except `zig`. Every pair was compiled or run: the wrong version shows the fault, the right one does not. `sql` also has a table of differences between database engines; `typescript` also has a page on changes to a whole project (turning on `strict`, going up to 6.0, project references).
+2. 🔎 **Ten wrong / right pairs for each language**, except `zig`. Every pair was compiled or run: the wrong version shows the fault, the right one does not. `sql` also has a table of differences between database engines; `typescript` also has a page on changes to a whole project (turning on `strict`, going up to 6.0, project references). `html` has the rule `HTML-CORE-07` since 4.3.0: a page with its own light and dark theme locks its colours.
 3. 📜 **Rule pack and commands.** `q code rules <language>` prints the rules with their codes (for example `PY-ASYNC-02`); `q code lang-scan --lang <language> --files …` points at places to read again. These are candidates, not findings.
 4. 🔧 **The project's tools, not the plugin's.** The skill tells Claude to find the tools the project already declares and to ask before adding a new one.
 

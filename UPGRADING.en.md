@@ -6,7 +6,7 @@ This page tells you how to reach the newest version from the one you use now, so
 
 ## From 4.2.0 to 4.3.0
 
-There is nothing to migrate: no configuration file is converted. Three skills were merged into others; their old names no longer work (last rows of the table). What is new: [`CHANGELOG.md`](CHANGELOG.md).
+There is nothing to migrate: no configuration file is converted. Three skills were merged into others; their old names no longer work (see the table). What is new: [`CHANGELOG.md`](CHANGELOG.md).
 
 ### How
 

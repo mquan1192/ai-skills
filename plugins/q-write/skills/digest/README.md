@@ -77,7 +77,7 @@ thêm `q write fact-check --mode summary`.
 
 ## 3. Công nghệ dùng
 
-- Skill là văn bản Markdown: `skills/digest/SKILL.md` (3.930 byte) và 3 file tham chiếu `summary.md`, `compare.md`,
+- Skill là văn bản Markdown: `skills/digest/SKILL.md` (4.519 byte) và 3 file tham chiếu `summary.md`, `compare.md`,
   `minutes.md` (1.113, 1.173 và 4.399 byte). Skill không có hook riêng; bước kiểm máy là `q write fact-check --mode summary`.
 - Cách đọc file nguồn (Markdown, Word, PDF, transcript) dùng công cụ đọc file sẵn có của Claude Code; skill không kèm bộ
   chuyển định dạng. Suy luận: định dạng đọc được phụ thuộc vào công cụ của phiên Claude Code, không phụ thuộc gói.
@@ -91,7 +91,7 @@ thêm `q write fact-check --mode summary`.
   `minutes`. Bộ thử kích hoạt có câu "gần" (`near: edit`): rút gọn một đoạn văn thuộc `edit`, không thuộc `digest`.
 - **Không phụ thuộc dự án.** `SKILL.md` và các file tham chiếu không nhắc
   `kb/`, `CLAUDE.md`, `in/`, `out/` hay tên skill `q-doc-…`.
-- **Chi phí ngữ cảnh** (README của gói): mô tả luôn nạp 229 ký tự; khi dùng thêm `SKILL.md` 3.930 byte và một file tham
+- **Chi phí ngữ cảnh** (README của gói): mô tả luôn nạp 229 ký tự; khi dùng thêm `SKILL.md` 4.519 byte và một file tham
   chiếu tối đa 4.399 byte.
 
 ## 5. Cài đặt

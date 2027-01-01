@@ -123,7 +123,7 @@ Bảng đầy đủ (`zones`, `release`, `clearguard`, `trash`, `daily`, `outsca
 | Lớp | Số ký tự | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill, khối `CLAUDE.md`) | 296 (`q-flow:card`) + 277 (khối `CLAUDE.md`); `q-flow:tasks` 366 chỉ gọi tay, không nạp | `qdev budget-check --plugin plugins/q-flow` (trong repo); `q flow preload` trong dự án |
-| Khi gọi (thân `SKILL.md`) | `q-flow:card` 6.158 · `tasks` 6.555 · `require` 6.491 byte; mục tiêu 6.144 | như trên |
+| Khi gọi (file `SKILL.md`) | `q-flow:card` 6.614 · `tasks` 6.555 · `require` 6.491 byte; phần thân dưới đích 6.144 | như trên |
 | Hook (mỗi lần in) | ≤ 200 (dòng nhắc ngữ cảnh, router `q-core`), ≤ 160 (`flow-clearguard`); im lặng dưới ngưỡng | [Hook](docs/details.md#hook) |
 
 ## 🔒 An toàn

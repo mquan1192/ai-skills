@@ -28,7 +28,7 @@ and term lists to the `glossary` skill (same plugin).
 | Plugin (`/plugin install q-write@qkit`) | `/q-write:edit <mode> [text or file]` |
 
 Typing a command is optional: when you ask for writing or editing, Claude uses the skill on its own.
-Argument hint: `[proofread | polish | restructure | summarize | rewrite | humanize | plain | voice | audit | doc] [text or file]`.
+Argument hint: `[short | proofread | polish | restructure | summarize | rewrite | humanize | plain | voice | audit | doc] [text or file]`.
 
 ## 2. How it works
 
@@ -40,7 +40,7 @@ Request ──> Step 0: text type, reader, target language, register, form of ad
         ──> compare with the source (nothing lost, nothing added) ──> 13-point self-check ──> result
 ```
 
-**Ten modes** (`SKILL.md`, Modes; Translate moved to the `translate` skill in 3.0.0):
+**Eleven modes** (`SKILL.md`, Modes; Translate moved to the `translate` skill in 3.0.0):
 
 | Mode | Does |
 |---|---|
@@ -140,9 +140,9 @@ replaced by `q-write:edit`.
 | `prompt_reminder.enabled`, `keywords` | `true`, empty | Reminder on request; keywords here are added to the built-in list |
 | `file_reminder.enabled`, `extensions`, `output_dirs` | `true`, `.md .docx .xlsx .pptx`, every folder | Reminder after a file write, once per write; with `output_dirs` only for files in those folders. The router does not read the key `repeat` |
 
-**Context cost** (plugin README): the skill description always loaded is 254 characters; `SKILL.md` is 15,638 bytes when
-used. Two paths (`SKILL.md` + references, measured on 30/12/2026): Vietnamese report 44,846 bytes (`style-guide-principles`,
-`style-guide-vi`, `flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); Vietnamese post 56,071 (`craft-general` and `craft-vi`
+**Context cost** (plugin README): the skill description always loaded is 303 characters; `SKILL.md` is 17,065 bytes when
+used. Two paths (`SKILL.md` + references, measured on 01/01/2027): Vietnamese report 46,539 bytes (`style-guide-principles`,
+`style-guide-vi`, `flow-open-lists`, `flow-connectives`, `ng-vocab-vi`); Vietnamese post 57,498 (`craft-general` and `craft-vi`
 instead of `flow-open-lists`). Both exceed the common 24 KB ceiling.
 Real token counts are not measured.
 
@@ -166,4 +166,4 @@ trigger tests in `evals/` run only with Claude Code.
 cargo test --locked -p qwrite                       # in rust/: these three commands and the plugin's other six
 ```
 
-On 31/12/2026 (Linux): 214 `qwrite` tests pass, among them `fact_check` 33, `lint_text` 23, `pptx_check` 30.
+On 01/01/2027 (Linux): 239 `qwrite` tests pass, among them `fact_check` 39, `lint_text` 23, `pptx_check` 31.

@@ -65,7 +65,7 @@ Dạng câu trả lời: tóm tắt trước, mỗi ý một gạch đầu dòng
 
 ## 4. Điểm xử lý đáng chú ý
 
-- **Chỉ đọc**: `allowed-tools` chỉ liệt kê `Read`, `Grep`, `Glob` và các lệnh đọc của `q kb`. Đó là những công cụ chạy không cần hỏi; danh sách này không chặn công cụ khác, công cụ khác vẫn theo quy tắc quyền của phiên. Điều giữ skill ở chế độ chỉ đọc là lời văn của skill: không tạo, sửa, xóa file; không chạy lệnh `q kb` nào ngoài tám lệnh đọc này.
+- **Chỉ đọc**: `allowed-tools` chỉ liệt kê `Read`, `Grep`, `Glob` và các lệnh đọc của `q kb`. Đó là những công cụ chạy không cần hỏi; danh sách này không chặn công cụ khác, công cụ khác vẫn theo quy tắc quyền của phiên. Điều giữ skill ở chế độ chỉ đọc là lời văn của skill: không tạo, sửa, xóa file; không chạy lệnh `q kb` nào ngoài chín lệnh đọc này.
 - **Biến thể câu hỏi không bịa từ**: chỉ lấy từ câu hỏi và bảng thuật ngữ của KB; biến thể trùng bị bỏ; mỗi nguồn ghi rõ biến thể nào tìm ra.
 - **Bí mật**: giá trị giống mật khẩu, khóa hoặc token không bao giờ được nhắc lại trong câu trả lời; skill nêu trang và dòng, và nói phải gỡ nó khỏi KB.
 - **Không suy luận**: không ghép các sự thật thành kết luận mới, không tính giá trị, không dùng kiến thức chung. Suy luận không tránh được thì để riêng một dòng `Suy luận: …` (theo ngôn ngữ trả lời) kèm căn cứ.

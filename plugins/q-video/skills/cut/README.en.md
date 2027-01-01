@@ -6,7 +6,7 @@ Plugin `q-video` · since version 3.0.1 · runs only when the user types the com
 
 ## 1. What the skill does, when to use it
 
-`cut` turns "keep 0:05 to 0:12 of clip A, then 1:00 to 1:30 of clip B" into a checked cut list and the ffmpeg commands. The commands are printed first and run only with `--run`. Planning a new video is `script`.
+`cut` turns "keep 0:05 to 0:12 of clip A, then 1:00 to 1:30 of clip B" into a checked cut list and the ffmpeg commands. The commands are printed first and run only with `--run`. Given a transcript with times and a goal (for example "under 45 s"), it chooses the parts itself and gives the reason for each. Planning a new video is `script`.
 
 **Use it** to trim a clip, keep several parts and join them, or check a list of in / out points. Examples (from `evals/cut.triggers.json`):
 

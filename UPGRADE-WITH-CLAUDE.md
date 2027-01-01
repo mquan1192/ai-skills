@@ -18,7 +18,7 @@ Cần có: Windows x64 hoặc Linux x64, Git (trên Windows là Git for Windows)
 
 Nâng được từ: 2.1.0, 2.2.0, 2.2.1, 2.3.0, 2.3.1, 2.4.0, 3.0.1, 3.1.0, 4.0.0, 4.1.0 và 4.2.0. Không nâng thẳng được: bản 1, 2.0.x và 3.0.0 (xem phần "Chưa nâng được").
 
-Việc nâng không đổi trang KB, đề xuất, mục đã duyệt và lịch sử của bạn. Chỉ mục KB cần cập nhật một lần sau khi nâng; Claude làm bước này. Cấu hình `q-flow` được chuyển lên lược đồ 3; khóa bị bỏ được ghi vào log. Mọi file bị đổi đều được sao lưu trước, và có lệnh quay lại.
+Việc nâng không đổi trang KB, đề xuất, mục đã duyệt và lịch sử của bạn. Chỉ mục KB cần cập nhật một lần sau khi nâng; Claude làm bước này. Từ bản trước 4.0.0: cấu hình `q-flow` được chuyển lên lược đồ 3; khóa bị bỏ được ghi vào log. Mọi file bị đổi đều được sao lưu trước, và có lệnh quay lại.
 
 ## Dành cho Claude
 
@@ -78,7 +78,7 @@ Lấy digest ở đúng dòng này; trong file log còn có một digest khác c
 - `qkit_setup: DA CAI 4.3.0 (…); khong lam gi. …`: dự án đã ở bản mới. Báo người dùng và dừng.
 - `HAI CACH CAI TRUNG NHAU`: hỏi người dùng chọn `--way plugin` hay `--way folder`, rồi chạy lại `plan` với lựa chọn đó.
 - `CANH BAO … con goi script Python cu …`: log liệt kê các dòng trong file của người dùng còn gọi script cũ, kèm lệnh mới. Bộ cài không sửa các dòng này; đưa danh sách cho người dùng ở mục 4.
-- `DUNG: … cai bang claude plugin …` (mã thoát 1): Q Kit được cài bằng lệnh `claude plugin`. Làm mục "Cài bằng lệnh `claude plugin`" của [`UPGRADING.md`](UPGRADING.md); vẫn báo và chờ đồng ý như mục 4 trước khi chạy lệnh nào có ghi. Phần cho 2.x cần đóng Claude Code trước, nên đưa lệnh cho người dùng tự chạy.
+- `DUNG: … cai bang claude plugin …` (mã thoát 1): Q Kit được cài bằng lệnh `claude plugin`. Từ 4.0.0 trở lên, làm mục "Từ 4.2.0 lên 4.3.0" của [`UPGRADING.md`](UPGRADING.md); từ bản cũ hơn, làm mục "Cài bằng lệnh `claude plugin`"; vẫn báo và chờ đồng ý như mục 4 trước khi chạy lệnh nào có ghi. Phần cho 2.x cần đóng Claude Code trước, nên đưa lệnh cho người dùng tự chạy.
 - Mã thoát 1 khác: xem phần "Chưa nâng được".
 
 ### 4. Báo người dùng và chờ đồng ý
@@ -86,7 +86,7 @@ Lấy digest ở đúng dòng này; trong file log còn có một digest khác c
 Báo bằng lời thường, ngắn, gồm:
 
 - Bản và kiểu cài mà bộ cài nhận ra.
-- Sẽ đổi: file nào, khóa cấu hình nào bị bỏ (theo log); skill `team`, `lead` được thay bằng `tasks`.
+- Sẽ đổi: file nào, khóa cấu hình nào bị bỏ (theo log); từ bản trước 4.0.0: skill `team`, `lead` được thay bằng `tasks`. Nêu cả những dòng hợp với dự án trong bảng "Việc cần xem lại" của [`UPGRADING.md`](UPGRADING.md): tên lệnh không còn dùng được, `q-lang` và `q-stack` đang tắt.
 - Các dòng trong file của họ còn gọi script cũ, nếu có.
 - Không đổi: trang KB, đề xuất, mục đã duyệt, lịch sử. Dự án có KB thì sau khi nâng sẽ cập nhật chỉ mục một lần.
 - Sao lưu ở `<dự án>/.qkit-backup/<mốc>/`. Thư mục này có thể chứa khóa hoặc token nằm trong `settings.json`: không chia sẻ, không đưa lên git.

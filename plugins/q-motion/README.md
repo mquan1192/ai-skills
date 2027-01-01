@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # q-motion: hoạt hình web bằng GSAP, an toàn và kiểm được bằng máy
 
-Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Gói mới ở 3.0.0, **tắt mặc định**: bật khi cần.
+Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Gói mới ở 3.0.1, **tắt mặc định**: bật khi cần.
 
 ## 🪪 Phiếu gói
 
@@ -80,7 +80,7 @@ Giới hạn thiết kế của lint: kiểm theo mẫu chữ, từng file. G06 
 
 Ngày 22/12/2026, trên Linux với GSAP 3.15.1 và Chromium: mỗi luật của `q motion gsap-lint` đổi ở 4.0.0 đã chạy trên một mẫu; các luật SplitText cho tiếng Việt (NFC, NFD) và tiếng Nhật đã thử trong trình duyệt.
 
-Trong `rust/`: `cargo test --locked -p qopt` → 75 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 30/12/2026).
+Trong `rust/`: `cargo test --locked -p qopt` → 95 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 01/01/2027).
 
 ### Gỡ
 
