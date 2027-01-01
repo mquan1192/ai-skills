@@ -20,6 +20,7 @@ pub mod kbchecks;
 pub mod migrate;
 pub mod notes;
 pub mod ops;
+pub mod overview;
 pub mod packs;
 pub mod parser_cpp;
 pub mod parser_python;

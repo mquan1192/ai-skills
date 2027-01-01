@@ -4,81 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
 <title>{{title}} · Q-KnowledgeBase</title>
-<!-- Both themes are the page's own: Dark Reader and automatic dark modes leave the colours alone. -->
-<meta name="darkreader-lock">
-<meta name="color-scheme" content="only light">
-<script>
-// The theme controller of q-design (examples/theme.js) without the sun: auto follows the device. Runs before the first paint.
-(() => {
-  const root = document.documentElement, KEY = 'qwd-theme', system = matchMedia('(prefers-color-scheme: dark)');
-  const clean = v => v === 'light' || v === 'dark' ? v : 'auto';
-  let pref = 'auto';
-  const read = () => { try { pref = clean(localStorage.getItem(KEY)); } catch {} };
-  const apply = () => {
-    const theme = pref !== 'auto' ? pref : system.matches ? 'dark' : 'light';
-    root.dataset.theme = theme;
-    root.dataset.themePref = pref;
-    document.querySelector('meta[name="color-scheme"]').content = `only ${theme}`;
-    for (const input of document.querySelectorAll('[data-q-theme-switch] input')) input.checked = input.value === pref;
-  };
-  document.addEventListener('change', e => {
-    if (!e.target.matches?.('[data-q-theme-switch] input')) return;
-    pref = clean(e.target.value);
-    try { if (pref === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, pref); } catch {}
-    apply();
-  });
-  addEventListener('storage', e => { if (e.key === KEY || e.key === null) { pref = clean(e.newValue); apply(); } });
-  addEventListener('pageshow', e => { if (e.persisted) read(); apply(); });
-  system.addEventListener('change', apply);
-  document.addEventListener('qwd:theme-sync', apply);
-  read();
-  apply();
-})();
-</script>
+__THEME__
 <style>
-/* Tokens: values of q-design, tokens/design-tokens.css (a test compares them). */
-:root {
-  --q-radius-control: 10px; --q-radius-card: 20px; --q-radius-pill: 999px; --q-max: 1760px;
-  --q-duration-feedback: 120ms; --q-duration-control: 180ms; --q-ease-enter: cubic-bezier(0.16,1,0.3,1);
-  --q-size-caption: 0.75rem; --q-size-compact: 0.875rem; --q-size-title: 1.25rem; --q-size-heading: 1.75rem;
-  --q-leading-body: 1.5; --q-leading-prose: 1.65; --q-leading-heading: 1.15;
-}
-:root:lang(vi), :root:lang(ja) { --q-leading-prose: 1.7; --q-leading-heading: 1.35; }
-:root, :root[data-theme="light"] {
-  color-scheme: only light;
-  --q-canvas: #f3f6fb; --q-surface: #ffffff; --q-text: #162033; --q-text-muted: #526077; --q-border: #d8deea;
-  --q-control-border: #77849b; --q-primary: #1758c7; --q-primary-hover: #1248a5; --q-on-primary: #ffffff; --q-focus: #1758c7;
-  --q-interactive: #e8effc; --q-positive: #146443; --q-positive-soft: #e0f3e9; --q-warning: #785008; --q-warning-soft: #fff0cf;
-  --q-danger: #b02c3e; --q-danger-soft: #ffe8ec;
-}
-:root[data-theme="dark"] {
-  color-scheme: only dark;
-  --q-canvas: #0b1020; --q-surface: #141d30; --q-text: #e9eef8; --q-text-muted: #a6b2c8; --q-border: #35435b;
-  --q-control-border: #7d8da9; --q-primary: #8eb7ff; --q-primary-hover: #b0ccff; --q-on-primary: #10213f; --q-focus: #a9c8ff;
-  --q-interactive: #253752; --q-positive: #7dd9b0; --q-positive-soft: #183d32; --q-warning: #f3cd7e; --q-warning-soft: #3c321d;
-  --q-danger: #ffabb8; --q-danger-soft: #422735;
-}
-@media (prefers-reduced-motion: reduce) { :root { --q-duration-feedback: 0ms; --q-duration-control: 0ms; } }
-
-*, ::before, ::after { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body { margin: 0 auto; max-width: var(--q-max); background: var(--q-canvas); color: var(--q-text);
-  font: 400 1rem/var(--q-leading-body) system-ui, -apple-system, "Segoe UI", sans-serif; overflow-wrap: anywhere;
-  padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
-:root:lang(ja) body { font-family: system-ui, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif; line-break: strict; }
-h1, h2, h3, p, ul { margin: 0; padding: 0; }
-h1, h2, h3 { line-height: var(--q-leading-heading); text-wrap: balance; }
-h1 { font-size: clamp(1.375rem, 1.1rem + 1.2vw, var(--q-size-heading)); }
-:is(h1, h2):lang(ja) { word-break: auto-phrase; }
-h2 { font-size: var(--q-size-title); }
-h3 { font-size: 1rem; }
-ul { list-style: none; }
-a { color: var(--q-primary); }
-svg { display: block; flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-:focus-visible { outline: 2px solid var(--q-focus); outline-offset: 2px; }
-.muted { color: var(--q-text-muted); }
-.small { font-size: var(--q-size-compact); }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+__BASE__
 
 header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; margin-bottom: 16px; }
 header p { grid-column: 1 / -1; }
@@ -129,22 +57,9 @@ button, .button { display: inline-flex; align-items: center; justify-content: ce
 .view.moved { transition: opacity var(--q-duration-control) var(--q-ease-enter), translate var(--q-duration-control) var(--q-ease-enter); }
 @starting-style { .view.moved { opacity: 0; translate: 0 6px; } }
 
-.q-theme-switch { position: relative; display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--q-control-border); border-radius: var(--q-radius-pill); background: var(--q-surface); }
-html:not([data-theme-pref]) .q-theme-switch { display: none; }
-/* ui-lint-ignore QL18: visually hidden radio - its <label> is the visible, focusable control */
-.q-theme-switch input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
-.q-theme-switch label { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; margin: 0; padding: 0 12px;
-  border-radius: var(--q-radius-pill); color: var(--q-text-muted); white-space: nowrap; cursor: pointer; transition: background-color var(--q-duration-feedback), color var(--q-duration-feedback); }
-.q-theme-switch input:checked + label { background: var(--q-primary); color: var(--q-on-primary); }
-.q-theme-switch input:focus-visible + label { outline: 2px solid var(--q-focus); outline-offset: 2px; }
 @media (hover: hover) {
-  .q-theme-switch input:not(:checked) + label:hover, .row:hover, button:hover, .button:hover { background: var(--q-interactive); }
-  .q-theme-switch input:not(:checked) + label:hover { color: var(--q-text); }
+  .row:hover, button:hover, .button:hover { background: var(--q-interactive); }
   a:not(.row):hover, button:hover { color: var(--q-primary-hover); }
-}
-@media (max-width: 767px) {
-  .q-theme-switch label { padding: 0; }
-  .q-theme-switch label span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* Room for both: list and detail side by side, each with its own scroll. Otherwise one of the two at a time. */
 @media (min-width: 768px) and (min-height: 480px) {
@@ -161,7 +76,6 @@ html:not([data-theme-pref]) .q-theme-switch { display: none; }
   body[data-open] :is(#list, .intro, #summary), body:not([data-open]) #detail { display: none; }
 }
 @media (forced-colors: active) {
-  .q-theme-switch input:checked + label { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .row[aria-current] { border: 2px solid Highlight; }
 }
 </style>
@@ -178,12 +92,7 @@ html:not([data-theme-pref]) .q-theme-switch { display: none; }
 </svg>
 <header>
 <h1>{{title}}</h1>
-<div class="q-theme-switch" data-q-theme-switch role="radiogroup" aria-label="{{theme}}">
-<input type="radio" name="theme" id="theme-auto" value="auto" autocomplete="off" checked><label for="theme-auto" title="{{theme.auto_title}}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 16h16M6 16a4 4 0 0 1 8 0M10 8V2.5M7.5 5 10 2.5 12.5 5M3.6 10.2l1.3 1M16.4 10.2l-1.3 1"/></svg><span>{{theme.auto}}</span></label>
-<input type="radio" name="theme" id="theme-light" value="light" autocomplete="off"><label for="theme-light"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.4"/><path d="M10 2v1.8M10 16.2V18M2 10h1.8M16.2 10H18M4.3 4.3l1.3 1.3M14.4 14.4l1.3 1.3M15.7 4.3l-1.3 1.3M5.6 14.4l-1.3 1.3"/></svg><span>{{theme.light}}</span></label>
-<input type="radio" name="theme" id="theme-dark" value="dark" autocomplete="off"><label for="theme-dark"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.8 11.6A7 7 0 1 1 8.4 3.2a5.6 5.6 0 0 0 8.4 8.4z"/></svg><span>{{theme.dark}}</span></label>
-</div>
-<script>document.dispatchEvent(new Event('qwd:theme-sync'));</script>
+__SWITCH__
 <p id="summary"></p>
 <p class="intro muted small">{{intro}}</p>
 </header>

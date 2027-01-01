@@ -3,6 +3,7 @@
 
 use super::*;
 use qlib::pyjson::Value;
+use std::collections::BTreeMap;
 
 /// The crates of the project by the name that code uses.
 #[derive(Default)]
@@ -124,10 +125,10 @@ impl Resolver<'_> {
             return Ok(c.clone());
         }
         // the first part of the module path → the folder of the crate
-        let mut roots: HashMap<(String, String), ()> = HashMap::new();
+        let mut roots: BTreeMap<(String, String), ()> = BTreeMap::new();
         for path in self.paths(Lang::Rust)? {
             let parts: Vec<&str> = path.split('/').collect();
-            let root = parts.iter().rev().skip(1).rev().rposition(|p| matches!(*p, "src" | "tests" | "examples" | "benches"));
+            let root = crate_root(&parts);
             let key = module_of(&path, Lang::Rust).into_iter().next().unwrap_or_default();
             if let Some(root) = root {
                 roots.insert((key, parts.get(..root).unwrap_or_default().join("/")), ());
@@ -308,6 +309,19 @@ mod tests {
         let want = CargoNames { renamed: vec![pair("store", "app_store"), pair("x", "y")], shared: vec![pair("base", "app_core")], ..CargoNames::default() };
         assert_eq!(cargo_names(text), want);
         assert_eq!(cargo_names("[workspace]\nmembers = [\"a\"]\n"), CargoNames::default());
+    }
+
+    #[test]
+    fn a_file_or_folder_named_tests_stays_in_its_crate() {
+        for (path, want) in [
+            ("crates/app/src/map/tests.rs", vec!["app", "map", "tests"]),
+            ("crates/app/src/tests/orders.rs", vec!["app", "tests", "orders"]),
+            ("crates/app/tests/orders.rs", vec!["app", "orders"]),
+            ("crates/app/src/lib.rs", vec!["app"]),
+            ("src/a/src/b.rs", vec!["a", "b"]),
+        ] {
+            assert_eq!(module_of(path, Lang::Rust), want, "{path}");
+        }
     }
 
     #[test]

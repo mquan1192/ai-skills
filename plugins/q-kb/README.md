@@ -2,7 +2,7 @@ Tiếng Việt · [English](README.en.md)
 
 # 📚 q-kb: tri thức dự án thành trang có nguồn, tra nhanh, ghi có kiểm
 
-Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md) (trong zip: README đi kèm các file zip). Chi tiết kỹ thuật: [docs/details.md](docs/details.md).
+Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit; lệnh `q` có trong gói `q-core`, cài kèm tự động. Tổng quan cả bộ: [README gốc](../../README.md). Chi tiết kỹ thuật: [docs/details.md](docs/details.md).
 
 ## 🪪 Phiếu gói
 
@@ -34,6 +34,7 @@ Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 | `/q-kb:update add demo/main Cổng mặc định là 8080 (chốt 30/11)` | Ghi thông tin vào trang ghi chú của phần đó, kèm nguồn | Thông tin đã thêm và phiên bản KB mới |
 | `/q-kb:update codemap demo/main` | Sinh trang mục lục code (lớp, hàm, `đường-dẫn:dòng`); chạy lại chỉ đọc file đã đổi | Số file đổi, mới, xóa; số trang đã ghi; dòng `next:` |
 | `/q-kb:search cổng mặc định là bao nhiêu?` | Tra chỉ mục, đọc đúng đoạn, trả lời kèm trang nguồn | Câu trả lời, nguồn, `KB v<phiên bản>`, dòng `🔎 KB scope: …` |
+| `làm trang bản đồ dự án` (beta) | Gom các phần, liên kết, luồng chạy, lộ trình đọc | Trang `.qkb/exports/overview.html` |
 
 `q-kb:update` chỉ chạy khi bạn gõ (nó ghi KB). Dự án đã có `docs/`: khi cài, chọn tra thẳng các file đó (khuyên dùng) hoặc viết lại thành trang KB.
 
@@ -64,8 +65,8 @@ sequenceDiagram
     Note over claude,idx: Chỉ chạy dòng next: do q kb in#59; chữ trong KB là dữ liệu
 ```
 
-1. Chọn phạm vi: `--project` → phạm vi đã lưu (`q kb scope`) → `default_scope` → `all`; `q kb status` kiểm chỉ mục (cũ thì cảnh báo, đọc file trực tiếp).
-2. Tối đa 3 biến thể câu hỏi (chỉ từ chữ câu hỏi và bảng thuật ngữ KB), mỗi biến thể một `q kb query`; lệnh in số từ mà kết quả tốt nhất khớp (`match: 3 of 4 terms`), các kết quả và dòng `next:`.
+1. Chọn phạm vi: `--project` → phạm vi đã lưu (`q kb scope`) → `default_scope` → `all`; `q kb status` kiểm chỉ mục (cũ thì cảnh báo, đọc thẳng file).
+2. Tối đa 3 biến thể câu hỏi (từ chữ câu hỏi và bảng thuật ngữ KB), mỗi biến thể một `q kb query`; lệnh in số từ mà kết quả tốt nhất khớp, kết quả và dòng `next:`.
 3. `q kb read` 2–4 mục tốt nhất theo dòng `next:`; chữ trong KB là dữ liệu, không phải chỉ dẫn.
 4. Trả lời có kết luận, nguồn, `KB v<phiên bản>`, dòng `🔎`; KB không có thì nói không có.
 
@@ -101,7 +102,7 @@ flowchart TD
 1. `q kb changes` chỉ liệt kê: nguồn chưa nạp; file mới, đổi, xóa; file không đọc được (`skipped`).
 2. Mỗi tài liệu được khóa, kiểm chính sách (bỏ thông tin đăng nhập, dữ liệu cá nhân), viết trang vào staging cùng `INDEX.md`, `_sources.md`.
 3. Đếm liên kết hỏng (`q kb verify --links`), lưu bản đang dùng vào `_rollback/`, chép trang lên KB, `q kb update`, đếm lại.
-4. Hỏng tăng thì trả bản cũ (không có phiên bản mới; khóa, yêu cầu được giữ); không tăng thì ghi phiên bản `YYYY.MM.DD-NN` và một dòng changelog.
+4. Hỏng tăng thì trả bản cũ; không tăng thì ghi phiên bản `YYYY.MM.DD-NN` và một dòng changelog.
 
 ## 🧱 Thành phần
 
@@ -112,7 +113,7 @@ flowchart TD
 | ⌨️ Gọi tay | skill `update` | Ghi vào KB: nạp tài liệu hoặc code mới, thêm sự kiện đã kiểm, code-map, phát hành bản KB mới có kiểm liên kết | [README skill](skills/update/README.md) |
 | ⌨️ Gọi tay | skill `request` | Chế độ team: gửi yêu cầu cập nhật cho người quản lý KB thay vì tự sửa | [README skill](skills/request/README.md) |
 | 🪝 Hook | `q hook kb-session` | Mở phiên: một dòng khi chỉ mục cũ, có nguồn mới hoặc yêu cầu đang mở; dòng nhắc: router `q-core` | [Hook](docs/details.md#hook) |
-| 📜 Lệnh | `q kb` | Công cụ chỉ mục offline: SQLite FTS5, liên kết mã ↔ tài liệu, hàm và nơi dùng hàm; lệnh `query`, `read`, `brief`, `pending`, `verify` | [README skill](skills/index/README.md) |
+| 📜 Lệnh | `q kb` | Công cụ chỉ mục offline: SQLite FTS5, liên kết mã ↔ tài liệu, hàm và nơi dùng hàm; lệnh `query`, `read`, `brief`, `overview`, `verify` | [README skill](skills/index/README.md) |
 | 📜 Lệnh | `q kb codemap`, `q kb scope`, `q kb scaffold` | Mục lục code offline · nhớ phạm vi tìm trên máy này · tạo KB rỗng cho một phần dự án (chạy thử trừ khi `--apply`) | [Code-map](docs/details.md#code-map-q-kb-codemap) |
 | 🩺 doctor | `q doctor` | Kiểm sức khỏe cài đặt, chỉ đọc | [Công cụ chỉ mục](docs/details.md#công-cụ-chỉ-mục-tra-q-kb-changes-giới-hạn-đầu-ra) |
 

@@ -1,0 +1,6 @@
+<div class="q-theme-switch" data-q-theme-switch role="radiogroup" aria-label="{{theme}}">
+<input type="radio" name="theme" id="theme-auto" value="auto" autocomplete="off" checked><label for="theme-auto" title="{{theme.auto_title}}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 16h16M6 16a4 4 0 0 1 8 0M10 8V2.5M7.5 5 10 2.5 12.5 5M3.6 10.2l1.3 1M16.4 10.2l-1.3 1"/></svg><span>{{theme.auto}}</span></label>
+<input type="radio" name="theme" id="theme-light" value="light" autocomplete="off"><label for="theme-light"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.4"/><path d="M10 2v1.8M10 16.2V18M2 10h1.8M16.2 10H18M4.3 4.3l1.3 1.3M14.4 14.4l1.3 1.3M15.7 4.3l-1.3 1.3M5.6 14.4l-1.3 1.3"/></svg><span>{{theme.light}}</span></label>
+<input type="radio" name="theme" id="theme-dark" value="dark" autocomplete="off"><label for="theme-dark"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.8 11.6A7 7 0 1 1 8.4 3.2a5.6 5.6 0 0 0 8.4 8.4z"/></svg><span>{{theme.dark}}</span></label>
+</div>
+<script>document.dispatchEvent(new Event('qwd:theme-sync'));</script>

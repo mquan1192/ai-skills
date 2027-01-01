@@ -23,8 +23,9 @@ and `candidate_count`: run the command again with the `id` or `path` of the righ
 | `backup` | Consistent SQLite copy in `.qkb/backups/` | |
 | `migrate` | Upgrade an older index schema: backup, keep proposals / reviews / history, rebuild, verify | `--dry-run` |
 | `maintain prune-history` | Remove history rows older than N days, after a backup | `--days 90`, `--apply` |
-| `embed` | Model search is not in 4.0: writes nothing, ends with exit code 2 | `--apply` (same answer) |
-| `export` | Bounded offline graph export in `.qkb/exports/` | `--kind json/graphml/mermaid/html`, `--node`, `--top`, `--depth` |
+| `embed` | Not in 4.0: writes nothing, exit code 2 | `--apply` (same) |
+| `export` | Bounded graph export in `.qkb/exports/` | `--kind json/graphml/mermaid/html`, `--node`, `--top`, `--depth` |
+| `overview` | Beta: the whole project on one offline page: `overview.md` | `--worksheet` |
 | `benchmark <questions.json>` | Lookup quality on your own questions: `benchmark.md`; writes `.qkb/exports/benchmark.json` | |
 
 ## Semantic proposals

@@ -177,6 +177,14 @@ impl File {
     }
 }
 
+/// The place of `src`, `tests`, … in the path of a Rust file: the crate is the folder before it. A file `tests.rs` and a
+/// folder `src/tests` belong to the crate around them.
+fn crate_root(parts: &[impl AsRef<str>]) -> Option<usize> {
+    let (_, folders) = parts.split_last()?;
+    let root = folders.iter().rposition(|p| matches!(p.as_ref(), "src" | "tests" | "examples" | "benches"))?;
+    Some(root.checked_sub(1).filter(|above| folders.get(*above).is_some_and(|p| p.as_ref() == "src")).unwrap_or(root))
+}
+
 fn module_of(path: &str, lang: Lang) -> Vec<String> {
     let plain = path.strip_suffix(rx::suffix(path)).unwrap_or(path);
     let mut parts: Vec<String> = plain.split('/').filter(|p| !p.is_empty() && *p != ".").map(str::to_owned).collect();
@@ -185,7 +193,7 @@ fn module_of(path: &str, lang: Lang) -> Vec<String> {
         Lang::Rust => {
             let index = matches!(last, "mod" | "lib" | "main");
             // `<crate>/src/a/b.rs`, `<crate>/tests/x.rs`
-            let root = parts.iter().rposition(|p| matches!(p.as_str(), "src" | "tests" | "examples" | "benches"));
+            let root = crate_root(&parts);
             let name = root.and_then(|r| r.checked_sub(1)).and_then(|r| parts.get(r)).map_or("crate", String::as_str).replace('-', "_");
             let mut out = vec![name];
             out.extend(parts.iter().skip(root.map_or(0, |r| r + 1)).cloned());

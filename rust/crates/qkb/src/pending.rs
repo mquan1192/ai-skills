@@ -22,7 +22,8 @@ struct Folder {
     users: i64,
 }
 
-fn pages(store: &Store) -> Res<Vec<(String, String)>> {
+/// The pages of the KB with their text: no history, no imported pack.
+pub fn pages(store: &Store) -> Res<Vec<(String, String)>> {
     let mut out = Vec::new();
     let packs: Vec<String> = strs(&store.cfg, "knowledge_paths").iter().filter(|p| p.starts_with(".qkb/")).map(|p| format!("{p}/")).collect();
     for row in store.rows("SELECT path FROM files WHERE category='markdown' ORDER BY path", [])? {
@@ -38,7 +39,7 @@ fn pages(store: &Store) -> Res<Vec<(String, String)>> {
 }
 
 /// Folders that a page names in backticks with a slash at the end: a module page says so which code it is about.
-fn named_folders(text: &str) -> BTreeSet<String> {
+pub fn named_folders(text: &str) -> BTreeSet<String> {
     let lines = splitlines(text, false);
     let mut dirs = Aliases::new();
     for (alias, target) in lines.iter().flat_map(|l| codelinks::alias_declarations(l)).filter(|(a, _)| a.ends_with('/')) {
