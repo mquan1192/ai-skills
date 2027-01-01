@@ -41,7 +41,7 @@ File nguồn trong ngoặc.
 
 ## Chi phí ngữ cảnh
 
-Mô tả của skill tự động và luật trong `CLAUDE.md` được nạp vào mọi phiên, kể cả khi không dùng tới. Bật hết các gói thì phần này là 5.152 ký tự mô tả (trần 5.200) và 900 ký tự luật (trần 1.600). Luật chỉ được ghi bởi các bộ cài mà bạn chạy (`q setup`). Gói đang tắt không tốn gì. Skill chỉ gõ tay và skill do router đưa vào thì không tính ở đây; skill do router đưa vào tốn khoảng 1.500 đến 2.000 token khi tới, tối đa năm skill mỗi ngữ cảnh.
+Mô tả của skill tự động và luật trong `CLAUDE.md` được nạp vào mọi phiên, kể cả khi không dùng tới. Bật hết các gói thì phần này là 5.189 ký tự mô tả (trần 5.200) và 900 ký tự luật (trần 1.600). Luật chỉ được ghi bởi các bộ cài mà bạn chạy (`q setup`). Gói đang tắt không tốn gì. Skill chỉ gõ tay và skill do router đưa vào thì không tính ở đây; skill do router đưa vào tốn khoảng 1.500 đến 2.000 token khi tới, tối đa năm skill mỗi ngữ cảnh.
 
 | Gói | Mô tả skill | Luật `CLAUDE.md` | Cộng |
 |---|---:|---:|---:|

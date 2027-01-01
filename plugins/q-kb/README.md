@@ -113,7 +113,7 @@ flowchart TD
 | ⌨️ Gọi tay | skill `update` | Ghi vào KB: nạp tài liệu hoặc code mới, thêm sự kiện đã kiểm, code-map, phát hành bản KB mới có kiểm liên kết | [README skill](skills/update/README.md) |
 | ⌨️ Gọi tay | skill `request` | Chế độ team: gửi yêu cầu cập nhật cho người quản lý KB thay vì tự sửa | [README skill](skills/request/README.md) |
 | 🪝 Hook | `q hook kb-session` | Mở phiên: một dòng khi chỉ mục cũ, có nguồn mới hoặc yêu cầu đang mở; dòng nhắc: router `q-core` | [Hook](docs/details.md#hook) |
-| 📜 Lệnh | `q kb` | Công cụ chỉ mục offline: SQLite FTS5, liên kết mã ↔ tài liệu, hàm và nơi dùng hàm; lệnh `query`, `read`, `brief`, `overview`, `verify` | [README skill](skills/index/README.md) |
+| 📜 Lệnh | `q kb` | Chỉ mục offline: SQLite FTS5, liên kết mã ↔ tài liệu, hàm và nơi dùng hàm; `query`, `read`, `brief`, `pending`, `overview` (beta), `verify` | [README skill](skills/index/README.md) |
 | 📜 Lệnh | `q kb codemap`, `q kb scope`, `q kb scaffold` | Mục lục code offline · nhớ phạm vi tìm trên máy này · tạo KB rỗng cho một phần dự án (chạy thử trừ khi `--apply`) | [Code-map](docs/details.md#code-map-q-kb-codemap) |
 | 🩺 doctor | `q doctor` | Kiểm sức khỏe cài đặt, chỉ đọc | [Công cụ chỉ mục](docs/details.md#công-cụ-chỉ-mục-tra-q-kb-changes-giới-hạn-đầu-ra) |
 

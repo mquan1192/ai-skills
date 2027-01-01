@@ -8,15 +8,15 @@
       "bytes": 498
     },
     "CHANGELOG.md": {
-      "sha256": "1dd763981ca4d42af19e6a9dea000e6e6ad0fd32fe307ce7964d8c7d4446aa45",
-      "bytes": 26776
+      "sha256": "9ad7b6d28f891071433c6142c7d8223f17a97d68fa7cce4968bd714b4ed4fa54",
+      "bytes": 27092
     },
     "README.en.md": {
       "sha256": "23eae661b7dd9200c00ec7ffd609856cbcbb8abaac433522ec74bc3c94856286",
       "bytes": 11698
     },
     "README.md": {
-      "sha256": "03d216cc5d81eaab76bd5f6352089d11f17d87ee397fb20ad82174f0b216e81f",
+      "sha256": "ec719fdbdcb631ea64ed61480f725f2fcd26cd404aaa73db13dd79aceac91e41",
       "bytes": 12287
     },
     "THIRD-PARTY-NOTICES.md": {
@@ -24,12 +24,12 @@
       "bytes": 984
     },
     "docs/details.en.md": {
-      "sha256": "caa982096cf32da172d090a271790ba044bf5802b070772ffd98e06a6ccffdb6",
-      "bytes": 21996
+      "sha256": "a5f27c7063c7832852bdec314a66746da5b6542b3c0c83c56a5e76c71485f9c9",
+      "bytes": 22178
     },
     "docs/details.md": {
-      "sha256": "b6faf33653af80d371fa0bc6f2eef3a9730759b30369fa915f25e7aadcf1b202",
-      "bytes": 24341
+      "sha256": "8829ea7b55f4ea19a2b28cd1b8b8ac857bd042827e0f7f1c67603e5d82b1d9c3",
+      "bytes": 24553
     },
     "docs/img/k1-search.en.json": {
       "sha256": "d2d9cd1ebcba78274d9e216c0ed69d760de462ddf2a9b6c6e2108eeca46a4fa4",
@@ -76,8 +76,8 @@
       "bytes": 10313
     },
     "evals/index.triggers.json": {
-      "sha256": "cb1bf779207edc75b807835c80b41336e6a80f691616c7752c7e740a3e4584a9",
-      "bytes": 5562
+      "sha256": "022ee6aeafd0b6ead9fbbcafe14c8300c74b49cd82d5737d78cf2b130145a105",
+      "bytes": 6189
     },
     "evals/request.triggers.json": {
       "sha256": "8c92e47d91e4a51bc44c5f5518c4314efdba81a5a86dac05264b49828056af75",
@@ -180,8 +180,8 @@
       "bytes": 15458
     },
     "skills/index/SKILL.md": {
-      "sha256": "41bc37ac6ca8d4f94c3063081093f8cd4c40d2eb32ad972745650796df8d467d",
-      "bytes": 5682
+      "sha256": "bb5829505d4728bc5bb7e3092afb1502ed8494e3ad2ac073c697b47a28fd7bbd",
+      "bytes": 5745
     },
     "skills/index/references/benchmark.md": {
       "sha256": "cd2c838a3a21f9f783e83780d0175ceda7f3a082aa583ff1a63aa5c009b3638c",
@@ -196,8 +196,8 @@
       "bytes": 3597
     },
     "skills/index/references/overview.md": {
-      "sha256": "b6035f3a4106511386bd7be39ac92c636c540f261e12a56bb05ccd5e62f74f0f",
-      "bytes": 3604
+      "sha256": "0644f40f6512ec7dcbb8c658d75b4998b035347b144381a979c340c58b3e9a74",
+      "bytes": 3807
     },
     "skills/index/references/trust.md": {
       "sha256": "2626632f637788555ccc32d2e556c7f51e85ecea15d682834e386b4ef51f9418",

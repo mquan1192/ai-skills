@@ -8,7 +8,7 @@ pub mod parts;
 
 use crate::brief::text::{clean, n, rows};
 use crate::core::{KErr, Res, Row, Store, now, owned, s, safe_path, strs};
-use crate::{code, engine, exports, gist, pending, rx};
+use crate::{code, engine, exports, gist, pending, rx, secrets};
 use links::CodeFile;
 use parts::{Manifest, Part};
 use qlib::pyjson::{self, Opts, Value};
@@ -23,6 +23,9 @@ const TEXTS: [(&str, &str); 3] = [
 ];
 const PAGE: &str = ".qkb/exports/overview.html";
 const DATA: &str = ".qkb/exports/overview.json";
+
+/// The name that `init` writes when nobody gives one.
+const UNNAMED: &str = "MyProject";
 
 /// Parts that folders are divided into, for code and for documents.
 const CODE_PARTS: usize = 24;
@@ -64,10 +67,15 @@ fn read(store: &Store) -> Res<Project> {
     let files = if code::wanted(store) && code::ready(store)? { links::code_files(store)? } else { Vec::new() };
     let source: Vec<usize> = files.iter().enumerate().filter(|(_, f)| !f.test).map(|(i, _)| i).collect();
     let paths: Vec<String> = source.iter().filter_map(|i| files.get(*i)).map(|f| f.path.clone()).collect();
-    let pages: Vec<Page> = pending::pages(store)?.into_iter().map(|(path, text)| Page { title: notes::title_of(&path, &text), path, text }).collect();
+    // The page is made to be handed on: what looks like a password or a key is masked here, whatever `skip_secrets` says.
+    let masked = |(path, text): (String, String)| {
+        let text = secrets::mask(&text).0;
+        Page { title: notes::title_of(&path, &text), path, text }
+    };
+    let pages: Vec<Page> = pending::pages(store)?.into_iter().map(masked).collect();
     let docs: Vec<String> = pages.iter().map(|p| p.path.clone()).collect();
     let folder = || store.root.file_name().map_or_else(|| "project".to_owned(), |n| n.to_string_lossy().into_owned());
-    let name = Some(owned(&store.cfg, "project_name")).filter(|n| !n.is_empty()).unwrap_or_else(folder);
+    let name = Some(owned(&store.cfg, "project_name")).filter(|n| !n.is_empty() && n != UNNAMED).unwrap_or_else(folder);
     Ok(Project {
         name,
         code: parts::divide(&paths, parts::manifests(store, &paths), CODE_PARTS),
@@ -88,9 +96,10 @@ fn id_of(part: &Part, docs: bool) -> String {
 fn headline(text: &str) -> String {
     let marks = ["//!", "///", "//", "/**", "/*", "*", "\"\"\"", "'''", "#", "--", "<#"];
     let legal = ["copyright", "license", "licence", "spdx", "hereby granted", "without warranty", "applicable law", "\"as is\"", "free software", "in the hope that"];
-    let quiet = ["eslint", "@ts-", "pylint", "coding:", "-*-", "use strict", "generated", "port of"];
+    let quiet = ["eslint", "@ts-", "pylint", "coding:", "-*-", "use strict"];
+    let origin = ["generated", "port of"];
     let (mut open, mut out) = (false, String::new());
-    // the mark of the paragraph that holds a licence, as long as it goes on
+    // the mark of the paragraph that holds a licence or says where the file comes from, as long as it goes on
     let mut skip: Option<Option<&&str>> = None;
     for line in text.lines().take(HEAD).map(str::trim) {
         let mark = marks.iter().find(|m| line.starts_with(**m));
@@ -116,7 +125,7 @@ fn headline(text: &str) -> String {
         if said.is_empty() || skip.is_some_and(|m| m != mark) {
             skip = None;
         }
-        if out.is_empty() && legal.iter().any(|q| small.contains(q)) {
+        if out.is_empty() && (legal.iter().any(|q| small.contains(q)) || origin.iter().any(|q| small.contains(q))) {
             skip = Some(mark);
         }
         if skip.is_some() {
@@ -129,11 +138,16 @@ fn headline(text: &str) -> String {
             out = format!("{out} {said}"); // the sentence goes on
             continue;
         }
-        if said.split_whitespace().count() >= 3 && !said.starts_with(['@', '\\']) && !quiet.iter().any(|q| small.contains(q)) {
+        if is_sentence(said) && !said.starts_with(['@', '\\']) && !quiet.iter().any(|q| small.contains(q)) {
             said.clone_into(&mut out);
         }
     }
     clean(&out, 200)
+}
+
+/// Enough words to say something. Japanese has no spaces.
+fn is_sentence(text: &str) -> bool {
+    text.split_whitespace().count() > 2 || text.chars().filter(|c| !c.is_ascii()).count() > 8
 }
 
 /// Is there no sentence on this line, only links, marks or facts: badges, the switch between two languages, `v1.2 · MIT · beta`?
@@ -167,11 +181,13 @@ fn first_sentence(text: &str) -> Option<String> {
 /// What a part is, as the project itself says it: the manifest, its README, or a page that names its folder at the top.
 fn about(project: &Project, part: &Part, code: bool) -> (String, String) {
     if let Some(m) = part.manifest.as_ref().filter(|m| !m.about.trim().is_empty()) {
-        return (clean(&m.about, 300), rx::join(&part.dir, &m.file));
+        return (clean(&m.about, 300), m.path.clone());
     }
     let page = |want: &dyn Fn(&Page) -> bool| project.pages.iter().filter(|p| want(p)).find_map(|p| Some((first_sentence(&p.text)?, p.path.clone())));
     let top = |p: &Page| p.text.lines().take(TOP).collect::<Vec<_>>().join("\n");
-    let readme = page(&|p| rx::parent(&p.path) == part.dir && stands_for_folder(&p.path));
+    let in_folder = |dir: &str| page(&|p| rx::parent(&p.path) == dir && stands_for_folder(&p.path));
+    // the README of a package can stand above the folder of its code
+    let readme = in_folder(&part.dir).or_else(|| in_folder(&rx::parent(&part.manifest.as_ref()?.path)));
     // another page counts when it names the folder at its top and the sentence itself speaks of it
     let speaks = |(said, _): &(String, String)| said.to_lowercase().contains(&rx::basename(&part.dir).to_lowercase());
     let named = || project.pages.iter().filter(|p| pending::named_folders(&top(p)).contains(&part.dir)).filter_map(|p| Some((first_sentence(&p.text)?, p.path.clone()))).find(speaks);
@@ -255,6 +271,7 @@ fn build(store: &Store, project: &Project) -> Res<(Vec<Row>, usize)> {
             .take(LISTED)
             .map(|(n, f)| {
                 let text = store.scope.read(&f.path).map(|x| x.0).unwrap_or_default();
+                let text = secrets::mask(&text.lines().take(HEAD).collect::<Vec<_>>().join("\n")).0;
                 obj! {"path" => f.path.as_str(), "symbols" => *n, "about" => headline(&text)}
             })
             .collect();
@@ -264,12 +281,12 @@ fn build(store: &Store, project: &Project) -> Res<(Vec<Row>, usize)> {
             .filter(|((a, _), _)| *a == i)
             .filter_map(|((_, b), l)| Some(obj! {"id" => id_of(project.code.get(*b)?, false), "files" => l.files.len(), "declared" => l.declared, "sure" => l.sure || l.declared}))
             .collect();
-        let used: Vec<Value> = found.used.get(i).into_iter().flatten().map(|u| obj! {"name" => u.name.as_str(), "path" => u.path.as_str(), "line" => u.line, "files" => u.files()}).collect();
+        let used: Vec<Value> = found.used.get(i).into_iter().flatten().map(|u| obj! {"name" => u.name.as_str(), "path" => u.path.as_str(), "line" => u.line, "files" => u.files(), "sure" => u.certain()}).collect();
         let mut pages: Vec<usize> = told.get(i).into_iter().flatten().copied().collect();
         pages.sort_by_key(|p| (std::cmp::Reverse(linked(p)), *p));
         let (text, from) = about(project, part, true);
         let row = obj! {"id" => id_of(part, false), "kind" => "code", "name" => name.as_str(), "about" => text, "about_from" => from,
-            "manifest" => part.manifest.as_ref().map(|m: &Manifest| rx::join(&part.dir, &m.file)), "row" => row_of.get(i).copied().flatten(),
+            "manifest" => part.manifest.as_ref().map(|m: &Manifest| m.path.as_str()), "joined" => part.joined, "row" => row_of.get(i).copied().flatten(),
             "files" => files.len(), "symbols" => files.iter().map(|f| f.0).sum::<i64>(), "tests" => found.tests.get(i).map_or(0, BTreeSet::len),
             "uses" => uses, "main" => shown(&main), "used" => used, "page_count" => pages.len(),
             "pages" => pages.iter().take(LISTED).filter_map(|p| page(*p)).collect::<Vec<_>>()};
@@ -302,8 +319,8 @@ fn build(store: &Store, project: &Project) -> Res<(Vec<Row>, usize)> {
 /// The page and its data; with `worksheet`, first `.qkb/overview.json` with every part that it lacks.
 pub fn overview(store: &Store, worksheet: bool) -> Res<Row> {
     let project = read(store)?;
-    if project.files.is_empty() && project.pages.is_empty() {
-        return Err(KErr::q("The index holds neither code nor pages; check source_paths and knowledge_paths in .qkb/config.json, then run: qkb update"));
+    if project.source.is_empty() && project.pages.is_empty() {
+        return Err(KErr::q("The index holds neither pages nor code other than tests; check source_paths and knowledge_paths in .qkb/config.json, then run: qkb update"));
     }
     let (mut parts, links) = build(store, &project)?;
     let ids: Vec<String> = parts.iter().map(|p| owned(p, "id")).collect();
@@ -336,6 +353,7 @@ pub fn overview(store: &Store, worksheet: bool) -> Res<Row> {
         };
         if !name.is_empty() {
             part.insert("name".into(), Value::from(name));
+            part.insert("joined".into(), Value::from(0)); // the reader says what it is
         }
         if !summary.is_empty() {
             part.insert("about".into(), Value::from(summary));
@@ -344,7 +362,7 @@ pub fn overview(store: &Store, worksheet: bool) -> Res<Row> {
     }
     let gaps = pending::report(store, GAPS)?;
     let drift = engine::drift(store)?;
-    let stale = drift.changed.len() + drift.deleted.len();
+    let (stale, moved) = (drift.changed.len() + drift.deleted.len(), drift.folders.len());
     let tests = project.files.iter().filter(|f| f.test).count();
     let silent = parts.iter().filter(|p| s(p, "about_from") != notes::FILE).count();
     let count = |kind: &str| parts.iter().filter(|p| s(p, "kind") == kind).count();
@@ -352,12 +370,13 @@ pub fn overview(store: &Store, worksheet: bool) -> Res<Row> {
     let problems = notes.problems.clone();
     let (flows, route) = (notes.flows.len(), notes.route.len());
     let brief: Vec<Value> = parts.iter().map(|p| obj! {"id" => owned(p, "id"), "kind" => owned(p, "kind"), "name" => owned(p, "name"), "files" => n(p, "files"), "uses" => rows(p, "uses").len()}).collect();
-    let data = obj! {"at" => now(), "title" => if notes.title.is_empty() { project.name.clone() } else { notes.title }, "intro" => notes.intro, "stale" => stale,
+    let mut data = obj! {"at" => now(), "title" => if notes.title.is_empty() { project.name.clone() } else { notes.title }, "intro" => notes.intro, "stale" => stale, "stale_folders" => moved,
         "counts" => obj! {"files" => project.source.len(), "tests" => tests, "pages" => project.pages.len(), "links" => links,
             "symbols" => parts.iter().map(|p| n(p, "symbols")).sum::<i64>()},
         "parts" => parts.into_iter().map(Value::Object).collect::<Vec<_>>(), "flows" => notes.flows, "route" => notes.route,
         "gaps" => obj! {"folders" => n(&gaps, "folders"), "open" => n(&gaps, "without_page_count"), "rewrite" => n(&gaps, "rewrite_count"),
             "list" => gaps.get("without_page").cloned().unwrap_or(Value::Array(Vec::new()))}};
+    secrets::mask_json(&mut data);
     let page = exports::page(store, TEMPLATE, &TEXTS, &data)?;
     for (path, text) in [(PAGE, page), (DATA, pyjson::dumps(&data, Opts::utf8().indent(1)) + "\n")] {
         let out = safe_path(&store.root, path)?;
@@ -368,7 +387,7 @@ pub fn overview(store: &Store, worksheet: bool) -> Res<Row> {
     }
 
     let mut next = Vec::new();
-    if stale > 0 {
+    if stale + moved > 0 {
         next.push("qkb update".to_owned());
     }
     if !has_notes {
@@ -377,7 +396,7 @@ pub fn overview(store: &Store, worksheet: bool) -> Res<Row> {
     let mut out = Row::new();
     for (key, value) in [("output", Value::from(PAGE)), ("data", Value::from(DATA)), ("beta", Value::Bool(true)), ("code_parts", Value::from(code_parts)),
         ("doc_parts", Value::from(doc_parts)), ("links", Value::from(links)), ("parts", Value::from(brief)), ("without_summary", Value::from(silent)),
-        ("flows", Value::from(flows)), ("route", Value::from(route)), ("problems", Value::from(problems)), ("stale", Value::from(stale)), ("next", Value::from(next))]
+        ("flows", Value::from(flows)), ("route", Value::from(route)), ("problems", Value::from(problems)), ("stale", Value::from(stale)), ("stale_folders", Value::from(moved)), ("next", Value::from(next))]
     {
         out.insert(key.into(), value);
     }
@@ -414,6 +433,8 @@ pub fn render(data: &Row, limit: usize) -> String {
     }
     if n(data, "stale") > 0 {
         out.push(format!("⚠ {} file(s) changed after indexing: update first, then make the page again", n(data, "stale")));
+    } else if n(data, "stale_folders") > 0 {
+        out.push(format!("⚠ {} folder(s) changed after indexing, files may be new or gone: update first, then make the page again", n(data, "stale_folders")));
     }
     out.extend(strs(data, "next").iter().map(|l| format!("next: {l}")));
     crate::brief::text::clean_lines(&out.join("\n"), limit)
@@ -443,6 +464,8 @@ mod tests {
             ("// Copyright 2015 The Project. See the COPYRIGHT\n// file at the top of this distribution\n//\n// Licensed under X\n// at your option\n//\n// Unless required by applicable law, it\n// comes as it is\n\n//! A list of things.", "A list of things."),
             ("import {\n  a,\n} from 'a';\n// Goes on until the end", ""),
             ("fn a() {}\n// Goes on until the end", ""),
+            ("//! Port of tools/orders.py, the\n//! set of tasks. Only `run` changes files.\n//!\n//! Reads all the orders.", "Reads all the orders."),
+            ("\"\"\"注文を受け付けて保存するためのモジュール\"\"\"\ndef a():", "注文を受け付けて保存するためのモジュール"),
             ("// Draws the page\n// of all orders. And more.\n// Not this.", "Draws the page of all orders. And more."),
             ("// Draws the page of orders\nlet x = 1;\n// not this one here", "Draws the page of orders"),
             ("", ""),

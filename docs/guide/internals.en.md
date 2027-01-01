@@ -41,7 +41,7 @@ Source files in brackets.
 
 ## Context cost
 
-The descriptions of automatic skills and the rules in `CLAUDE.md` are loaded into every session, even when unused. With all plugins on this is 5,152 description characters (cap 5,200) and 900 rule characters (cap 1,600). The rules are written only by the installers that you run (`q setup`). A plugin that is off costs nothing. Typed-only skills and skills that the router brings do not count here; one that the router brings costs about 1,500 to 2,000 tokens when it arrives, at most five per context.
+The descriptions of automatic skills and the rules in `CLAUDE.md` are loaded into every session, even when unused. With all plugins on this is 5,189 description characters (cap 5,200) and 900 rule characters (cap 1,600). The rules are written only by the installers that you run (`q setup`). A plugin that is off costs nothing. Typed-only skills and skills that the router brings do not count here; one that the router brings costs about 1,500 to 2,000 tokens when it arrives, at most five per context.
 
 | Plugin | Skill descriptions | `CLAUDE.md` rules | Total |
 |---|---:|---:|---:|

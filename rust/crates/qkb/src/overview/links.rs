@@ -30,8 +30,13 @@ pub struct Used {
 }
 
 impl Used {
+    /// Files that certainly use it; where there is none, those that may.
     pub fn files(&self) -> usize {
-        self.all.len()
+        if self.sure.is_empty() { self.all.len() } else { self.sure.len() }
+    }
+
+    pub fn certain(&self) -> bool {
+        !self.sure.is_empty()
     }
 }
 
@@ -63,12 +68,11 @@ pub fn follow(store: &Store, files: &[CodeFile], part_of: &HashMap<i64, usize>, 
     let mut out = Found { tests: vec![BTreeSet::new(); parts.len()], ..Found::default() };
     let mut used: HashMap<i64, Used> = HashMap::new();
     let tests: HashSet<i64> = files.iter().filter(|f| f.test).map(|f| f.id).collect();
-    // Two packages of one kind: their manifests name what they use, so a guess from a name alone is wrong where they do not.
+    // Two Cargo packages: their manifests name all that they use, so a link that they do not name is wrong.
     let pairs: HashMap<(usize, usize), Asks> = parts.iter().enumerate().flat_map(|(a, x)| parts.iter().enumerate().map(move |(b, y)| ((a, b), asks(x, y)))).collect();
-    let can = |from: Option<usize>, to: usize, sure: bool, test: bool| match from.filter(|f| *f != to).and_then(|f| pairs.get(&(f, to))) {
+    let can = |from: Option<usize>, to: usize, test: bool| match from.filter(|f| *f != to).and_then(|f| pairs.get(&(f, to))) {
         Some(Asks::Never) => false,
         Some(Asks::Tests) => test,
-        Some(Asks::No) => sure,
         _ => true,
     };
     let r = Resolver::new(store);
@@ -83,7 +87,7 @@ pub fn follow(store: &Store, files: &[CodeFile], part_of: &HashMap<i64, usize>, 
             let Some(hit) = hits.first().filter(|h| h.file.id != file.id && !tests.contains(&h.file.id)) else { continue };
             let Some(target) = part_of.get(&hit.file.id).copied() else { continue };
             let sure = *tier == Tier::Sure;
-            if !can(own, target, sure, file.test) {
+            if !can(own, target, file.test) {
                 continue;
             }
             if file.test {
@@ -102,15 +106,21 @@ pub fn follow(store: &Store, files: &[CodeFile], part_of: &HashMap<i64, usize>, 
     for row in store.rows(&format!("{PAIRS} AND e.relation IN ('{}')", NEEDS.join("','")), [])? {
         let (Some(a), Some(b)) = (ids.get(s(&row, "a")), ids.get(s(&row, "b")).filter(|b| !b.test)) else { continue };
         let own = part_of.get(&a.id).copied();
-        let Some(target) = part_of.get(&b.id).copied().filter(|t| can(own, *t, true, a.test)) else { continue };
+        let Some(target) = part_of.get(&b.id).copied().filter(|t| can(own, *t, a.test)) else { continue };
         if a.test {
             out.tests.get_mut(target).map(|t| t.insert(a.id));
         } else {
             note(&mut out.links, own, target, a.id, true);
         }
     }
-    for (pair, _) in pairs.iter().filter(|((a, b), asks)| a != b && **asks == Asks::Yes) {
-        out.links.entry(*pair).or_default().declared = true;
+    let asked: Vec<(usize, usize)> = pairs.iter().filter(|((a, b), asks)| a != b && **asks == Asks::Yes).map(|(pair, _)| *pair).collect();
+    let name = |part: usize| parts.get(part).and_then(|p| p.manifest.as_ref()).map_or("", |m| m.name.as_str());
+    for pair in &asked {
+        // two packages of one name: the one that the code uses is meant
+        let twins = asked.iter().filter(|o| o.0 == pair.0 && name(o.1) == name(pair.1)).count();
+        if twins < 2 || out.links.contains_key(pair) {
+            out.links.entry(*pair).or_default().declared = true;
+        }
     }
     out.used = most_used(used, files, part_of, parts.len());
     Ok(out)
@@ -137,8 +147,8 @@ fn most_used(used: HashMap<i64, Used>, files: &[CodeFile], part_of: &HashMap<i64
     }
     for list in &mut out {
         // where some users are certain, a symbol that only shares its name with a library is no candidate
-        if list.iter().any(|u| !u.sure.is_empty()) {
-            list.retain(|u| !u.sure.is_empty());
+        if list.iter().any(Used::certain) {
+            list.retain(Used::certain);
         }
         list.sort_by(|a, b| (b.sure.len(), b.files(), &a.path, a.line).cmp(&(a.sure.len(), a.files(), &b.path, b.line)));
         list.truncate(super::LISTED);

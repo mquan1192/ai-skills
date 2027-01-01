@@ -1,8 +1,9 @@
 //! Which parts a project has: the packages that its manifests name; where there are none, or one holds nearly everything,
 //! the folders that hold the most files.
 
-use crate::core::{Store, safe_path};
+use crate::core::{Store, safe_path, strs};
 use crate::rx;
+use crate::secrets;
 use qlib::pyjson::{self, Value};
 use qlib::xml;
 use std::cmp::Reverse;
@@ -20,6 +21,8 @@ const MOST: usize = 80;
 /// What a manifest says about its folder.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Manifest {
+    /// Its path. The part can be a folder below: `src` of a package that has nothing beside it.
+    pub path: String,
     pub file: String,
     pub name: String,
     pub about: String,
@@ -38,36 +41,92 @@ pub struct Part {
     /// Places in the list of files.
     pub files: Vec<usize>,
     pub manifest: Option<Manifest>,
+    /// How many small packages it stands for; 0: it is itself.
+    pub joined: usize,
 }
 
-/// The text between the first pair of quotes.
+/// The text between the first pair of quotes, also of three: `"""text"""`.
 fn quoted(text: &str) -> Option<&str> {
-    let at = text.find(['"', '\''])?;
-    let mark = text.get(at..)?.chars().next()?;
-    text.get(at + 1..)?.split(mark).next()
+    let text = text.get(text.find(['"', '\''])?..)?;
+    let long = ["\"\"\"", "'''"].iter().find_map(|q| text.strip_prefix(q)?.split(q).next());
+    long.or_else(|| text.get(1..)?.split(text.chars().next()?).next())
+}
+
+/// Every quoted text of a list: `["core>=1", 'log']`.
+fn all_quoted(mut text: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    while let Some(at) = text.find(['"', '\'']) {
+        let Some(mark) = text.get(at..).and_then(|t| t.chars().next()) else { break };
+        let Some((word, rest)) = text.get(at + 1..).and_then(|t| t.split_once(mark)) else { break };
+        out.push(word);
+        text = rest;
+    }
+    out
+}
+
+/// Is a list closed? Brackets inside quotes do not count: `"core[extra]"`.
+fn closed(value: &str) -> bool {
+    let (mut depth, mut mark) = (0_i32, None);
+    for c in value.chars() {
+        match (mark, c) {
+            (Some(m), _) => mark = Some(m).filter(|m| *m != c),
+            (None, '"' | '\'') => mark = Some(c),
+            (None, '[') => depth += 1,
+            (None, ']') => depth -= 1,
+            _ => {}
+        }
+    }
+    depth <= 0
+}
+
+/// The lines of a TOML file as `(section, key, value)`; a heading has no key. A list or text over several lines is one value.
+fn entries(text: &str) -> Vec<(String, String, String)> {
+    let (mut out, mut section) = (Vec::new(), String::new());
+    let mut lines = text.lines().map(str::trim).filter(|l| !l.starts_with('#'));
+    while let Some(line) = lines.next() {
+        if line.starts_with('[') {
+            line.split('#').next().unwrap_or("").trim().trim_matches(['[', ']', ' ']).clone_into(&mut section);
+            out.push((section.clone(), String::new(), String::new()));
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else { continue };
+        let mut value = value.trim().to_owned();
+        let long = ["\"\"\"", "'''"].into_iter().find(|q| value.starts_with(q));
+        let open = |v: &str| long.map_or_else(|| v.starts_with('[') && !closed(v), |q| v.matches(q).count() < 2);
+        while open(&value) {
+            let Some(next) = lines.next() else { break };
+            value = format!("{value} {next}");
+        }
+        out.push((section.clone(), key.trim().trim_matches(['"', '\'']).to_owned(), value));
+    }
+    out
+}
+
+/// `core` of `core[extra]>=1.0; python_version > "3"`.
+fn requirement(text: &str) -> String {
+    text.trim().chars().take_while(|c| c.is_alphanumeric() || "-_.".contains(*c)).collect()
 }
 
 /// `Cargo.toml` and `pyproject.toml`, as far as names go.
 fn toml(text: &str) -> Manifest {
     let mut out = Manifest::default();
-    let mut section = "";
-    for line in text.lines().map(str::trim) {
-        if line.starts_with('[') {
-            section = line.split('#').next().unwrap_or("").trim().trim_matches(['[', ']', ' ']);
-            // `[dependencies.core]`
-            if let Some((list, name)) = section.rsplit_once('.').and_then(|(t, name)| Some((asked(&mut out, t)?, name))) {
-                list.push(name.trim_matches(['"', '\'']).to_owned());
+    for (section, key, value) in entries(text) {
+        match (section.as_str(), key.as_str()) {
+            // `[dependencies.core]`, and `package = "app-core"` below it
+            (section, "" | "package") if section.rsplit_once('.').is_some_and(|(t, _)| t.ends_with("dependencies")) => {
+                let (table, name) = section.rsplit_once('.').unwrap_or_default();
+                let name = if key.is_empty() { Some(name.trim_matches(['"', '\''])) } else { quoted(&value) };
+                if let Some((list, name)) = asked(&mut out, table).zip(name) {
+                    list.push(name.to_owned());
+                }
             }
-            continue;
-        }
-        let Some((key, value)) = line.split_once('=').filter(|_| !line.starts_with('#')) else { continue };
-        let key = key.trim().trim_matches(['"', '\'']);
-        match (section, key) {
-            ("package" | "project" | "tool.poetry", "name") => out.name = quoted(value).unwrap_or("").to_owned(),
-            ("package" | "project" | "tool.poetry", "description") => out.about = quoted(value).unwrap_or("").to_owned(),
+            (_, "") => {}
+            ("package" | "project" | "tool.poetry", "name") => out.name = quoted(&value).unwrap_or("").to_owned(),
+            ("package" | "project" | "tool.poetry", "description") => out.about = quoted(&value).unwrap_or("").trim().to_owned(),
+            ("project", "dependencies") | ("project.optional-dependencies" | "dependency-groups", _) => out.needs.extend(all_quoted(&value).into_iter().map(requirement)),
             (section, key) => {
                 if let Some(list) = asked(&mut out, section) {
-                    list.push(renamed(value).unwrap_or_else(|| key.split('.').next().unwrap_or(key)).to_owned());
+                    list.push(renamed(&value).unwrap_or_else(|| key.split('.').next().unwrap_or(key)).to_owned());
                 }
             }
         }
@@ -96,7 +155,8 @@ fn workspace_names(text: &str) -> Vec<(String, String)> {
 fn json(text: &str) -> Manifest {
     let Some(Value::Object(m)) = pyjson::loads(text.trim_start_matches('\u{feff}')).ok() else { return Manifest::default() };
     let word = |key: &str| m.get(key).and_then(Value::as_str).unwrap_or("").to_owned();
-    let needs = ["dependencies", "peerDependencies", "optionalDependencies", "require"];
+    // what a page is built from often stands among the packages for development
+    let needs = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies", "require", "require-dev"];
     let needs = needs.iter().filter_map(|k| m.get(*k)?.as_object()).flat_map(|d| d.keys().cloned()).collect();
     Manifest { name: word("name"), about: word("description"), needs, ..Manifest::default() }
 }
@@ -120,6 +180,7 @@ fn pom(text: &str) -> Manifest {
 
 /// `project(":app:core")` of a Gradle file, as the folder `app/core`.
 fn gradle(text: &str, dir: &str) -> Manifest {
+    let text: String = text.lines().map(|l| l.split(" //").next().unwrap_or("")).filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
     let needs = text.split("project(").skip(1).filter_map(|rest| quoted(rest.split(')').next()?));
     let needs = needs.filter(|n| n.starts_with(':')).map(|n| n.trim_matches(':').replace(':', "/")).collect();
     Manifest { name: rx::basename(dir).to_owned(), needs, ..Manifest::default() }
@@ -137,9 +198,19 @@ fn read(store: &Store, dir: &str, file: &str) -> Option<String> {
     std::fs::read_to_string(path).ok()
 }
 
+/// Is this folder inside what the KB may read? Above it only names are taken from a manifest, no sentence.
+fn in_scope(store: &Store, dir: &str) -> bool {
+    let inside = |v: &&str| {
+        let v = rx::tidy(&rx::slashes(v));
+        v == "." || dir == v || dir.strip_prefix(&v).is_some_and(|rest| rest.starts_with('/'))
+    };
+    strs(&store.cfg, "source_paths").iter().chain(&strs(&store.cfg, "knowledge_paths")).any(inside)
+}
+
 /// The manifest of a folder. One without a name (a list of members, a list of tools) makes no part.
 fn manifest(store: &Store, dir: &str, dotnet: bool) -> Option<Manifest> {
-    let read = |file: &str| read(store, dir, file);
+    // a file that the user left out of the KB is not read for the page either
+    let read = |file: &str| read(store, dir, file).filter(|_| store.scope.allowed(&rx::join(dir, file), false).unwrap_or(false));
     let named = |file: &str, text: &str| {
         let found = match file {
             "Cargo.toml" | "pyproject.toml" => toml(text),
@@ -149,7 +220,8 @@ fn manifest(store: &Store, dir: &str, dotnet: bool) -> Option<Manifest> {
             f if rx::suffix_fold(f) == ".csproj" => csproj(text, f),
             _ => json(text),
         };
-        (!found.name.is_empty() && found.name != ".").then(|| Manifest { file: file.to_owned(), ..found })
+        let about = if in_scope(store, dir) { secrets::mask(&found.about).0 } else { String::new() };
+        (!found.name.is_empty() && found.name != ".").then(|| Manifest { path: rx::join(dir, file), file: file.to_owned(), about, ..found })
     };
     let project = || {
         let mut names: Vec<String> = std::fs::read_dir(store.root.join(dir)).ok()?.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
@@ -225,7 +297,7 @@ pub fn divide(files: &[String], mut manifests: BTreeMap<String, Manifest>, most:
     let mut found: BTreeMap<String, Part> = BTreeMap::new();
     for (i, path) in files.iter().enumerate() {
         let Some(dir) = owner(path, &bounds) else { continue };
-        let new = || Part { dir: dir.clone(), base: dir.clone(), files: Vec::new(), manifest: manifests.remove(dir) };
+        let new = || Part { dir: dir.clone(), base: dir.clone(), files: Vec::new(), manifest: manifests.remove(dir), joined: 0 };
         found.entry(dir.clone()).or_insert_with(new).files.push(i);
     }
     let mut parts: Vec<Part> = found.into_values().collect();
@@ -257,14 +329,18 @@ pub fn divide(files: &[String], mut manifests: BTreeMap<String, Manifest>, most:
         let mut list: Vec<(String, Vec<usize>)> = below.into_iter().collect();
         list.sort_by_key(|x| (Reverse(x.1.len()), x.0.clone()));
         let keep = list.iter().take(room).take_while(|x| x.1.len() * 50 >= files.len()).count();
+        // a package with nothing in its own folder is the folder that holds most of its code (`src`); without such a
+        // folder it keeps the smallest one, so that its name and its links stay on the map
+        let most_in = |list: &[(String, Vec<usize>)]| list.first().is_some_and(|x| x.1.len() * 2 > list.iter().map(|y| y.1.len()).sum());
+        let bare = rest.is_empty() && keep == list.len();
+        let keep = if bare && keep > 1 && part.manifest.is_some() && !most_in(&list) { keep - 1 } else { keep };
         rest.extend(list.split_off(keep).into_iter().flat_map(|x| x.1));
-        // a package with nothing in its own folder is the folder that holds most of its code (`src`)
-        let heir = list.first().filter(|x| rest.is_empty() && x.1.len() * 2 > list.iter().map(|y| y.1.len()).sum());
+        let heir = list.first().filter(|_| rest.is_empty() && most_in(&list));
         let mut heir = heir.and_then(|x| Some((x.0.clone(), part.manifest.take()?)));
         part.files = rest;
         whole.insert(part.dir.clone());
         let mut named = |dir: &str| heir.take_if(|h| h.0 == dir).map(|h| h.1);
-        parts.extend(list.into_iter().map(|(dir, files)| Part { base: dir.clone(), manifest: named(&dir), dir, files }));
+        parts.extend(list.into_iter().map(|(dir, files)| Part { base: dir.clone(), manifest: named(&dir), dir, files, joined: 0 }));
         parts.retain(|p| !p.files.is_empty());
     }
     let taken: HashSet<String> = parts.iter().map(|p| p.dir.clone()).collect();
@@ -277,10 +353,15 @@ pub fn divide(files: &[String], mut manifests: BTreeMap<String, Manifest>, most:
     }
     if parts.len() > MOST {
         parts.sort_by_key(|p| (Reverse(p.files.len()), p.dir.clone()));
-        let small: Vec<usize> = parts.split_off(MOST - 1).into_iter().flat_map(|p| p.files).collect();
+        let small = parts.split_off(MOST - 1);
+        let joined = small.len();
+        let files: Vec<usize> = small.into_iter().flat_map(|p| p.files).collect();
         match parts.iter_mut().find(|p| p.dir == ".") {
-            Some(root) => root.files.extend(small),
-            None => parts.push(Part { dir: ".".into(), base: ".".into(), files: small, manifest: None }),
+            Some(root) => {
+                root.files.extend(files);
+                root.joined = joined;
+            }
+            None => parts.push(Part { dir: ".".into(), base: ".".into(), files, manifest: None, joined }),
         }
     }
     parts.sort_by(|a, b| a.dir.cmp(&b.dir));
@@ -305,11 +386,9 @@ pub enum Asks {
     Yes,
     /// Only for its tests.
     Tests,
-    /// They could say so and do not. Code can still reach over by a path.
-    No,
     /// They do not say so, and without that the code would not build.
     Never,
-    /// They say nothing about such a pair.
+    /// They do not say so, which proves nothing: code can reach over by a path, or a parent file names the package.
     Silent,
 }
 
@@ -323,9 +402,9 @@ pub fn asks(part: &Part, other: &Part) -> Asks {
     let names = |list: &[String]| list.iter().any(|n| plain(n) == plain(&b.name) || folder(n));
     match a.file.as_str() {
         _ if names(&a.needs) => Asks::Yes,
-        _ if names(&a.tests_need) => Asks::Tests,
+        "Cargo.toml" if names(&a.tests_need) => Asks::Tests,
         "Cargo.toml" => Asks::Never,
-        _ => Asks::No,
+        _ => Asks::Silent,
     }
 }
 
@@ -362,14 +441,28 @@ mod tests {
         assert_eq!(workspace_names(shared), [("core".to_owned(), "app-core".to_owned())]);
         assert_eq!(toml("[workspace]\nmembers = [\"a\"]\n").name, "");
         let package = json(r#"{"name": "@shop/api", "description": "API", "dependencies": {"@shop/core": "*"}, "devDependencies": {"lint": "1"}}"#);
-        assert_eq!((package.name.as_str(), package.needs.as_slice()), ("@shop/api", ["@shop/core".to_owned()].as_slice()));
+        assert_eq!((package.name.as_str(), package.needs), ("@shop/api", vec!["@shop/core".to_owned(), "lint".to_owned()]));
         assert_eq!(json("not json").name, "");
         let go = go("module example.com/shop\n\ngo 1.25\n\nrequire (\n\texample.com/core v1.0.0\n)\nrequire example.com/log v1\n");
         assert_eq!((go.name.as_str(), go.needs), ("example.com/shop", vec!["example.com/core".to_owned(), "example.com/log".to_owned()]));
         let pom = pom("<project><artifactId>web</artifactId><description>Site</description><dependencies><dependency><artifactId>core</artifactId></dependency></dependencies></project>");
         assert_eq!((pom.name.as_str(), pom.about.as_str(), pom.needs), ("web", "Site", vec!["core".to_owned()]));
-        assert_eq!(gradle("implementation(project(\":app:core\"))\nimplementation(\"x:y:1\")", "app/web").needs, ["app/core"]);
+        let gradle = gradle("implementation(project(\":app:core\")) // project(\":app:old\")\n  // api(project(\":app:gone\"))\nimplementation(\"x:y:1\")", "app/web");
+        assert_eq!(gradle.needs, ["app/core"]);
         assert_eq!(csproj("<ProjectReference Include=\"..\\Core\\Core.csproj\" />", "Web.csproj").needs, ["Core"]);
+    }
+
+    #[test]
+    fn lists_and_texts_over_several_lines_are_read() {
+        let python = toml("[project]\nname = \"api\"\ndescription = \"\"\"\nTakes orders.\n\"\"\"\ndependencies = [\n  \"core[fast]>=1\", # \"no\"\n  # \"old\",\n  'app.log ; python_version > \"3\"',\n]\n\
+                           [project.optional-dependencies]\nweb = [\"site==2\"]\n[dependency-groups]\ndev = [\"probe\"]\n[tool.x]\ndependencies = \"none\"\n");
+        assert_eq!((python.name.as_str(), python.about.as_str()), ("api", "Takes orders."));
+        assert!(["core", "app.log", "site", "probe"].iter().all(|n| python.needs.iter().any(|x| x == n)), "{:?}", python.needs);
+        assert!(!python.needs.iter().any(|n| n == "old" || n == "none"), "{:?}", python.needs);
+        let cargo = toml("[package]\nname = \"a\"\n[dependencies.common]\npath = \"../b\"\npackage = \"b-core\"\n[target.'cfg(unix)'.dependencies]\nlow = \"1\"\n");
+        assert_eq!(cargo.needs, ["common", "b-core", "low"]);
+        // a list that never ends takes the rest, and that is all
+        assert_eq!(toml("[package]\nname = \"a\"\nx = [\n\"b\"\n").name, "a");
     }
 
     #[test]
@@ -398,6 +491,15 @@ mod tests {
     }
 
     #[test]
+    fn a_package_of_equal_folders_stays_on_the_map() {
+        let files = paths(&[("apps/web/app", 6), ("apps/web/hooks", 6), ("apps/web/lib", 5), ("libs/ui", 1)]);
+        let found = [("apps/web", "@s/web"), ("libs/ui", "@s/ui")].map(|(d, n)| (d.to_owned(), named(n, "package.json", &[])));
+        let parts = divide(&files, BTreeMap::from(found), 24);
+        assert_eq!(dirs(&parts), [("apps/web", 5), ("apps/web/app", 6), ("apps/web/hooks", 6), ("libs/ui", 1)]);
+        assert_eq!(names(&parts, "x"), ["@s/web", "app", "hooks", "@s/ui"]);
+    }
+
+    #[test]
     fn too_many_folders_leave_the_rest_together() {
         let many: Vec<String> = (0..200).flat_map(|i| (0..3).map(move |k| format!("pkg/p{i:03}/f{k}.py"))).collect();
         let parts = divide(&many, BTreeMap::new(), 24);
@@ -406,6 +508,7 @@ mod tests {
         let found = (0..200).map(|i| (format!("pkg/p{i:03}"), named(&format!("p{i:03}"), "package.json", &[]))).collect();
         let parts = divide(&many, found, 24);
         assert_eq!((parts.len(), parts.iter().map(|p| p.files.len()).sum::<usize>()), (MOST, 600));
+        assert_eq!(parts.iter().filter(|p| p.joined > 0).map(|p| (p.dir.as_str(), p.joined)).collect::<Vec<_>>(), [(".", 121)]);
     }
 
     #[test]
@@ -418,7 +521,7 @@ mod tests {
         let probe = Manifest { tests_need: vec!["app-core".into()], ..named("probe", "Cargo.toml", &[]) };
         assert_eq!(asks(&part("probe", probe), &core), Asks::Tests);
         let site = |name: &str| part(name, named(name, "package.json", &[]));
-        assert_eq!(asks(&site("a"), &site("b")), Asks::No);
+        assert_eq!(asks(&site("a"), &site("b")), Asks::Silent);
         let app = part("app/web", named("web", "build.gradle.kts", &["app/core"]));
         assert_eq!(asks(&app, &part("app/core", named("core", "build.gradle", &[]))), Asks::Yes);
     }

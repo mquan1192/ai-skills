@@ -43,12 +43,13 @@ Many parts: write first those that the most others use and those that start a fl
 - `summary`: one or two sentences on what the part does for the project, not how it is built.
 - `flows`: two to five, each one thing that happens from start to end (a request, a job, a command), three to eight steps. `symbol` is optional.
 - `route`: five to ten files in reading order, `why` = what one understands after it.
-- Keep secrets and personal data out: the page shows it as it is. An unknown key stops the command (exit 2) and nothing is written.
+- Keep secrets and personal data out: only what looks like a password or key is masked. An unknown key stops the command (exit 2) and nothing is written.
 
 ## Limits
 
 - Links come from manifests and from the text of the code, without a compiler: some are missing, and a dashed line is a guess from a name. Calls
   over the network, a program that starts another one, a build step that copies files, configuration and other repositories are not seen: show
   them in a flow or a summary. A link can come from a build script alone.
-- The page is a snapshot with names of files and functions: ask before it goes to someone outside the project.
-- At most 80 parts; the smallest of a larger project are shown as one.
+- The page is a snapshot with names of files and functions and the first sentences of documents and comments: ask before it goes to someone outside the project.
+- At most 80 parts with code; the smallest packages of a larger project share one box.
+- A count "guess" in a list of functions, like a dashed line, rests on the name alone: do not repeat it as a fact.

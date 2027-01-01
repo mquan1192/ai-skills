@@ -1,6 +1,6 @@
 ---
 name: index
-description: "Dựng, cập nhật, kiểm chỉ mục KB, link hỏng; đổi một trang ảnh hưởng trang nào. Hỏi nội dung: search. | Use to build, update, check the KB index and links, or see what a page change affects. Content: search. | 索引, リンク切れ, 影響範囲"
+description: "Dựng, cập nhật, kiểm chỉ mục KB, link hỏng, bản đồ dự án; đổi một trang ảnh hưởng trang nào. Hỏi nội dung: search. | Use to build, update, check the KB index, links or project map, or see what a page change affects. Content: search. | 索引, リンク切れ, プロジェクトマップ, 影響範囲"
 argument-hint: "[status | update | verify | pending | brief <file> | impact <node> | related <node> | overview | doctor] [options]"
 allowed-tools: Read, Bash(q kb status *), Bash(q kb changes *), Bash(q kb doctor *), Bash(q kb update *), Bash(q kb verify *), Bash(q kb query *), Bash(q kb search *), Bash(q kb read *), Bash(q kb explore *), Bash(q kb map *), Bash(q kb hubs *), Bash(q kb related *), Bash(q kb path *), Bash(q kb impact *), Bash(q kb brief *), Bash(q kb pending *)
 metadata:
