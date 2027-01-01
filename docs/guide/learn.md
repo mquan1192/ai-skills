@@ -24,7 +24,7 @@ Tiếng Việt · [English](learn.en.md)
 | `CLAUDE.md` hoặc KB của dự án | Quy ước của dự án | Thường là có, cả nhóm đọc được |
 | Bộ nhớ riêng của dự án trong `<claude home>/projects/` | Điều chỉ riêng bạn muốn ở dự án này | Không |
 
-`<claude home>` là `~/.claude`, hoặc thư mục trong `CLAUDE_CONFIG_DIR`. Hai file đầu là văn bản thường, mỗi file tối đa 40 dòng, và Claude Code nạp chúng ở mọi dự án trên máy, kể cả khi đã gỡ Q Kit. Muốn sửa hay xóa thì mở bằng trình soạn thảo cũng được. Nếu bạn để `<claude home>` trong một repo git thì các file này cũng vào git. Phiên cloud chạy trên máy tạm: hai file đầu mất theo máy, nên hãy dùng `export` hoặc đưa chúng vào setup script của môi trường.
+`<claude home>` là `~/.claude`, hoặc thư mục trong `CLAUDE_CONFIG_DIR`. Hai file đầu là văn bản thường, mỗi file tối đa 40 dòng, và Claude Code nạp chúng ở mọi dự án trên máy, kể cả khi đã gỡ Q Kit. Muốn sửa hay xóa thì mở bằng trình soạn thảo cũng được. Nếu bạn để `<claude home>` trong một repo git thì các file này cũng vào git. Phiên cloud chạy trên máy tạm: hai file đầu và file `export` mất theo máy, nên hãy chép phần `export` in ra trong chat, hoặc đưa hai file vào setup script của môi trường.
 
 Ví dụ một dòng (dữ liệu giả):
 

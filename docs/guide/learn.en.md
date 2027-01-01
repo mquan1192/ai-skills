@@ -24,7 +24,7 @@
 | The project's `CLAUDE.md` or KB | Conventions of the project | Usually yes, the team reads it |
 | The project's own memory in `<claude home>/projects/` | What only you want in this project | No |
 
-`<claude home>` is `~/.claude`, or the folder in `CLAUDE_CONFIG_DIR`. The first two are plain text, at most 40 lines each, and Claude Code loads them in every project on the machine, also after Q Kit is removed. You can change or delete them in any editor. If you keep `<claude home>` in a git repository, these files are in git too. A cloud session runs on a temporary machine: the first two files are gone with it, so use `export`, or write them in the setup script of the environment.
+`<claude home>` is `~/.claude`, or the folder in `CLAUDE_CONFIG_DIR`. The first two are plain text, at most 40 lines each, and Claude Code loads them in every project on the machine, also after Q Kit is removed. You can change or delete them in any editor. If you keep `<claude home>` in a git repository, these files are in git too. A cloud session runs on a temporary machine: the first two files and the `export` file are gone with it, so copy the text that `export` prints in the chat, or write the two files in the setup script of the environment.
 
 A sample line (invented):
 

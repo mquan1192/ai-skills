@@ -122,7 +122,7 @@ Remove the other plugins first, then `claude plugin uninstall q-core@qkit` (with
 | Layer | Measure | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 0 characters; the `CLAUDE.md` block: 339 | `q lab skill-lint plugins/q-core` |
-| When typed (`SKILL.md`) | 1.8 to 7.2 KB per skill | `wc -c plugins/q-core/skills/*/SKILL.md` |
+| When typed (`SKILL.md`) | 1.8 to 8.0 KB per skill | `wc -c plugins/q-core/skills/*/SKILL.md` |
 | Hook | at most one line (≤ 200 characters) per turn; `skill-hint` at most five skill texts per context (the session, each sub-agent), about 1,500 to 2,000 tokens each | `q auto status` |
 
 ## 🔒 Safety

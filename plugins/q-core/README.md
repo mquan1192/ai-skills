@@ -122,7 +122,7 @@ Gỡ các gói khác trước, rồi `claude plugin uninstall q-core@qkit` (thê
 | Lớp | Số đo | Cách đo lại |
 |---|---|---|
 | Luôn nạp (mô tả skill) | 0 ký tự; khối `CLAUDE.md`: 339 | `q lab skill-lint plugins/q-core` |
-| Khi gõ lệnh (`SKILL.md`) | 1,8 đến 7,2 KB mỗi skill | `wc -c plugins/q-core/skills/*/SKILL.md` |
+| Khi gõ lệnh (`SKILL.md`) | 1,8 đến 8,0 KB mỗi skill | `wc -c plugins/q-core/skills/*/SKILL.md` |
 | Hook | tối đa một dòng (≤ 200 ký tự) mỗi lượt; `skill-hint`: tối đa năm skill mỗi ngữ cảnh, mỗi skill 1.500 đến 2.000 token | `q auto status` |
 
 ## 🔒 An toàn
