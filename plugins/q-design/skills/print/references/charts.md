@@ -20,7 +20,7 @@ Charts in a report are static: they must read on paper, in black and white, with
 2. **Bars start at zero.** Lines may start elsewhere when the change is the message; then the axis labels make the start clear.
 3. **Label directly**: values on single-series bars, series names at the end of lines. A legend only when direct labels do not fit (grouped or stacked bars), placed above the plot in series order.
 4. **Colour**: the first series in the accent colour; other series from the chart palette in the tokens, at most 6. When one series is the point, show it in the accent colour and the rest in grey. Never rely on red / green alone; lines also differ by dash pattern.
-5. **Text size** in the printed chart at least 8 pt; no rotated labels: shorten them in a copy of the file (the commands draw no horizontal bars).
+5. **Text size** in the printed chart at least 8 pt; no rotated labels: shorten them in a copy of the file or let the bars run to the right (`--horizontal`).
 6. **Source** under every chart, in the caption or with `--source`: the system, table or survey as the reader knows it, and its period; no file name. Derived values (shares, differences) are said to be derived.
 7. **Numbers only from the data**: no filled gaps, no smoothing, no estimated points. A gap stays a gap and the note says so.
 8. **Accessible SVG**: `role="img"`, a `<title>`, and a `<desc>` with the plotted values (or the same values in a table in the appendix).

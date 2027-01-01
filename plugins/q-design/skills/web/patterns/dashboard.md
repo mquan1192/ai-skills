@@ -14,7 +14,7 @@ Motion: chart reveal once per entry, tiny actionable-card hover, no entrance on 
 
 Accessibility: h1 plus section h2, chart summary/table, named navigation and filter region. Tab order matches reading order. Live changes use a restrained status region, not an aria-live dashboard wrapper.
 
-Implementation: examples/dashboard.html is an independent no-backend showcase. It is a technical reference rather than an app architecture. Replace its sample data and handlers with host components only after mapping existing contracts.
+Implementation: examples/dashboard.html is an independent no-backend showcase. It is a technical reference rather than an app architecture; the search and the filter over its seven rows only show how the two work. Replace its sample data and handlers with host components only after mapping existing contracts.
 
 Content (PROPOSED, after the generation rules of the OpenUI dashboard library; see references/source-findings.md):
 

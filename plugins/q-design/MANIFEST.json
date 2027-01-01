@@ -8,8 +8,8 @@
       "bytes": 917
     },
     "CHANGELOG.md": {
-      "sha256": "62f3baba2f6f55f73c9ab72e6ba32e3f3308c5e6566fc9188b651d0b10291328",
-      "bytes": 33255
+      "sha256": "74ca5984aa1c80b47ded9233a9f21843990c3755df27f9fd39fb37e31cc76b64",
+      "bytes": 33474
     },
     "README.en.md": {
       "sha256": "cd4dcdd834d73ab2a0aa720ab06225e0d5ebc2dc54f8b0a03dffd6b52424f91c",
@@ -308,8 +308,8 @@
       "bytes": 6196
     },
     "skills/print/references/charts.md": {
-      "sha256": "aecfb4565cffc1738c9f1c2953d2f10796b8480944489f9798cd5d7d252ebd2a",
-      "bytes": 3768
+      "sha256": "816469b8b4822b7d3db70c4702138b86a74dff36948f8068eb63b4f3cfe2e039",
+      "bytes": 3779
     },
     "skills/print/references/print-layout.md": {
       "sha256": "71122e950cbb0b08eb4f7309c8df09506dc011b2b159d4a63c1f56107809297c",
@@ -376,8 +376,8 @@
       "bytes": 6407
     },
     "skills/web/examples/dashboard.html": {
-      "sha256": "67cff944e7931bf6db01aa8e0c6f3960ec506a233c2a6ea11ebae191ab774cec",
-      "bytes": 12945
+      "sha256": "e04d201b2dc15342ab1bdb0f3c90772082345d3d4de00f9972a730060d678982",
+      "bytes": 13034
     },
     "skills/web/examples/dashboard.js": {
       "sha256": "3084adac4992ddc493c26df8c8f4e762509c2abb010131a7b0f9ae9bf3c980df",
@@ -436,8 +436,8 @@
       "bytes": 65335
     },
     "skills/web/examples/patterns.css": {
-      "sha256": "72d61d9c095b51d59946187f560e7b0b28b170b4daaff51253e857061190708a",
-      "bytes": 17423
+      "sha256": "1fd7a934dc29d3ea6d678417eeb85b60e74d408eb8931fa070114ea4cfc1ae81",
+      "bytes": 17494
     },
     "skills/web/examples/prose.css": {
       "sha256": "94580fa9d4f995c5a256250e4185f54d4f520ae854d9df639331eea78f58cdbd",
@@ -472,8 +472,8 @@
       "bytes": 5287
     },
     "skills/web/patterns/dashboard.md": {
-      "sha256": "064883321c5c5f6dd0b392434c2ef6dc704f143e0205ae3e4f703d06c32e5286",
-      "bytes": 5375
+      "sha256": "1fb6fab063ad5c8351f10b22b4072e8958959892ac263b41656dbcf02d03e3c4",
+      "bytes": 5449
     },
     "skills/web/patterns/forms.md": {
       "sha256": "c4853f2e90dca875e2b41e637799051701350d0a12d8e78fc3eb3a811e76f489",
@@ -564,8 +564,8 @@
       "bytes": 7975
     },
     "skills/web/references/layout-responsive.md": {
-      "sha256": "ec4099df35962bde0c23d465c9e78214844cb2df6355bbf7f29611b84ec7ea2d",
-      "bytes": 5193
+      "sha256": "d09e657f59f219b89d6bcbe9744456833f7c5da48930885de5acd5af5e4639ab",
+      "bytes": 5315
     },
     "skills/web/references/light-dark-themes.md": {
       "sha256": "271fc64e337423071c4adba9bf238bd6fbc034bee9709f06360779740c082133",

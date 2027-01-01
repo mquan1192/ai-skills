@@ -90,8 +90,9 @@ type InputError = String;
 
 // ---------------------------------------------------------------------------------------------- shared helpers
 
-/// `xml.sax.saxutils.escape` (`&`, `<`, `>` only).
+/// `&`, `<`, `>`; control characters, which XML does not allow, are left out.
 pub fn xml_escape(s: &str) -> String {
+    let s: String = s.chars().filter(|c| !c.is_control() || matches!(c, '\t' | '\n' | '\r')).collect();
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
@@ -491,7 +492,7 @@ fn trace_text(lang: &str, data: &str, cols: &str) -> String {
 
 /// Said when a chart has no `--source`, so that a report does not lose its source by accident.
 pub(crate) fn say_source(given: &str) {
-    if given.is_empty() {
+    if text::strip(given).is_empty() {
         out::line("SOURCE: not on the picture (file and columns are in its metadata); when the reader needs it, add --source with the name the reader knows");
     }
 }
@@ -516,7 +517,8 @@ impl Paint {
         }
         let names = if by_row { &d.labels } else { &d.ys };
         let full = |l: &str| !by_row && without_unit(vec![name.to_owned(), String::new()], &p.unit).first().is_some_and(|n| n == l);
-        match names.iter().position(|l| l == name || full(l)) {
+        // the name as it stands wins over the name without its unit
+        match names.iter().position(|l| l == name).or_else(|| names.iter().position(|l| full(l))) {
             Some(i) if by_row => paint(Some((Some(i), None))),
             Some(k) => paint(Some((None, Some(k)))),
             None => Err(format!("--highlight \"{name}\" is none of: {}", names.join(", "))),
@@ -632,13 +634,16 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens, notes: &mut Vec<String>) -> Re
     let ticks = nice_ticks(lo, hi, 5.0);
     let vmin = ticks.first().copied().unwrap_or(0.0);
     let vmax = ticks.last().copied().unwrap_or(1.0);
-    if !bars && vmin > 0.0 {
+    if !bars && (vmin > 0.0 || vmax < 0.0) {
         // a cut scale makes differences look larger: said on the picture, not only in the reply
-        let from = fmt(vmin, m);
-        let said = match p.lang.as_str() {
-            "vi" => format!("Trục đứng bắt đầu từ {from}"),
-            "ja" => format!("縦軸は{from}から"),
-            _ => format!("Vertical axis starts at {from}"),
+        let (from, to) = (fmt(vmin, m), fmt(vmax, m));
+        let said = match (p.lang.as_str(), vmin > 0.0) {
+            ("vi", true) => format!("Trục đứng bắt đầu từ {from}"),
+            ("ja", true) => format!("縦軸は{from}から"),
+            (_, true) => format!("Vertical axis starts at {from}"),
+            ("vi", false) => format!("Trục đứng từ {from} đến {to}, không có số 0"),
+            ("ja", false) => format!("縦軸は{from}から{to}まで、0を含まない"),
+            (_, false) => format!("Vertical axis from {from} to {to}, without 0"),
         };
         let all = [note_text(p, d, false), said].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
         f.note = wrap_note(&all, size, f.width);
@@ -814,8 +819,10 @@ fn build(p: &Params, d: &Loaded, tokens: &Tokens, notes: &mut Vec<String>) -> Re
         for e in &names {
             let mid = e.y + e.h / 2.0;
             if moved(e) {
+                // dotted where the series stops early: a full line would read as values
+                let dots = if e.from.0 < last - 0.01 { " stroke-linecap=\"round\" stroke-dasharray=\"0.01 1.4\"" } else { "" };
                 o.push(format!(
-                    "<polyline fill=\"none\" stroke=\"{}\" stroke-width=\"0.25\" points=\"{:.2},{:.2} {:.2},{mid:.2} {:.2},{mid:.2}\"/>",
+                    "<polyline fill=\"none\" stroke=\"{}\" stroke-width=\"0.25\"{dots} points=\"{:.2},{:.2} {:.2},{mid:.2} {:.2},{mid:.2}\"/>",
                     paint.fill(e.series, 0),
                     e.from.0 + size * 0.35,
                     e.from.1,
@@ -995,7 +1002,6 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         return Err(arg_error(&format!("the following arguments are required: {}", missing.join(", "))));
     }
     let g = |n: &str| a.value(n).unwrap_or("").to_owned();
-    say_source(&g("source"));
     let p = Params {
         data: g("data"),
         ty: g("type"),
@@ -1004,7 +1010,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         title: g("title"),
         out: g("out"),
         unit: g("unit"),
-        source: g("source"),
+        source: text::strip(&g("source")).to_owned(),
         trace: trace_text(a.value("lang").unwrap_or("en"), &g("data"), &format!("{}, {}", g("x"), g("y"))),
         lang: a.value("lang").unwrap_or("en").to_owned(),
         tokens: a.value("tokens").map(str::to_owned),
@@ -1019,7 +1025,11 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         hide_title: a.flag("hide-title"),
         force: a.flag("force"),
     };
-    run(&p)
+    let rc = run(&p)?;
+    if rc == 0 {
+        say_source(&p.source);
+    }
+    Ok(rc)
 }
 
 #[cfg(test)]

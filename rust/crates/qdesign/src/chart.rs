@@ -307,8 +307,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         None => format!("{}, {}, {}", p.x, g("start"), g("end")),
     };
     let [w_source, w_made, _, w_cols] = words(lang_of(&a));
-    let src = a.value("source").unwrap_or("").to_owned();
-    svg_chart::say_source(&src);
+    let src = text::strip(a.value("source").unwrap_or("")).to_owned();
     let today = Clock::system().today_iso();
     p.trace = format!("{w_source}: {} · {w_cols}: {used} · {w_made} {today}", svg_chart::basename(g("data")));
     p.source = std::iter::once(src).filter(|s| !s.is_empty()).chain(about).collect::<Vec<_>>().join(" · ");
@@ -320,6 +319,7 @@ pub fn main(argv: &[String]) -> Result<i32, QErr> {
         None => svg_chart::run_gantt(&p, &tasks)?,
     };
     if rc == 0 {
+        svg_chart::say_source(a.value("source").unwrap_or(""));
         let (cats, series) = loaded.map_or((tasks.len(), 0), |d| (d.labels.len(), d.ys.len()));
         out::line(&format!("OK: {out_file} ({ty}, {cats} categories, {series} series) · {}", p.trace));
     }
@@ -391,6 +391,21 @@ mod tests {
         let twin = b"m;a (t);a\nT1;0;2\nT2;2;3\n";
         let (_, svg) = chart(twin, &["--type", "line", "--x", "m", "--y", "a (t),a", "--unit", "t", "--lang", "en"]);
         assert!(svg.contains(">a (t)<") && !svg.contains("starts at"), "{svg}");
+        // the full name of one series is never taken for the other one: the accent is the first palette colour
+        let accent = |y: &str| {
+            let (_, svg) = chart(twin, &["--type", "line", "--x", "m", "--y", y, "--unit", "t", "--lang", "en", "--highlight", "a (t)"]);
+            svg.lines().any(|l| l.contains("#1758c7") && l.contains(">a (t)<"))
+        };
+        assert!(accent("a (t),a") && accent("a,a (t)"));
+        // a series that stops early is tied to its name with dots, not with a line that reads as values
+        let args = ["--type", "line", "--x", "m", "--y", "a,b", "--lang", "en", "--allow-gaps"];
+        let (_, svg) = chart(b"m,a,b\nT1,5,8\nT2,4,9\x01\nT3,6,\n", &args);
+        assert_eq!(svg, "", "a control character is no number");
+        let (_, svg) = chart(b"m,a,b\nT1\x01,5,8\nT2,4,9\nT3,6,\n", &args);
+        assert!(svg.contains("stroke-dasharray=\"0.01 1.4\"") && !svg.contains('\x01'), "{svg}");
+        // a scale that ends below zero is cut as well
+        let (_, svg) = chart(b"m,v\nT1,-50\nT2,-48\nT3,-49\n", &["--type", "line", "--x", "m", "--y", "v", "--lang", "en"]);
+        assert!(svg.contains("Vertical axis from -50") && svg.contains("without 0"), "{svg}");
     }
 
     #[test]
