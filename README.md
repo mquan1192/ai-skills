@@ -38,7 +38,7 @@ Không cần nhớ lệnh: khi việc khớp một skill, Claude nhận một d�
 | Gói | Làm gì | Skill |
 |---|---|---|
 | ⚙️ [`q-core`](plugins/q-core/README.md) | Router nhắc việc cho cả bộ, cài đặt, khám bản cài | ⌨️ `help`, `setup`, `doctor`, `status` |
-| 📚 [`q-kb`](plugins/q-kb/README.md) | Tri thức dự án, trả lời kèm nguồn; tra nơi dùng, test, quyết định liên quan trước khi sửa code | ⚡ `search`, `index` · ⌨️ `update`, `request` |
+| 📚 [`q-kb`](plugins/q-kb/README.md) | Tri thức dự án, trả lời kèm nguồn; tra nơi dùng, test, quyết định liên quan trước khi sửa code; trang bản đồ dự án (beta) | ⚡ `search`, `index` · ⌨️ `update`, `request` |
 | 🔄 [`q-flow`](plugins/q-flow/README.md) | Sửa code theo card; chia việc cho nhiều phiên; làm rõ yêu cầu | ⚡ `card` · ⌨️ `tasks`, `require` (beta) |
 | ✍️ [`q-write`](plugins/q-write/README.md) | Viết, dịch, mail, thuật ngữ, báo cáo, đoạn ngắn, bài nói đúng thời lượng và câu hỏi sẽ gặp | ⚡ `edit`, `translate`, `mail`, `glossary`, `report`, `present`, `digest` |
 | 🎨 [`q-design`](plugins/q-design/README.md) | Giao diện web, slide, trang in, biểu đồ, sơ đồ | ⚡ `web`, `deck`, `print`, `chart`, `diagram`; theo từ: `liquid-glass` · ⌨️ `extract` |
@@ -68,10 +68,10 @@ Router không gọi mạng, không gọi model, không lưu prompt. Bộ khởi 
 
 ## Trạng thái
 
-| Mục | Hiện tại (đo ngày 31/12/2026) |
+| Mục | Hiện tại (đo ngày 01/01/2027) |
 |---|---|
-| Đã có | 13 gói, 70 skill: 21 tự gọi, 25 vào theo file hoặc từ, 24 chỉ gõ tay; 2.138 test Rust đạt trên Linux |
-| Beta | `q-stack`, `q-lang:zig`, `q-flow:require`, `q-review:challenge`, `q-review:spec-mine`, `q-review:security`, `q-code:test`, `q-code:rattle` ([Rattle](https://github.com/anthropics/rattle) là ngôn ngữ thử nghiệm, chỉ chạy trên Linux x64) |
+| Đã có | 13 gói, 70 skill: 21 tự gọi, 25 vào theo file hoặc từ, 24 chỉ gõ tay; 2.170 test Rust đạt trên Linux |
+| Beta | `q-stack`, `q-lang:zig`, `q-flow:require`, `q-review:challenge`, `q-review:spec-mine`, `q-review:security`, `q-code:test`, `q kb overview`, `q-code:rattle` ([Rattle](https://github.com/anthropics/rattle) là ngôn ngữ thử nghiệm, chỉ chạy trên Linux x64) |
 | Chưa đo | Thời gian hook trên Windows |
 
 Những phần chưa kiểm của từng bản và thay đổi theo phiên bản: [`CHANGELOG.md`](CHANGELOG.md).

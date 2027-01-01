@@ -92,7 +92,7 @@ Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. On
 
 | Where | Main points |
 |---|---|
-| `q-kb` | `q kb brief` could miss users in other crates of a Rust workspace when a crate had a file `tests.rs` or a folder `src/tests/` |
+| `q-kb` | `q kb brief` could miss users in other crates of a Rust workspace when a crate had a file `tests.rs` or a `tests` folder below `src`, and took `crate::` in `tests/<folder>/` or `src/bin/<name>/` for the library |
 | `q-kb` | `q kb verify` no longer reports file names in backticks as broken links, and a KB without a real broken link passes. Only a link, or `supersedes:` in the front matter, can be broken |
 | `q-design` | **`web`: in five of the small interactions (delete, delete with undo, press and hold, actions for chosen rows, command of an assistant) a failed action was shown as done.** A project that copied `micro-interactions.js` should take the new file |
 | `q-design` | `web`: the small interactions keep the keyboard focus and announce what happened. The bar for unsaved changes also sees radio buttons |

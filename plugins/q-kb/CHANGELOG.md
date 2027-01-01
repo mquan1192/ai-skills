@@ -32,7 +32,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 - `--docs kb|direct` changed nothing in a `kb.config.json` you had edited, although the output said so. Now only the keys of the choice change; when that is not possible, the first line says that the choice was not applied (exit 2).
 - **`update` stopped with "nothing to do" when new documents were waiting**: `q kb changes` compared only the files of the index and said `0 file(s)`.
 - The setup wrote `languages.kb_content: en` whatever language was chosen. A new config now takes that language (`auto`: `en`); an existing one keeps its value.
-- `q kb brief` could miss users in other crates of a Rust workspace, and its answer could change from run to run, when a crate had a source file `tests.rs` or a folder `src/tests/` or `src/<module>/tests/`: the crate got a wrong name. `crate::` in `tests/<folder>/` with a `main.rs` now means that folder.
+- `q kb brief` could miss users in other crates of a Rust workspace, and its answer could change from run to run, when a crate had a source file `tests.rs` or a folder `src/tests/` or `src/<module>/tests/`: the crate got a wrong name. `crate::` in `tests/<folder>/` or `src/bin/<name>/` with a `main.rs` now means that folder.
 
 ### Not checked
 - `q kb overview`: tried on six projects (Rust, TypeScript, Python, Go; the largest has 3,019 files, another 70 packages). For Java, Kotlin, PHP and C# only the reading of the package files was tested. Opened in Chromium only. Links between parts were compared with the package files, not with a compiler. Two packages of one name can both be shown as used; the smallest packages beyond 80 parts share one box without their declared links.

@@ -49,7 +49,8 @@ Many parts: write first those that the most others use and those that start a fl
 
 - Links come from manifests and from the text of the code, without a compiler: some are missing, and a dashed line is a guess from a name. Calls
   over the network, a program that starts another one, a build step that copies files, configuration and other repositories are not seen: show
-  them in a flow or a summary. A link can come from a build script alone.
+  them in a flow or a summary. A link can come from a build script alone. Two packages of one name: a link that is only declared can go to
+  both, or to none.
 - The page is a snapshot with names of files and functions and the first sentences of documents and comments: ask before it goes to someone outside the project.
 - At most 80 parts with code; the smallest packages of a larger project share one box.
 - A count "guess" in a list of functions, like a dashed line, rests on the name alone: do not repeat it as a fact.

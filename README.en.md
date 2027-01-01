@@ -38,7 +38,7 @@ No commands to remember: when your work matches a skill, Claude gets one reminde
 | Plugin | What it does | Skills |
 |---|---|---|
 | ⚙️ [`q-core`](plugins/q-core/README.en.md) | Reminder router for the whole set, setup, install check | ⌨️ `help`, `setup`, `doctor`, `status` |
-| 📚 [`q-kb`](plugins/q-kb/README.en.md) | Project knowledge, answers with sources; users, tests and decisions of a piece of code before you change it | ⚡ `search`, `index` · ⌨️ `update`, `request` |
+| 📚 [`q-kb`](plugins/q-kb/README.en.md) | Project knowledge, answers with sources; users, tests and decisions of a piece of code before you change it; a project map page (beta) | ⚡ `search`, `index` · ⌨️ `update`, `request` |
 | 🔄 [`q-flow`](plugins/q-flow/README.en.md) | Code changes by card; tasks shared by several sessions; clear requirements | ⚡ `card` · ⌨️ `tasks`, `require` (beta) |
 | ✍️ [`q-write`](plugins/q-write/README.en.md) | Writing, translation, mail, terms, reports, talks | ⚡ `edit`, `translate`, `mail`, `glossary`, `report`, `present`, `digest` |
 | 🎨 [`q-design`](plugins/q-design/README.en.md) | Web UI, slides, print pages, charts, diagrams | ⚡ `web`, `deck`, `print`, `chart`, `diagram`; by word: `liquid-glass` · ⌨️ `extract` |
@@ -68,10 +68,10 @@ The router uses no network, calls no model and stores no prompt. The `q-core` st
 
 ## Status
 
-| Item | Now (measured 2026-12-31) |
+| Item | Now (measured 2027-01-01) |
 |---|---|
-| Available | 13 plugins, 70 skills: 21 model-invoked, 25 by file or word, 24 typed-only; 2,138 Rust tests pass on Linux |
-| Beta | `q-stack`, `q-lang:zig`, `q-flow:require`, `q-review:challenge`, `q-review:spec-mine`, `q-review:security`, `q-code:test`, `q-code:rattle` ([Rattle](https://github.com/anthropics/rattle) is a research language, Linux x64 only) |
+| Available | 13 plugins, 70 skills: 21 model-invoked, 25 by file or word, 24 typed-only; 2,170 Rust tests pass on Linux |
+| Beta | `q-stack`, `q-lang:zig`, `q-flow:require`, `q-review:challenge`, `q-review:spec-mine`, `q-review:security`, `q-code:test`, `q kb overview`, `q-code:rattle` ([Rattle](https://github.com/anthropics/rattle) is a research language, Linux x64 only) |
 | Not measured | Hook time on Windows |
 
 What was not checked in each version, and the changes by version: [`CHANGELOG.md`](CHANGELOG.md).

@@ -79,23 +79,41 @@ fn closed(value: &str) -> bool {
     depth <= 0
 }
 
+/// A line of TOML without its comment: a `#` inside quotes is text.
+fn uncomment(line: &str) -> &str {
+    let (mut mark, mut escaped) = (None, false);
+    for (at, c) in line.char_indices() {
+        if std::mem::take(&mut escaped) {
+            continue;
+        }
+        match (mark, c) {
+            (Some('"'), '\\') => escaped = true,
+            (Some(m), _) => mark = Some(m).filter(|m| *m != c),
+            (None, '"' | '\'') => mark = Some(c),
+            (None, '#') => return line.get(..at).unwrap_or(line).trim_end(),
+            _ => {}
+        }
+    }
+    line
+}
+
 /// The lines of a TOML file as `(section, key, value)`; a heading has no key. A list or text over several lines is one value.
 fn entries(text: &str) -> Vec<(String, String, String)> {
     let (mut out, mut section) = (Vec::new(), String::new());
     let mut lines = text.lines().map(str::trim).filter(|l| !l.starts_with('#'));
     while let Some(line) = lines.next() {
         if line.starts_with('[') {
-            line.split('#').next().unwrap_or("").trim().trim_matches(['[', ']', ' ']).clone_into(&mut section);
+            uncomment(line).trim_matches(['[', ']', ' ']).clone_into(&mut section);
             out.push((section.clone(), String::new(), String::new()));
             continue;
         }
-        let Some((key, value)) = line.split_once('=') else { continue };
+        let Some((key, value)) = uncomment(line).split_once('=') else { continue };
         let mut value = value.trim().to_owned();
         let long = ["\"\"\"", "'''"].into_iter().find(|q| value.starts_with(q));
         let open = |v: &str| long.map_or_else(|| v.starts_with('[') && !closed(v), |q| v.matches(q).count() < 2);
         while open(&value) {
             let Some(next) = lines.next() else { break };
-            value = format!("{value} {next}");
+            value = format!("{value} {}", if long.is_some() { next } else { uncomment(next) });
         }
         out.push((section.clone(), key.trim().trim_matches(['"', '\'']).to_owned(), value));
     }
@@ -463,6 +481,11 @@ mod tests {
         assert_eq!(cargo.needs, ["common", "b-core", "low"]);
         // a list that never ends takes the rest, and that is all
         assert_eq!(toml("[package]\nname = \"a\"\nx = [\n\"b\"\n").name, "a");
+        // quotes and brackets of a comment are no quotes and brackets of the list
+        let noted = toml("[package]\nname = \"a\"\nexclude = [ # see [1\n  \"x#y\", # don't ship\n]\n[dependencies] # [all]\nb = \"1\" # package = \"no\"\n");
+        assert_eq!((noted.name.as_str(), noted.needs), ("a", vec!["b".to_owned()]));
+        assert_eq!(uncomment(r#"a = "say \"hi" # no""#), r#"a = "say \"hi""#);
+        assert_eq!(toml("[project]\nname = \"p\"\ndependencies = [\"core>=1\", # was \"old\"\n \"log\"]\n").needs, ["core", "log"]);
     }
 
     #[test]

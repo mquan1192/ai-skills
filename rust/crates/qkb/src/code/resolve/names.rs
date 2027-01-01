@@ -347,6 +347,10 @@ mod tests {
             ("app/tests/all/main.rs", vec!["app", "all"], 2),
             ("app/tests/all/help.rs", vec!["app", "all", "help"], 2),
             ("app/tests/common/mod.rs", vec!["app", "common"], 1),
+            ("app/src/bin/x/main.rs", vec!["app", "bin", "x"], 3),
+            ("app/src/bin/x/deep.rs", vec!["app", "bin", "x", "deep"], 3),
+            ("app/src/bin/y.rs", vec!["app", "bin", "y"], 1),
+            ("app/src/bin/mod.rs", vec!["app", "bin"], 1),
         ] {
             assert_eq!(roots.module(path), (want.into_iter().map(str::to_owned).collect(), own), "{path}");
         }

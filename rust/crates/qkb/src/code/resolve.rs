@@ -155,7 +155,7 @@ pub struct File {
     pub imports: Vec<Import>,
     /// The path as its language names it: `[crate, module, …]`, or the folders and the name without its ending.
     pub module: Vec<String>,
-    /// How many parts of `module` are `crate::` of a Rust file: two in `tests/engine/`, which is a program of its own.
+    /// How many parts of `module` are `crate::` of a Rust file: two in `tests/engine/` and three in `src/bin/tool/`, programs of their own.
     own: usize,
     /// `a.b` of `package a.b;` or `namespace a\\b;`; empty for the languages that have none.
     pub package: String,
@@ -188,7 +188,7 @@ const AREAS: [&str; 4] = ["src", "tests", "examples", "benches"];
 struct Roots {
     /// Folders with a `Cargo.toml` that names a package, `.` for the project itself.
     packages: HashSet<String>,
-    /// `tests/engine` with a `main.rs`: one program, and `crate::` in it means this folder.
+    /// `tests/engine` or `src/bin/tool` with a `main.rs`: one program, and `crate::` in it means this folder.
     programs: HashSet<String>,
 }
 
@@ -223,8 +223,13 @@ impl Roots {
         let area = parts.first().filter(|a| root.is_some() && parts.len() > 1 && AREAS.contains(*a));
         let mut out = vec![dir.map_or("crate", rx::basename).replace('-', "_")];
         out.extend(parts.iter().skip(usize::from(area.is_some())).map(|p| (*p).to_owned()));
-        let program = area.filter(|a| **a != "src").and_then(|a| Some(rx::join(&rx::join(dir.unwrap_or("."), a), parts.get(1)?)));
-        let own = if parts.len() > 2 && program.is_some_and(|p| self.programs.contains(&p)) { 2 } else { 1 };
+        let deep = match area {
+            Some(&"src") if parts.get(1) == Some(&"bin") => 3,
+            Some(&"src") | None => 1,
+            Some(_) => 2,
+        };
+        let program = parts.get(..deep).filter(|p| deep > 1 && parts.len() > deep && !p.is_empty()).map(|p| rx::join(dir.unwrap_or("."), &p.join("/")));
+        let own = if program.is_some_and(|p| self.programs.contains(&p)) { deep } else { 1 };
         if out.len() > 1 && matches!(out.last().map(String::as_str), Some("mod" | "lib" | "main")) {
             out.pop();
         }
