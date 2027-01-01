@@ -142,7 +142,7 @@ pub(crate) fn wrap_name(s: &str, size: f64, width: f64) -> Vec<String> {
 /// The parts of a note, joined with a middle dot, on lines no wider than `width` mm. No line begins or ends with the dot.
 pub(super) fn wrap_note(note: &str, size: f64, width: f64) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for part in note.split(" · ") {
+    for part in note.split(" · ").filter(|s| !s.is_empty()) {
         if let Some(last) = out.last_mut() {
             let joined = format!("{last} · {part}");
             if text_w(&joined, size) <= width {
@@ -209,6 +209,7 @@ mod tests {
 
     #[test]
     fn a_note_has_no_dot_at_the_end_of_a_line() {
+        assert!(wrap_note("", 3.0, 100.0).is_empty(), "no note, no empty line under the chart");
         assert_eq!(wrap_note("Source: a.csv · columns: b", 3.0, 100.0), ["Source: a.csv · columns: b"]);
         assert_eq!(wrap_note("Source: a.csv · columns: b", 3.0, 24.0), ["Source: a.csv", "columns: b"]);
     }

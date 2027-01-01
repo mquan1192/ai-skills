@@ -10,6 +10,7 @@ Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 ### Changed
 - **`new` no longer switches off a skill because it sends something.** When the step that cannot be undone waits for an OK in the same run, Claude may open the skill; `--manual` is for a skill whose mere start does harm, or when you want to type it. The text of `lint` rule QL06 says the same.
 - `new`: the description holds the words you would type, in your language; other languages only when the project's other skills have them. A personal skill in `.claude/skills` gets no test cases or extra files unless you ask.
+- `new`: your rules stay as you said them, and the reply names every rule that was added or changed. The new skill is followed once on invented data, up to the step that waits for your OK.
 - Bundle version 4.3.0.
 
 ### Fixed
