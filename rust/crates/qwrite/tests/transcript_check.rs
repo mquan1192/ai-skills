@@ -339,7 +339,7 @@ fn test_second_engine_for_some_voices() {
     let text = |all: &[&str]| all.iter().map(|t| format!("{{\"text\": \"{t}\"}}\n")).collect::<String>();
     let diar = tmp.write("spk.txt", "0.0 -- 3.0 speaker_00\n3.5 -- 6.0 speaker_01\n6.5 -- 9.0 speaker_00\n9.5 -- 12.0 speaker_00\n12.5 -- 16.0 speaker_00\n");
     let first = text(&["Theo kế hoạch, bản hai trăm ba sẽ phát hành.", "本日はよろしくお願いいたします。", "我覺得我笨了。", "はい、ありがとうございました。", "tả một nghìn hai"]);
-    let other = tmp.write("vi.txt", &text(&["THEO KẾ HOẠCH BẢN HAI CHẤM BA SẼ PHÁT HÀNH", "HÔN DI CHI WA", "TÔI ĐÓI BỤNG RỒI ĐẤY", "HAI A RI GA TÔ", "MỘT NGHÌN HAI"]));
+    let other = tmp.write("vi.txt", text(&["THEO KẾ HOẠCH BẢN HAI CHẤM BA SẼ PHÁT HÀNH", "HÔN DI CHI WA", "TÔI ĐÓI BỤNG RỒI ĐẤY", "HAI A RI GA TÔ", "MỘT NGHÌN HAI"]));
     let out = tmp.path("out.txt");
     let args = ["--diar", &diar, "--lang", "vi,ja", "--second", &other, "--second-for", "speaker_00", "--out", &out];
     let (code, said) = run(&first, &args);
