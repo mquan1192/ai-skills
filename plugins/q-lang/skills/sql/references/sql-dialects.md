@@ -72,7 +72,7 @@ PostgreSQL, MySQL, MariaDB, SQLite: run. SQL Server: from documentation, not run
 
 - First `SET lock_timeout = '3s'`. While an `ALTER TABLE` waits, every later query on the table waits behind it (`SQL-DDL-04`).
 - `ADD COLUMN … NOT NULL DEFAULT 5` or `DEFAULT now()` does not rewrite the table. `gen_random_uuid()`, `clock_timestamp()`, an identity or a stored generated column does (`SQL-DDL-02`).
-- `NOT NULL` on a large table: add `CHECK (c IS NOT NULL) NOT VALID`, run `VALIDATE CONSTRAINT` in a later transaction, then `SET NOT NULL` does not read the rows again. A foreign key: the first two steps (`SQL-DDL-03`).
+- `NOT NULL` on a large table, after the old code has stopped writing `NULL` and the old rows are filled: add `CHECK (c IS NOT NULL) NOT VALID`, run `VALIDATE CONSTRAINT` in a later transaction, then `SET NOT NULL` does not read the rows again. A foreign key: the first two steps (`SQL-DDL-03`). `NOT VALID` with a `NULL` row left: an update of another column of that row fails, and so does an insert by the old code. A foreign key fails only on an insert or a change of its own column.
 - `CREATE INDEX` blocks writes. `CREATE INDEX CONCURRENTLY` does not, but it cannot run in a transaction, and a failure leaves an `INVALID` index to drop (`SQL-DDL-01`).
 - `varchar(10)` to `varchar(50)` or `text` keeps the table; `int` to `bigint` rewrites it: add a new column, fill it in batches, switch.
 

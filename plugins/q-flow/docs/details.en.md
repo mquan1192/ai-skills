@@ -104,6 +104,47 @@ Five commands, run from the project root: `q flow <command>`. The output starts 
 
 The private word list of `outscan` is a text file with one word per line; a line starting with `#` is a comment. A word of ASCII characters only matches as a whole word, any other word as a substring; case is ignored.
 
+## Checks of a plan and an issue table
+
+The two commands of the skill `q-flow:plan`. They only read CSV files (UTF-8, Shift_JIS; comma, semicolon or tab). The usual column names in English, Vietnamese and Japanese are recognised; name another one with `--col task=Item`. At most 40 lines, `--all` prints everything, `--json` is for programs. Exit code 0 no FAIL, 1 a FAIL, 2 wrong use or an unreadable file.
+
+When a quote (`"`) is missing, the rows after it end up in one cell: the command stops with exit code 2 and names the line of the open quote. A date cell is a date, alone or with a weekday or a time; with other text behind it (`2027-01-05 → 2027-01-30`) it is no date.
+
+`q flow plan-check PLAN.csv [--holidays [WHO=]FILE]… [--country "VN=An,Chi;JP=Sato"] [--capacity "An=0.5"] [--deadline DATE]`
+
+| Code | FAIL | CHECK |
+|---|---|---|
+| PL01, PL02, PL03 | Id used twice; unknown parent or predecessor; loop (printed) | |
+| PL04 | Starts before its predecessor ends | Starts on the day its predecessor ends, both full days |
+| PL05, PL12 | Total differs from the tasks below; parent dates narrower than the tasks | Parent dates wider than the tasks |
+| PL06 | No owner or no effort | No deliverable |
+| PL07, PL08 | Ends before it starts; effort does not fit the days | Size of a team not known |
+| PL09 | In some span of days a person has more work than days, in whatever order | Over capacity in a week when the work is spread evenly |
+| PL10 | Starts or ends on a holiday of the file | Starts or ends on a weekend |
+| PL11, PL13, PL17 | Unreadable cell; ends after `--deadline`; effort outside its own low and high | |
+| PL14, PL15, PL16 | | What was not checked and why; ids that Excel changes; late against `--today` |
+
+The critical path and the slack use the calendar of each person and by default assume that a person does their tasks one after the other; `--links-only` uses the links alone. A critical path of more than 25 tasks shows its start and its end; `--all` and `--json` have all of it.
+
+The program knows no holidays: without a file there is a PL14 line. One row may hold several days: add a column for the last day (`until`, `Đến ngày`, `終了日`) or write `2027-02-05 - 2027-02-11` in one cell. Write a country in `--country` the way the file does; a country without a day off in the files is named in PL14.
+
+With a parent column an empty cell means the top level; without the column 1.2 is below 1. Effort is in days: a column in hours, months or points (`Effort (hrs)`, `工数[h]`) is refused with exit code 2.
+
+`q flow raid-check NOW.csv [--prev LAST.csv] [--today DATE] [--stale-days 14]`
+
+| Code | FAIL | CHECK |
+|---|---|---|
+| RC01 | An open row is gone or got another id | A closed row is gone |
+| RC02, RC03, RC04, RC05 | | Due date moved (from, to); overdue; not updated for long; open again |
+| RC06 | Closed this week without a result | Closed earlier without a result |
+| RC07 | | Open without an owner or a due date: ask, do not fill it in |
+| RC08, RC09 | Id used twice; unreadable cell or row | |
+| RC10, RC11, RC12, RC13 | | Unknown status; row changed but not its update date; what was not checked; the text of the item changed |
+
+An item counts as closed only when the whole status cell is a known word (`done`, `closed`, `đã xong`, `完了`, `対応済`, …). `連絡済` (told somebody) is none: an unknown word counts as open and is named in RC10; `--closed 連絡済` adds a word. A cell or row of last week's file that cannot be read is named in RC12.
+
+Compared: the critical path and slack of 400 random plans with a separately written program, no difference; 90 correct plans (54 to 147 rows, three languages) gave no false line; 10 kinds of fault put into each plan were all found. This was generated data, not real plans.
+
 ## Solo and multi mode, use with other packages
 
 - `solo` (default): `/q-flow:card`; step label `SOLO`; review by a read-only sub-agent; zones in place.
@@ -121,7 +162,7 @@ The private word list of `outscan` is a text file with one word per line; a line
 
 | Layer | Always on | When triggered | How to measure |
 |---|---|---|---|
-| Skill descriptions | Only `q-flow:card` (296 characters); `q-flow:tasks` and `q-flow:require` are hand-invoked and not loaded | `SKILL.md` body when used: `q-flow:card` 6,158 · `q-flow:tasks` 6,555 · `q-flow:require` 6,491 bytes; the repository target is 6,144 bytes | `qdev budget-check --plugin plugins/q-flow` (in the repository) |
+| Skill descriptions | Only `q-flow:card` (296 characters); `q-flow:tasks`, `q-flow:require` and `q-flow:plan` are hand-invoked and not loaded | `SKILL.md` body when used: `q-flow:card` 6,158 · `q-flow:tasks` 6,555 · `q-flow:require` 6,491 · `q-flow:plan` 6,141 bytes; the repository target is 6,144 bytes | `qdev budget-check --plugin plugins/q-flow` (in the repository) |
 | Reference files | No | Only when a skill points to them: `q-flow:card` 4 files (1,320 to 7,635 bytes), `q-flow:tasks` 4 files (3,749 to 8,191 bytes) | Count bytes in `skills/*/references/` |
 | `CLAUDE.md` block | 277 characters (limit of the plugin: 400); the Compact instructions (with `--with-compact`) add 431 characters (solo) or 692 (`multi`), outside that limit | Every session | `q flow preload` (measures `CLAUDE.md`, its `@import`s and `.claude/rules/`) |
 | Hook | No text below the threshold | One line: at most 200 characters (`q-core` router), 160 (`flow-clearguard`) | See the Hooks section |

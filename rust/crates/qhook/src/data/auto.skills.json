@@ -1278,6 +1278,62 @@
         ".srt",
         ".vtt"
       ]
+    },
+    {
+      "skill": "q-write:transcribe",
+      "name": "recordings (ghi âm, 録音)",
+      "words": [
+        "gỡ băng",
+        "bóc băng",
+        "chép lời",
+        "chép ra chữ",
+        "chép thành chữ",
+        "go bang",
+        "boc bang",
+        "chep loi",
+        "ghi âm",
+        "ghi am",
+        "thu âm",
+        "voice",
+        "video",
+        "videos",
+        "audio",
+        "mp3",
+        "m4a",
+        "wav",
+        "mp4",
+        "mkv",
+        "mov",
+        "transcribe",
+        "transcribing",
+        "diarize",
+        "recording",
+        "recordings",
+        "voicemail",
+        "podcast",
+        "podcasts",
+        "文字起こし",
+        "文字おこし",
+        "書き起こ",
+        "文字に起こ",
+        "テープ起こし",
+        "録音",
+        "録画",
+        "音声",
+        "動画",
+        "ボイスメモ"
+      ],
+      "not": [
+        "/(?<!\\w)(?:đã|vừa|mới|da|vua)\\s+(?:[^\\s,.;]+\\s+){0,2}?(?:gỡ băng|bóc băng|chép lời|go bang|boc bang|chep loi|chép ra chữ|chép thành chữ|transcribe)(?!\\w)/",
+        "/(?<!\\w)(?:gỡ băng|bóc băng|chép lời|go bang|boc bang|chep loi|transcribe)\\s+(?:[^\\s,.;]+\\s+){0,3}?rồi(?=\\s*[,.;!]|\\s*$)/",
+        "/(?:文字起こし|文字おこし|書き起こし)(?:済み?|された|した(?!い|ら)|から|が(?:ある|あり|でき|終わ)|は(?:終わ|済|でき)|(?:の|した)?(?:テキスト|データ|結果|ファイル)?を?(?:[^。、\\s]{1,8}に)?(?:要約|まとめ|校正|翻訳|確認|チェック))(?:の)?(?:テキスト|データ|ファイル)?を?/",
+        "/(?<!\\w)(?:have|has|got|here is|here's|here’s|this is|attached|from|in|summari[sz]e|translate|check|proofread|clean up|read|edit|tóm tắt|dịch|sửa|soát|đọc|từ|có|là|trong|theo|dựa trên)\\s+(?:(?:the|a|an|this|that|my|our|cái|file|bản|đoạn)\\s+){0,2}(?:(?!recording|audio|video)\\w+\\s+)?transcripts?(?!\\w)/",
+        "/(?<!\\w)transcripts?\\s+(?:is|are|này|đây|dưới|trên|đó|có sẵn|below|above|attached)(?!\\w)/",
+        "/(?<!\\w)(?:không cần|khỏi|đừng|chưa cần|don't|don’t|do not|no need to|no need for|without|instead of|stop)\\s+(?:[^\\s,.;]+\\s+){0,3}?(?:gỡ băng|bóc băng|chép lời|go bang|boc bang|chep loi|transcrib\\w+|transcripts?)(?!\\w)/",
+        "/(?:文字起こし|文字おこし|書き起こし)(?:は|を|も|まで)*(?:不要|しない|しません|せず|いらな|要らな|いりませ|要りませ|必要(?:ない|ありません|はない|はありません))/",
+        "/^(?=[\\s\\S]*(?:(?<!\\w)(?:hàm|function|method|module|refactor\\w*|unit tests?|viết test|endpoint|api|sdk|component|button|nút|feature|tính năng|chức năng|bug|landing page|trang chủ|homepage|css|html|pricing|prices?|bảng giá|là gì|what does|handwrit\\w+|handwritten|viết tay|photos?|images?|scans?|sheet music|bản nhạc)(?!\\w)|\\.(?:py|[jt]sx?|rs|go|java|kt|swift|php|cs|cpp|rb|vue)(?!\\w)|\\w\\(\\)|関数|ボタン|実装|機能|バグ|トップページ|手書き|画像|写真|楽譜|とは|(?:文字起こし|書き起こし)(?:サービス|ツール|アプリ|ソフト|料金)))[\\s\\S]*/",
+        "/^(?![\\s\\S]*(?:(?<!\\w)(?:gỡ băng|bóc băng|chép lời|go bang|boc bang|chep loi|transcrib(?:e|ing)|(?:need|needs|want|get|have|be|to be) (?:[^\\s,.;]+ ){0,5}transcribed|transcripts?|diari[sz]\\w+|(?:chép|thành|thanh|ra|sang|dạng|bản)\\s+(?:văn bản|chữ|text|van ban|chu)|gỡ ra|từng lời|nguyên văn|(?:in)?to\\s+(?:plain\\s+)?text|who sa(?:id|ys) what|what(?:'s| is| was|’s) (?:being )?said|(?:everything|every word) (?:that's |that is |that was |they |we )?(?:said|says?)|(?:write|writes|written|writing) (?:down|out)|(?:each|every) (?:person|speaker|one) (?:said|says)|word for word|verbatim|speech[ -]to[ -]text|type up|nói (?:những )?gì|biên bản|bien ban|meeting minutes|minutes (?:of|from))(?!\\w)|文字(?:起こ|おこ|化|に(?:し|起こ|変換|直))|書き起こ|書き出|テープ起こし|文章(?:に(?:し|直|まとめ)|化)|テキスト(?:化|に(?:し|変換|起こ|まとめ)|で(?:出|書|くれ|ほし|欲し)|を(?:作|出|起こ))|議事録))[\\s\\S]*/"
+      ]
     }
   ]
 }

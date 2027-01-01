@@ -1,0 +1,259 @@
+{
+  "plugin": "q-write",
+  "skill": "transcribe",
+  "invocation": "manual",
+  "cases": [
+    {
+      "id": "transcribe-vi-o01",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Gỡ băng giúp anh file hop-kho.m4a, có 4 người nói."
+    },
+    {
+      "id": "transcribe-vi-o02",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Chuyển file ghi âm buổi họp sáng nay thành văn bản, tiếng Việt lẫn tiếng Nhật."
+    },
+    {
+      "id": "transcribe-vi-o03",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Chép lời toàn bộ video trong thư mục bai-giang, chạy trên máy anh thôi."
+    },
+    {
+      "id": "transcribe-vi-o04",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Transcribe giúp anh cái video này rồi tách người nói."
+    },
+    {
+      "id": "transcribe-vi-o05",
+      "lang": "vi",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Từ bản ghi âm này làm biên bản họp cho anh."
+    },
+    {
+      "id": "transcribe-vi-n01",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "Từ transcript cuộc họp sáng nay, lập biên bản có quyết định và việc cần làm."
+    },
+    {
+      "id": "transcribe-vi-n02",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "Tóm tắt transcript hop.txt thành 5 ý."
+    },
+    {
+      "id": "transcribe-vi-n03",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "subtitle",
+      "query": "Làm phụ đề SRT cho video giới thiệu sản phẩm từ kịch bản này."
+    },
+    {
+      "id": "transcribe-vi-n04",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "cut",
+      "query": "Cắt bỏ 30 giây đầu của video demo.mp4."
+    },
+    {
+      "id": "transcribe-vi-n05",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Thêm nút ghi âm vào màn hình chat của app."
+    },
+    {
+      "id": "transcribe-vi-n06",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Trang chủ có video nền hero.mp4 tải chậm, sửa giúp anh."
+    },
+    {
+      "id": "transcribe-vi-n07",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "Hàm transcribe() trong speech.py trả về None, tìm lỗi giúp anh."
+    },
+    {
+      "id": "transcribe-vi-n08",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "script",
+      "query": "Viết lời dẫn cho video 2 phút về quản lý kho."
+    },
+    {
+      "id": "transcribe-vi-n09",
+      "lang": "vi",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "Anh gỡ băng rồi, giờ em tóm tắt giúp các quyết định chính."
+    },
+    {
+      "id": "transcribe-en-o01",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Transcribe this recording, four people, Vietnamese and Japanese."
+    },
+    {
+      "id": "transcribe-en-o02",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Please transcribe all the videos in lectures/ on my own machine."
+    },
+    {
+      "id": "transcribe-en-o03",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "Turn the interview recording into text with speaker names."
+    },
+    {
+      "id": "transcribe-en-o04",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "I need a transcript of the recording from Monday's stock meeting."
+    },
+    {
+      "id": "transcribe-en-o05",
+      "lang": "en",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "I've got six interview recordings on this laptop, get me transcripts with speaker labels."
+    },
+    {
+      "id": "transcribe-en-n01",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "Write meeting minutes from this call transcript: decisions, owners, deadlines."
+    },
+    {
+      "id": "transcribe-en-n02",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "subtitle",
+      "query": "Add SRT subtitles to the product video from this script."
+    },
+    {
+      "id": "transcribe-en-n03",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "debug",
+      "query": "The transcribe function in speech.py returns None, find out why."
+    },
+    {
+      "id": "transcribe-en-n04",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "web",
+      "query": "Embed intro.mp4 in the landing page with a poster image."
+    },
+    {
+      "id": "transcribe-en-n05",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "change",
+      "query": "Add an audio recorder component to the chat screen."
+    },
+    {
+      "id": "transcribe-en-n06",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "Summarize transcript.txt in five lines."
+    },
+    {
+      "id": "transcribe-en-n07",
+      "lang": "en",
+      "should_trigger": false,
+      "near": "cut",
+      "query": "Join these three mp4 clips into one video."
+    },
+    {
+      "id": "transcribe-ja-o01",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "この会議の録音を文字起こししてください。参加者は4人です。"
+    },
+    {
+      "id": "transcribe-ja-o02",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "フォルダ内の講義動画をすべて文字起こししてください。外部サービスは使わないでください。"
+    },
+    {
+      "id": "transcribe-ja-o03",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "録音データから話者ごとのテキストを作ってください。"
+    },
+    {
+      "id": "transcribe-ja-o04",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "取材のボイスメモを文字にしてください。固有名詞の一覧もあります。"
+    },
+    {
+      "id": "transcribe-ja-o05",
+      "lang": "ja",
+      "should_trigger": false,
+      "on_topic": true,
+      "query": "打ち合わせの録画データから、誰が何を話したかをテキストで出してください。"
+    },
+    {
+      "id": "transcribe-ja-n01",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "この会議の文字起こしから議事録を作成してください。"
+    },
+    {
+      "id": "transcribe-ja-n02",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "subtitle",
+      "query": "製品紹介動画に日本語字幕を付けてください。"
+    },
+    {
+      "id": "transcribe-ja-n03",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "change",
+      "query": "チャット画面に録音ボタンを追加してください。"
+    },
+    {
+      "id": "transcribe-ja-n04",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "web",
+      "query": "トップページの背景動画の読み込みが遅いので直してください。"
+    },
+    {
+      "id": "transcribe-ja-n05",
+      "lang": "ja",
+      "should_trigger": false,
+      "near": "digest",
+      "query": "transcript.txt を5行に要約してください。"
+    }
+  ]
+}

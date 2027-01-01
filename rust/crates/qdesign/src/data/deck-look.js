@@ -1,6 +1,45 @@
 // What a viewer sees of one slide: real text size, contrast, text under a block, text over text, how full it is.
 // Read by deck_pdf.rs; runs in the measured copy of the deck only. Returns plain numbers and short texts.
-function look(slide) {
+// render_check.rs measures a web page with it: `page` holds its settings, with the helpers of page-look.js. Then every
+// text is brought into the window, a gradient or a picture is weighed by its extremes, and `page.runs` gives the texts back.
+function linesTouch(a, b) {
+  return a.rects.some(function (p) {
+    return b.rects.some(function (q) {
+      // the box of a line is taller than its letters
+      var w = Math.min(p.right, q.right) - Math.max(p.left, q.left), pt = p.top + p.height * 0.25, pb = p.bottom - p.height * 0.25,
+        qt = q.top + q.height * 0.25, qb = q.bottom - q.height * 0.25;
+      return w > 3 && Math.min(pb, qb) - Math.max(pt, qt) > 1;
+    });
+  });
+}
+function covers(b, x, y) { return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom; }
+// The elements at a point, the top one first, with what the browser leaves out: it never names rows, row groups and
+// columns, although they are painted behind their cells, and it names the table at its caption, where the table paints
+// nothing. page-look.js uses it too.
+function withRows(stack, x, y) {
+  var all = [], bare = [];
+  function add(e) { if (all.indexOf(e) < 0 && getComputedStyle(e).visibility === 'visible') { all.push(e); } }
+  stack.forEach(function (e) {
+    var kind = getComputedStyle(e).display, b = e.getBoundingClientRect(), up = e.parentElement;
+    if (bare.indexOf(e) < 0) { all.push(e); }
+    if (kind === 'table-caption' && covers(b, x, y)) { bare.push(up); }
+    if (kind !== 'table-cell' || !covers(b, x, y)) { return; }
+    for (; up; up = up.parentElement) {
+      var part = getComputedStyle(up).display;
+      if (/^table-(row|(row|header|footer)-group)$/.test(part)) { add(up); } else if (part !== 'contents') { break; }
+    }
+    // a cell over several columns has the colour of the first one
+    var start = up && getComputedStyle(up).direction === 'rtl' ? b.right - 1 : b.left + 1, groups = [];
+    [].slice.call(up ? up.children : []).forEach(function (g) {
+      var d = getComputedStyle(g).display;
+      if (d !== 'table-column' && d !== 'table-column-group') { return; }
+      [].slice.call(g.children).concat(g).forEach(function (c) { if (covers(c.getBoundingClientRect(), start, y)) { groups.push(c); } });
+    });
+    groups.forEach(add);
+  });
+  return all;
+}
+function look(slide, page) {
   var pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), seen = {};
   // any CSS colour as [r, g, b, alpha 0..1]
   function colour(s) {
@@ -43,35 +82,9 @@ function look(slide) {
     return z;
   }
   function placed(e) { var s = getComputedStyle(e); return s.position !== 'static' || s.transform !== 'none' || s.opacity < 1; }
-  function holds(b, x, y) { return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom; }
-  // The elements at a point, the top one first. The browser never names rows, row groups and columns, although they are
-  // painted behind their cells, and it names the table at its caption, where the table paints nothing.
-  function stackAt(x, y) {
-    var all = [], bare = [];
-    function add(e) { if (all.indexOf(e) < 0 && getComputedStyle(e).visibility === 'visible') { all.push(e); } }
-    document.elementsFromPoint(x, y).forEach(function (e) {
-      var kind = getComputedStyle(e).display, b = e.getBoundingClientRect(), up = e.parentElement;
-      if (bare.indexOf(e) < 0) { all.push(e); }
-      if (kind === 'table-caption' && holds(b, x, y)) { bare.push(up); }
-      if (kind !== 'table-cell' || !holds(b, x, y)) { return; }
-      for (; up; up = up.parentElement) {
-        var part = getComputedStyle(up).display;
-        if (/^table-(row|(row|header|footer)-group)$/.test(part)) { add(up); } else if (part !== 'contents') { break; }
-      }
-      // a cell over several columns has the colour of the first one
-      var start = up && getComputedStyle(up).direction === 'rtl' ? b.right - 1 : b.left + 1, groups = [];
-      [].slice.call(up ? up.children : []).forEach(function (g) {
-        var d = getComputedStyle(g).display;
-        if (d !== 'table-column' && d !== 'table-column-group') { return; }
-        [].slice.call(g.children).concat(g).forEach(function (c) { if (holds(c.getBoundingClientRect(), start, y)) { groups.push(c); } });
-      });
-      groups.forEach(add);
-    });
-    return all;
-  }
   // every ::before / ::after with a place of its own: elementsFromPoint names its host. `top` = it is painted over the flow
   var pseudos = [];
-  [slide].concat([].slice.call(slide.querySelectorAll('*'))).forEach(function (h) {
+  (page ? [] : [slide].concat([].slice.call(slide.querySelectorAll('*')))).forEach(function (h) {
     ['::before', '::after'].forEach(function (which) {
       var s = getComputedStyle(h, which), cb = h;
       if (s.content === 'none' || s.content === 'normal' || s.display === 'none' || s.visibility !== 'visible' || !/^(absolute|fixed)$/.test(s.position)) { return; }
@@ -97,15 +110,18 @@ function look(slide) {
       return true;
     });
   }
-  // what lets the pointer through is painted all the same; a picture in it is often a veil or a grain, so only its colour counts
+  // on a slide, what lets the pointer through is painted all the same (page-look.js sees to that on a page, where it is often a closed dialog); a picture in it is often a veil or a grain, so only its colour counts
   var veils = [].filter.call(slide.querySelectorAll('*'), function (e) { return getComputedStyle(e).pointerEvents === 'none'; });
   var solid = document.createElement('style');
   solid.textContent = '*{pointer-events:auto!important}';
-  document.head.appendChild(solid);
-  var runs = [], walk = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT), node;
-  while ((node = walk.nextNode())) {
-    var e = node.parentElement;
-    if (!node.data.trim() || e.closest('.notes,script,style,title,desc,template,[aria-hidden="true"]')) { continue; }
+  if (!page) { document.head.appendChild(solid); }
+  var skip = page ? skipOnPage : '.notes,script,style,title,desc,template,[aria-hidden="true"]';
+  var runs = [], nodes = page ? textsOf(slide) : [], walk = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT), node, n;
+  while (!page && (node = walk.nextNode())) { nodes.push(node); }
+  for (n = 0; n < nodes.length; n++) {
+    node = nodes[n];
+    var e = page ? upOf(node) : node.parentElement;
+    if (!e || !node.data.trim() || (page ? closestUp(e, skip) : e.closest(skip))) { continue; }
     var s = getComputedStyle(e), range = document.createRange(), scale = 1, alpha = 1, turned = false, up;
     range.selectNodeContents(node);
     var rects = [].filter.call(range.getClientRects(), function (r) { return r.width > 1 && r.height > 1; });
@@ -115,16 +131,17 @@ function look(slide) {
     } else {
       scale *= zoom(e);
     }
-    for (up = e; up && up !== slide.parentElement; up = up.parentElement) {
+    for (up = e; up && up !== slide.parentElement; up = page ? upOf(up) : up.parentElement) {
       var u = getComputedStyle(up); alpha *= u.opacity;
       if (up.namespaceURI !== svgNs && u.transform !== 'none') {
         var t = new DOMMatrix(u.transform); scale *= Math.sqrt(t.a * t.a + t.b * t.b); turned = turned || Math.abs(t.b) > 0.01;
       }
     }
-    if (alpha < 0.02) { continue; }
-    runs.push({ e: e, s: s, svg: e.namespaceURI === svgNs, t: cut(node.data), full: node.data.trim(), rects: rects, px: parseFloat(s.fontSize) * scale,
+    if (alpha < 0.02 && !page) { continue; }
+    runs.push({ e: e, s: s, node: node, svg: e.namespaceURI === svgNs, t: cut(node.data), full: node.data.trim(), rects: rects, px: parseFloat(s.fontSize) * scale,
       alpha: alpha, turned: turned, small: !!e.closest('sup,sub,rt') });
   }
+  if (page) { fieldRuns(slide, skip, cut).forEach(function (r) { runs.push(r); }); }
   var out = { tiny: 0, px: 0, tinyText: '', contrast: [], cover: [], over: [], fill: 0 }, area = 0;
   runs.forEach(function (r) {
     if (!r.small && r.px < 14.5) {
@@ -132,9 +149,10 @@ function look(slide) {
       if (!out.px || r.px < out.px) { out.px = Math.round(r.px * 10) / 10; out.tinyText = r.t; }
     }
     var points = 0, hidden = 0, by = '', worst = null;
+    if (page) { onPage(r, page, { colour: colour, paint: paint, over: over, light: light, ratio: ratio, name: name }, out); return; }
     r.rects.slice(0, 4).forEach(function (b) {
       [0.15, 0.5, 0.85].forEach(function (f) {
-        var x = b.left + b.width * f, y = b.top + b.height / 2, stack = stackAt(x, y), at = stack.indexOf(r.e);
+        var x = b.left + b.width * f, y = b.top + b.height / 2, stack = withRows(document.elementsFromPoint(x, y), x, y), at = stack.indexOf(r.e);
         if (at < 0) { return; }
         points++;
         var above = stack.slice(0, at).find(function (o) {
@@ -169,19 +187,12 @@ function look(slide) {
     if (!r.e.closest('h1,h2')) { r.rects.forEach(function (b) { area += b.width * b.height; }); }
   });
   solid.remove();
+  if (page) { page.runs = runs; return out; }
   for (var i = 0; i < runs.length; i++) {
     for (var k = i + 1; k < runs.length; k++) {
       var a = runs[i], b = runs[k];
       if (a.turned || b.turned || a.full === b.full) { continue; }
-      var hit = a.rects.some(function (p) {
-        return b.rects.some(function (q) {
-          // the box of a line is taller than its letters
-          var w = Math.min(p.right, q.right) - Math.max(p.left, q.left), pt = p.top + p.height * 0.25, pb = p.bottom - p.height * 0.25,
-            qt = q.top + q.height * 0.25, qb = q.bottom - q.height * 0.25;
-          return w > 3 && Math.min(pb, qb) - Math.max(pt, qt) > 1;
-        });
-      });
-      if (hit) { out.over.push({ a: a.t, b: b.t }); }
+      if (linesTouch(a, b)) { out.over.push({ a: a.t, b: b.t }); }
     }
   }
   slide.querySelectorAll('svg,img,canvas,video,table').forEach(function (v) {

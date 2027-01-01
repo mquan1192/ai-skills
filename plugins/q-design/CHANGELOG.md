@@ -2,6 +2,21 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Added
+- `web`: `q design render-check` measures the contrast of the shown text against its real background, in the light and the dark theme (R04), and finds buttons, links and fields without a name for a screen reader (R05), open shadow roots included. A dark theme counts when the page follows the system or a script of the page switches it on; one that the page only prepares gives a CHECK. A page that passed may now exit 1: contrast below 3:1 and a control without a name are FAIL; weaker contrast and text on a picture or a gradient are a CHECK.
+- `web`: `q design render-check --full` also looks at the Tab key (order against the picture, positive `tabindex`, controls it does not reach, focus that does not show: R06), at text enlarged to 150 % (cut off, over each other, sideways scrolling: R07), and at the page in Firefox when it is installed. R06 and R07 are always a CHECK. `--json` lists every item.
+- **`q design shot PAGE.html --before OLD.html`** (or two `.png`) compares before and after at 375 and 1280 px, or at `--width`: the share of changed pixels, the changed regions, and one picture with both sides. `--page full` takes a whole page in one picture.
+
+### Changed
+- `web`: `q design render-check` renders the widths at the same time, so the default run takes no longer than before.
+
+### Fixed
+- **`web`: `q design render-check` could make Windows ask another machine for a file** when a page names `//host/…` (a scheme-relative address or a share). The browser now gets `https://host/…`, which is blocked like every other request; `shot` does the same. `report-check` and `html-to-pdf` also refuse `////host/…` (H08).
+- `web`: `q design render-check` said `OK` for an empty file or a page that shows nothing. It is `FAIL R03` now, or `CHECK R03` when a script may fill the page.
+- `--timeout` of `render-check`, `html-to-pdf` and the other commands that start a browser also ends what the browser started. Before, the command waited until that was gone.
+
 ## [4.3.0] - 2027-01-01
 
 ### Added

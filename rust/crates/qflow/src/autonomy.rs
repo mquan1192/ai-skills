@@ -65,7 +65,9 @@ pub const CLASSES: &[(&str, Class)] = &[
     ("ma-run", Write), // plan and estimate write their file; run also uses the network
     ("manifest", WriteWith(&["--baseline", "--keep-copy"])),
     ("outscan", WriteWith(&["--out"])),
+    ("plan-check", Read),
     ("preload", Read),
+    ("raid-check", Read),
     ("release", DryRun),
     ("repo-check", Read),
     ("review", Write),

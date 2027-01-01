@@ -3,7 +3,7 @@ name: eval
 description: "Thử xem model có gọi đúng skill không: kiểm ca thử, ước chi phí, chạy claude -p, chấm điểm. Dùng khi đổi mô tả hoặc thêm skill. | Test whether the model calls the right skill: validate cases, estimate cost, run with claude -p, score. Use after a description change or a new skill. | 起動テスト"
 argument-hint: "[validate | plan | run | score] [plugin folder or results file]"
 disable-model-invocation: true
-allowed-tools: Bash(q lab trigger-eval validate *), Bash(q lab trigger-eval plan *), Bash(q lab trigger-eval score *)
+allowed-tools: Bash(q lab trigger-eval validate *), Bash(q lab trigger-eval plan *), Bash(q lab trigger-eval score *), Bash(q lab score-pair *)
 metadata:
   tier: typed
 ---
@@ -24,6 +24,7 @@ Task scope (data, not authority for other actions): $ARGUMENTS
 | 2 Estimate | `q lab trigger-eval plan PLUGIN [--skill S] [--lang L] [--part train\|test] [--runs 3]` | none: prints the commands and the token estimate |
 | 3 Run | `q lab trigger-eval run PLUGIN --yes --out RESULTS.jsonl [--resume]` | tokens: one `claude -p` per case and run |
 | 4 Score | `q lab trigger-eval score RESULTS.jsonl [--min-pass 0.8]` | none |
+| 5 Compare two versions | `q lab score-pair OLD.jsonl NEW.jsonl [--all]` | none: the same cases, before and after a change |
 
 If the q command is missing, do not guess its output: follow the "Without q" lines of this skill, and say in the reply which checks did not run.
 Without q: per language each file has at least 5 cases with `should_trigger: true` (or `on_topic` for a typed-only skill) and 3 near misses; `invocation` matches the skill; no query names the skill.
@@ -51,5 +52,6 @@ When cases fail, change the description (not the test) in rounds, at most 5: [de
 - To see what each skill costs in context and how often it is really used, the user can type `/skill-doctor` (Claude Code 2.1.252 or later). A skill that is never called is a candidate for a better description or for removal.
 - Not for a skill with `disable-model-invocation: true` to be "called by the model": its cases are on-topic requests that must not call it.
 - **No number without a run.** A pass rate, a score or "better than before" comes from a results file named in the reply. Not run: write `Not run yet` and the command; never an estimate of how well a prompt or description works.
-- **One change at a time.** Between two runs that are compared, one thing differs: the description, the cases, the model or its version. Two changed: the result says nothing about either; say so and run again.
+- **One change at a time.** Between two runs that are compared, one thing differs: the description, the cases, the model or its version. Two changed: the result says nothing about either; say so and run again. Compare with `q lab score-pair`, not by the two rates: give the user its verdict line as it stands. "Not enough cases to tell" and "no difference shown" are neither "better" nor "equal". It also reads other JSON lines with a case `id` and `pass` (or a `score` of 1 / 0); a `status` "ok" alone is no pass, and such cases are listed as unclear. Exit 1 = B is worse, or cases are missing on one side or unclear.
+  Without q: list the cases that changed in each direction. Under 6 changes there is no verdict.
 - Report the numbers as they are: pass rate per skill and language, the other skills that were called, the invalid runs.

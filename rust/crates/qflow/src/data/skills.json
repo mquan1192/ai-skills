@@ -25,6 +25,7 @@
   "q-design:print": "listed",
   "q-design:web": "listed",
   "q-flow:card": "listed",
+  "q-flow:plan": "typed",
   "q-flow:require": "typed",
   "q-flow:tasks": "typed",
   "q-kb:index": "listed",
@@ -72,6 +73,7 @@
   "q-write:mail": "listed",
   "q-write:present": "listed",
   "q-write:report": "listed",
+  "q-write:transcribe": "signal",
   "q-write:translate": "listed"
  }
 }

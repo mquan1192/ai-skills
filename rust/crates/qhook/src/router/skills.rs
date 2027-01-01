@@ -1097,6 +1097,60 @@ mod tests {
         }
     }
 
+    /// Written before the patterns: "recording" and "video" stand in many requests that want no text.
+    #[test]
+    fn a_recording_that_shall_become_text_brings_transcribe() {
+        let row = table().iter().find(|r| jget(r, &["skill"]).as_str() == Some("q-write:transcribe")).unwrap();
+        let wrong = |list: &[&str], want: bool| list.iter().filter(|q| said(row, q) != want).map(|q| (*q).to_owned()).collect::<Vec<_>>();
+        let asked = [
+            "Em gỡ băng buổi phỏng vấn khách hàng hôm qua cho anh, file ở Downloads/pv.wav nhé",
+            "Chuyển mấy đoạn voice trong thư mục zalo thành text giúp mình",
+            "Nghe file cuoc-hop-thang-12.mp3 rồi ghi lại từng người nói gì",
+            "Anh có video họp dài 1 tiếng rưỡi, chép ra chữ có mốc thời gian cho anh",
+            "Nhờ bạn bóc băng 12 file ghi âm trong thư mục phong-van",
+            "go bang giup anh file ghi am hop tuan nay",
+            "この音声ファイルをテキスト化してもらえますか。日本語とベトナム語が混ざっています",
+            "昨日の打ち合わせの録音を文字起こしお願いします",
+            "インタビュー動画の書き起こしを作成してほしい、話者も分けて",
+            "ボイスメモを文字にしてください",
+            "会議の録画データから誰が何を話したかをテキストで出して",
+            "セミナー音声を全部文字起こしして、タイムスタンプ付きで",
+            "Can you transcribe yesterday's client call? It's in calls/0412.m4a",
+            "Turn this voice memo into text please, it's mostly Vietnamese",
+            "I've got six interview recordings, get me transcripts with speaker labels",
+            "Transcribe lecture03.mp4 locally, nothing should leave my laptop",
+            "Convert the audio from our board meeting to text and tell me who said what",
+            "Type up what's said in standup.mp3",
+            "Đã thu âm xong, giờ gỡ băng giúp anh",
+            "Anh có 3 tiếng ghi âm hội thảo, làm ra bản text đầy đủ cho anh",
+            "録音ファイルを聞いて、発言内容を文章にしてください",
+            "動画の中で話している内容を全部書き出して",
+            "Need this Zoom recording transcribed by tonight",
+            "Listen to the recording and tell me what each person said, as text",
+        ];
+        let other = [
+            "Refactor the transcribe function so that it accepts a language argument",
+            "Đã gỡ băng rồi, giờ tóm tắt giúp anh các quyết định chính",
+            "Dưới đây là transcript buổi họp, viết lại thành biên bản",
+            "Thêm nút ghi âm vào app React Native, bấm giữ để thu",
+            "Video nền trang chủ bị giật trên Safari, sửa giúp",
+            "Viết unit test cho module speech_to_text.py",
+            "文字起こし済みのテキストを要約してください",
+            "アプリに録音機能を追加したい、停止ボタンも必要",
+            "文字起こしサービスの料金を比較して表にして",
+            "The transcript is in notes/call.txt, pull out the action items",
+            "Our app uploads audio files to S3 and the upload fails over 50 MB",
+            "Fix the bug where the recording indicator stays on after the call ends",
+            "Không cần gỡ băng đâu, chỉ cần cắt file audio làm hai",
+            "この文字起こしを英語に翻訳してください",
+            "文字起こしは終わったので、録音を削除してください",
+            "動画の文字に影を付けてください",
+            "We already transcribed the call; draft the follow-up mail",
+            "Don't transcribe the recording, just trim the silence",
+        ];
+        assert_eq!((wrong(&asked, true), wrong(&other, false)), (vec![], vec![]));
+    }
+
     #[test]
     fn a_refused_thing_brings_no_skill() {
         let row = table().iter().find(|r| jget(r, &["skill"]).as_str() == Some("q-design:liquid-glass")).unwrap();

@@ -2,6 +2,11 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Fixed
+- A time limit for a program that `q` starts holds for everything that program starts, too: the whole process group is ended, and `q` no longer waits for a program left behind with an open pipe.
+
 ## [4.3.0] - 2027-01-01
 
 ### Added

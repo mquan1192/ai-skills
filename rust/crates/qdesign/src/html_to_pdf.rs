@@ -17,10 +17,14 @@ use std::time::Duration;
 
 re_static!(BASE, r"<base\b", I);
 re_static!(pub(crate) HEAD, r"<head\b[^>]*>", I);
+// what a page or its style loads: `src=//host/x`, `url(\\host\x)`, `@import "file://host/x"`
+re_static!(SHARE, r#"((?:\b(?:src|href|poster|data|background|action|url)\s*=|\b(?:url|fetch|import)\(|@import)\s*["'`]?\s*)(?:file:)?[/\\][\t\r\n]*[/\\](?:[/\\]{2,})?([^\s/\\"'`<>)][^/\\\s"'`<>)]*)"#, I);
+re_static!(SRCSET, r#"\b(?:image)?srcset\s*=\s*(?:"[^"]*"|'[^']*')"#, I);
+re_static!(IN_SET, r#"(["',\s])(?:file:)?[/\\]{2}([^/\\\s"',]+)"#, I);
 
 /// Every pattern of this module, for the `force_all` test (R-3).
 pub fn statics() -> Vec<&'static StaticRe> {
-    vec![&BASE, &HEAD]
+    vec![&BASE, &HEAD, &SHARE, &SRCSET, &IN_SET]
 }
 
 /// The browser cannot fetch anything: host lookup mapped to "not found", every request sent to an unusable proxy.
@@ -329,6 +333,20 @@ pub(crate) fn base_tag(source: &Path, page: &str) -> String {
     format!("<base href=\"{}/\">", html::esc(&folder, true))
 }
 
+/// `page` for the browser with every `//host/…` as `https://host/…`, which is blocked. In a page that is opened as a file it
+/// means `file://host/…`, and Windows opens a connection to that host for it, past every network switch of the browser.
+/// An address that a script puts together, or that a linked style sheet holds, is not changed.
+pub(crate) fn no_shares(page: &str) -> String {
+    let web = |m: &qlib::re::Match<'_>| {
+        let host = m.group_str(2);
+        // `file:///C:/x`, `file://C:/x`: a file of this machine
+        if host.ends_with([':', '|']) || host.eq_ignore_ascii_case("localhost") { m.as_str().to_owned() } else { format!("{}https://{host}", m.group_str(1)) }
+    };
+    let page = SHARE.get().map_or_else(|| page.to_owned(), |r| r.sub_fn(page, 0, web));
+    let set = |m: &qlib::re::Match<'_>| IN_SET.get().map_or_else(|| m.as_str().to_owned(), |r| r.sub_fn(m.as_str(), 0, web));
+    SRCSET.get().map_or_else(|| page.clone(), |r| r.sub_fn(&page, 0, set))
+}
+
 /// `page` with `script` put before the last `</body>` (at the end when there is none).
 pub(crate) fn before_body_end(page: &str, script: &str) -> String {
     let (a, b) = page.split_at(page.to_ascii_lowercase().rfind("</body>").unwrap_or(page.len()));
@@ -451,6 +469,27 @@ mod tests {
         } else {
             assert_eq!(py_path("/a//./b/"), "/a/b");
             assert_eq!(as_uri(Path::new("/no such é/a#.html")), "file:///no%20such%20%C3%A9/a%23.html");
+        }
+    }
+
+    #[test]
+    fn a_page_asks_no_other_machine_for_a_file() {
+        for (page, want) in [
+            ("<link href=\"//cdn.example.com/a.css\">", "<link href=\"https://cdn.example.com/a.css\">"),
+            (r"<img src=\\srv/a.png>", "<img src=https://srv/a.png>"),
+            (r"<img src='/\srv/a.png'><base href=' //srv/'>", "<img src='https://srv/a.png'><base href=' https://srv/'>"),
+            ("<script src=\"file://srv/a.js\"></script><iframe src=file:////srv/a>", "<script src=\"https://srv/a.js\"></script><iframe src=https://srv/a>"),
+            ("p{background:url( '//srv/a.png' )}@import \"//srv/b.css\";", "p{background:url( 'https://srv/a.png' )}@import \"https://srv/b.css\";"),
+            ("<img srcset=\"a.png 1x, //srv/b.png 2x\">", "<img srcset=\"a.png 1x, https://srv/b.png 2x\">"),
+            ("i.src='//srv/a.png';fetch(\"//srv/x\")", "i.src='https://srv/a.png';fetch(\"https://srv/x\")"),
+        ] {
+            assert_eq!(no_shares(page), want);
+        }
+        for same in [
+            "<img src=a//b.png><img src=\"https://x/y\"><img src='/a.png'><img src=\"\">", "<img src=file:///x/a.png><img src=file:///C:/a.png><img src=file://localhost/a.png><img src=file://C:/a.png>",
+            "x = 1 // src and more\nvar u = 'a' //x", "<p>// một, 二, one</p>", "<img src=data:image/png;base64,//8A/w==>", "<img srcset=\"a.png 1x, b.png 2x\">",
+        ] {
+            assert_eq!(no_shares(same), same);
         }
     }
 

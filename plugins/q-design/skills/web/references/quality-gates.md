@@ -1,17 +1,17 @@
 # Quality gates
 
 ## Tiers
-Each gate carries an ID and a tier: **T1 must** (blocks hand-over, never waived) · **T2 waivable** (blocks unless the report lists `Waived: <ID>: <reason>`, reason ≥ 10 characters, accepted by the reviewer) · **T3 advice** (never blocks; fix or explain). A waived T1 gate counts as FAIL. IDs are never reused. Old names stay valid as aliases until 2.5.0: "Effects gate n" = En, "Landing gate n" = Ln.
+Each gate carries an ID and a tier: **T1 must** (blocks hand-over, never waived) · **T2 waivable** (blocks unless the report lists `Waived: <ID>: <reason>`, reason ≥ 10 characters, accepted by the reviewer) · **T3 advice** (never blocks; fix or explain). A waived T1 gate counts as FAIL. IDs are never reused.
 
 ## Required for the affected scope
-- W1 Functional (T1): existing action, validation, sort/filter and navigation contracts remain correct. Do not simulate passing tests by deleting handlers.
-- W2 Visual (T2): before/after same viewport/content; consistent spacing/radius/type and clear hierarchy; both themes (R-CO5); no clipped controls or unreadable layers; no item of [anti-patterns](anti-patterns.md) unless the target design chose it.
+- W1 Functional (T1): existing action, validation, sort/filter and navigation contracts remain correct. Never delete handlers to pass a test.
+- W2 Visual (T2): before/after same viewport/content (`q design shot PAGE.html --before old.png`); consistent spacing/radius/type, clear hierarchy; both themes (R-CO5); no clipped controls or unreadable layers; no item of [anti-patterns](anti-patterns.md) unless the target design chose it.
 - W3 Interaction (T1): hover, focus-visible, pressed, disabled, selected, expanded, pending, error/empty as applicable. Escape and focus return for overlays; rapid motion reversal without stale state. Hover effects only inside `@media (hover: hover)`. ja / vi UI: `lang` set; Enter never submits during IME composition ([typography](typography.md)).
-- W4 Responsive (T2): core matrix 2560×1440, 1920×1080, 1440×900, 1280×800, 768×1024, 390×844, 360×780 as relevant; extended set before release ([screens and devices](screens-devices.md) § 7). Record coverage. `q design render-check PAGE.html` renders 375 / 768 / 1280 px (FAIL R01 overflow, R02 script or resource error, R03 render not finished; a `CHECK R01` line = not measured at that width: report it as not checked; exit 3 = no browser: say "layout not rendered"). To look: `q design shot PAGE.html --width 390`. No whole-page horizontal overflow; table overflow intentional and reachable.
+- W4 Responsive (T2): core matrix 2560×1440, 1920×1080, 1440×900, 1280×800, 768×1024, 390×844, 360×780 as relevant; extended set before release ([screens and devices](screens-devices.md) § 7). `q design render-check PAGE.html` renders 375 / 768 / 1280 px (FAIL R01 overflow, R02 script or resource error, R03 not finished or empty; `CHECK R01` = width not measured, say so; exit 3 = "layout not rendered"); `--full` adds text at 150 % (R07) and Firefox. To look: `q design shot PAGE.html --width 390`. No whole-page horizontal overflow; table overflow intentional and reachable.
 - W5 Theme (T2, waived only by the owner): light and dark, three-position switch, colour lock ([themes](light-dark-themes.md)); choice survives reload; auto works; blocked storage recovers; user work kept.
 - W6 Motion (T1): durations within the [limits by element type](motion-system.md), exit shorter than entrance, stagger < 500 ms, ≤ 1/3 of elements moving; no functional dependency on transitionend; reduced motion removes movement and reveals final content; no persistent resource/listener leak.
-- W7 Accessibility (T1): semantic labels, focus, contrast (each text colour measured as a pair with its background), target sizes, table/chart alternatives. Use the [test table](accessibility.md). Automated axe is useful if available; record tool/version/scope. Manual keyboard and screen-reader checks are distinct.
-- W8 Engineering (T1; ui-lint findings keep their own level): appropriate build/lint/typecheck/tests; no new runtime console errors or broken local resources. Respect existing repository checks. Run `q design ui-lint` on the changed CSS and HTML / JSX in one call and report its findings (QL01–QL31); QL22 (R-TY3) needs both to see input sizes inherited from a parent class.
+- W7 Accessibility (T1): semantic labels, focus, contrast (each text colour measured as a pair with its background), target sizes, table/chart alternatives. `render-check` measures the shown text in both themes (R04) and finds controls without a name (R05); `--full` hints at Tab order, reach and focus (R06). CHECK = look, then fix or explain. Use the [test table](accessibility.md). Automated axe is useful if available; record tool/version/scope. Manual keyboard and screen-reader checks are distinct.
+- W8 Engineering (T1; ui-lint findings keep their own level): appropriate build/lint/typecheck/tests; no new runtime console errors or broken local resources. Keep the repository's checks. Run `q design ui-lint` on the changed CSS and HTML / JSX in one call and report its findings (QL01–QL31); QL22 (R-TY3) needs both to see input sizes inherited from a parent class.
 
 ## Effects gate (when glass or effects from the catalog are used)
 1. E1 (T2): Each effect has a purpose, its catalog ID and its reduced-motion behaviour ([effects catalog](effects-catalog.md)).
@@ -51,7 +51,7 @@ Each gate carries an ID and a tier: **T1 must** (blocks hand-over, never waived)
 - Failure of optional features: no backdrop-filter, no view transitions, no container queries, blocked storage, JS error in an effect script.
 
 ## Report format
-Outcome: PASS | PASS_WITH_LIMITATIONS | FAIL (an open T1 or unwaived T2 gate). List gate IDs with results and any `Waived:` lines. FULL QA only: one fresh-context reviewer ([UI audit](ui-audit-workflow.md)). List actual commands/tool versions, tested routes/themes/viewports and evidence paths. Separate automated assertions, manual observations, static review and simulated skill behavior. Include missing runtime/model/device/screen-reader validation. Never convert a screenshot comparison into a claim that every route or every accessibility criterion passed.
+Outcome: PASS | PASS_WITH_LIMITATIONS | FAIL (an open T1 or unwaived T2 gate). List gate IDs with results and any `Waived:` lines. FULL QA only: one fresh-context reviewer ([UI audit](ui-audit-workflow.md)). List actual commands/tool versions, tested routes/themes/viewports and evidence paths. Keep automated, manual, static and simulated results apart. Name the runtime/device/screen-reader checks that did not run. A screenshot comparison never proves that every route or accessibility criterion passed.
 
 ## Six behavior probes
 1. New dashboard light/dark → choose tokens, composition, theme init and browser matrix.
@@ -59,7 +59,7 @@ Outcome: PASS | PASS_WITH_LIMITATIONS | FAIL (an open T1 or unwaived T2 gate). L
 3. Sidebar jank → inspect one shell transition, interruption and reduced motion before adding a library.
 4. Dark-only fix → scoped role mapping, compare unchanged light baseline, preserve storage preference.
 5. Mobile overflow → identify responsible descendant, contain table/nav locally, test focus and zoom.
-6. Legacy component polish → preserve props/events/validation; small CSS/token diff, relevant functional check.
-These probes are a human simulation rubric unless a model runtime actually executes them.
+6. Legacy component polish → keep props/events/validation; small CSS/token diff, functional check.
+These probes are a rubric for a person unless a model runtime executes them.
 
 For an adopted design profile, record the target-approved source and parameter mapping. Recompute the actual mode/state pairs, include alpha/backdrop assumptions and report missing roles. Do not turn a source snapshot labeled VERIFIED into an independent source-file verification.

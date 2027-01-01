@@ -2,6 +2,11 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Added
+- `q review doc-scan` compares the numbers of a document with each other, in Vietnamese, Japanese and English: DS13 one label with two numbers (summary, tables, body, conclusion), DS14 a percentage or a quantity x unit price that does not follow from the numbers beside it, in a sentence or a table column, DS15 the same digits with another unit. All are hints for a person to confirm; in doubt the scan stays silent, and `docs/details.en.md` says what it does not find. The time grows with the length of the text; for a document made of thousands of equal labels or a table with dozens of percentage columns, a line `not compared:` names what was left out (`--json`: `not_compared`).
+
 ## [4.3.0] - 2027-01-01
 
 ### Added

@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="918" height="876" viewBox="0 0 918 876" role="img" aria-labelledby="dt dd" font-family="Segoe UI, Yu Gothic UI, sans-serif" xml:lang="en">
-<title id="dt">One review pass of the q-review plugin</title>
-<desc id="dd">flow diagram: 9 nodes, 10 edges</desc>
-<defs><marker id="ah" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
-<marker id="ao" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="918" height="876" viewBox="0 0 918 876" role="img" aria-labelledby="dt-9bf996c1 dd-9bf996c1" font-family="Segoe UI, Noto Sans, Helvetica Neue, Arial, Yu Gothic UI, Yu Gothic, Hiragino Sans, Noto Sans JP, Noto Sans CJK JP, IPAexGothic, IPAPGothic, IPAGothic, sans-serif" xml:lang="en">
+<title id="dt-9bf996c1">One review pass of the q-review plugin</title>
+<desc id="dd-9bf996c1">Flowchart: Input → Review what?; Review what? → design: inventory, read all (design); Review what? → doc: q review doc-scan (document); Review what? → code: change-set (code); design: inventory, read all → Trace, 12 viewpoints; doc: q review doc-scan → 8 viewpoints for the reader; code: change-set → Three axes: R, S, L; Trace, 12 viewpoints → Report by severity; 8 viewpoints for the reader → Report by severity; Three axes: R, S, L → Report by severity. Details: Input = design, document, code, card or ticket; design: inventory, read all = ID map; Trace, 12 viewpoints = requirement → design → code; doc: q review doc-scan = hints DS01–DS15, Word, Excel, PowerPoint, Markdown; 8 viewpoints for the reader = purpose, numbers, completeness, wording, slides, confidentiality; code: change-set = git, two folders or two manifests; Three axes: R, S, L = one fresh sub-agent per axis, rules, requirements, language; Report by severity = Critical, Major, Minor, with fix proposals, verdict on line 1; checker: 0 FAIL.</desc>
+<defs><marker id="ah-9bf996c1" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4A5568"/></marker>
+<marker id="ao-9bf996c1" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#4A5568" stroke-width="1.5"/></marker></defs>
 <rect width="100%" height="100%" fill="#FFFFFF"/>
 <text x="32.0" y="50.0" font-size="18" text-anchor="start" fill="#1F2933" font-weight="600">One review pass of the q-review plugin</text>
-<polyline points="438.5,139.2 438.5,219.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="343.5,257.2 138.0,257.2 138.0,400.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="438.5,295.2 438.5,391.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="533.5,257.2 759.5,257.2 759.5,400.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="138.0,470.2 138.0,503.2 150.0,503.2 150.0,568.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="438.5,479.2 438.5,519.2 443.5,519.2 443.5,559.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="759.5,470.2 759.5,535.2 742.5,535.2 742.5,559.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="150.0,638.2 150.0,671.2 421.3,671.2 421.3,727.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="443.5,647.2 443.5,687.2 445.3,687.2 445.3,727.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
-<polyline points="742.5,647.2 742.5,703.2 469.3,703.2 469.3,727.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah)"/>
+<polyline points="438.5,139.2 438.5,219.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-9bf996c1)"/>
+<polyline points="343.5,257.2 138.0,257.2 138.0,400.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-9bf996c1)"/>
+<polyline points="438.5,295.2 438.5,391.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-9bf996c1)"/>
+<polyline points="533.5,257.2 759.5,257.2 759.5,400.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-9bf996c1)"/>
+<polyline points="138.0,470.2 138.0,503.2 150.0,503.2 150.0,568.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-9bf996c1)"/>
+<polyline points="438.5,479.2 438.5,519.2 443.5,519.2 443.5,559.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-9bf996c1)"/>
+<polyline points="759.5,470.2 759.5,535.2 742.5,535.2 742.5,559.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-9bf996c1)"/>
+<polyline points="150.0,638.2 150.0,671.2 421.3,671.2 421.3,727.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-9bf996c1)"/>
+<polyline points="443.5,647.2 443.5,687.2 445.3,687.2 445.3,727.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-9bf996c1)"/>
+<polyline points="742.5,647.2 742.5,703.2 469.3,703.2 469.3,727.2" fill="none" stroke="#4A5568" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#ah-9bf996c1)"/>
 <polygon points="295.5,69.2 595.5,69.2 581.5,139.2 281.5,139.2" fill="#EEF4FF" stroke="#2A5DB0" stroke-width="1.4"/>
 <text x="438.5" y="96.0" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">Input</text>
 <line x1="291.5" y1="104.9" x2="585.5" y2="104.9" stroke="#2A5DB0" stroke-width="0.8"/>
@@ -33,7 +33,7 @@
 <rect x="300.0" y="391.2" width="277.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
 <text x="438.5" y="417.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">doc: q review doc-scan</text>
 <line x1="310.0" y1="426.8" x2="567.0" y2="426.8" stroke="#3B4A5A" stroke-width="0.8"/>
-<text x="318.0" y="444.4" font-size="13" text-anchor="start" fill="#1F2933">• hints DS01–DS12</text>
+<text x="318.0" y="444.4" font-size="13" text-anchor="start" fill="#1F2933">• hints DS01–DS15</text>
 <text x="318.0" y="462.6" font-size="13" text-anchor="start" fill="#1F2933">• Word, Excel, PowerPoint, Markdown</text>
 <rect x="317.0" y="559.2" width="253.0" height="88.0" rx="8" fill="#F4F7FB" stroke="#3B4A5A" stroke-width="1.4"/>
 <text x="443.5" y="585.9" font-size="14" text-anchor="middle" fill="#1F2933" font-weight="600">8 viewpoints for the reader</text>

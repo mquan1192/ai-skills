@@ -1,0 +1,25 @@
+usage: q flow raid-check NOW.csv [--prev LAST.csv] [--today YYYY-MM-DD] [--stale-days N] [--closed WORD,...]
+                         [--dates dmy|mdy] [--col field=Header]... [--all] [--json]
+
+Checks this week's table of issues and risks (CSV) and compares it with last week's. Reads only.
+
+Columns, by their usual names in English, Vietnamese or Japanese: id and status (needed); item, owner, due, result,
+note, updated. A date may have a time of day behind it, no other text. A status closes an item only when the whole cell is
+a known word (done, closed, đóng, 完了, 対応済, ...); another word counts as open and is named (RC10).
+
+options:
+  --prev FILE       last week's table; without it nothing is compared
+  --today DATE      the day that decides what is overdue (default: the clock of this machine)
+  --stale-days N    days without an update that are reported (default 14)
+  --closed WORDS    more status words that mean closed
+  --dates ORDER     how 05/01/2027 is read; without it such a date is refused
+  --col F=HEADER    the header of a column that was not recognised
+  --all, --json     every finding; one JSON object
+
+FAIL  RC01 an open item is gone or got another id - RC06 closed this week without a result - RC08 id used twice - RC09
+      cell or row not readable
+CHECK RC01 a closed item is gone - RC02 due date moved - RC03 overdue - RC04 not updated for long - RC05 open again -
+      RC06 closed earlier without a result - RC07 no owner, no due date - RC10 status word not known - RC11 changed, but
+      not its update date - RC12 not checked, and why - RC13 the text of the item changed
+
+Exit code 0 no FAIL, 1 at least one FAIL, 2 wrong use or a file that cannot be read, also a quote (") that is not closed.

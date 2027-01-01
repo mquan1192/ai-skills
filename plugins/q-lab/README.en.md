@@ -12,7 +12,7 @@ Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 | 👍 Good for | You write or change your team's skills and plugins; you want to use a skill downloaded from GitHub and need to know whether it is safe and whether you may copy it |
 | 🚫 Not for | You only use skills and do not make them: you do not need this plugin. Judging the quality of a skill's content needs a person; the plugin checks only what a machine can check |
 | ⌨️ Runs by itself when | Never. All 5 skills run only when you type the command, so they cost no context when you do not use them |
-| 💾 Writes where | `new` writes the skill folder with `--apply`; `import copy` writes the target folder and a `NOTICES-<tag>.md` file with `--apply`; `pack` writes the zip and `SHA256SUMS.txt` with `--apply`; `lint`, `eval validate`, `eval plan` and `import scan` write nothing (except the report file you name with `--out`) |
+| 💾 Writes where | `new` writes the skill folder with `--apply`; `import copy` writes the target folder and a `NOTICES-<tag>.md` file with `--apply`; `pack` writes the zip and `SHA256SUMS.txt` with `--apply`; `lint`, `eval validate`, `eval plan`, `score-pair` and `import scan` write nothing (except the report file you name with `--out`) |
 | 🔧 Needs | Claude Code and the `q` command of the q-core plugin (Windows x64, Linux x64); without `q` the skill names the checks to do by hand and says which ones did not run. `eval run` needs the `claude` command, signed in |
 
 ## ⌨️ What you type, what you get
@@ -27,14 +27,15 @@ Version 4.3.0 · Apache License 2.0 · One of the 13 plugins of Q Kit; the `q` c
 
 ## 🔬 How it works inside
 
-Technology: the `q lab …` commands of one Rust program; no extra packages, no network calls. The skill loop is `new` → `lint` → `eval` → `import` → `pack`; one command per skill.
+Technology: the `q lab …` commands of one Rust program; no extra packages, no network calls. The skill loop is `new` → `lint` → `eval` → `import` → `pack`; one command per skill, and for `eval` a second one that compares two versions.
 
 1. 🧱 **new** (`q lab new-skill`): checks the name (lower case, digits, hyphens), builds the file list, refuses if the folder or a file exists, writes only with `--apply`. 💡 The skeleton holds placeholder queries on purpose, so `eval validate` does not pass until you write real ones. What goes wrong without the skill is saved as a test case (`evals/<case>/`); a skill that keeps a discipline also gets pressure cases: no time, work half done, a person with authority says to skip it. A personal skill in `.claude/skills` takes less: the skill folder and `lint`; test cases are optional. A step that cannot be undone (send, delete, publish) stands behind an OK in the same run, so Claude can still open the skill by itself.
 2. 🩺 **lint** (`q lab skill-lint`): reads SKILL.md (frontmatter, description, size), each file below it (do named files exist, secrets, line endings, Python script syntax) and plugin.json. 💡 Hard part: **one code per rule, from `QL01` to `QL34`**; serious findings first, each with its code and the fix (rule table: [lint-rules.md](skills/lint/references/lint-rules.md)). With the `claude` command it also runs `claude plugin validate`, the platform's own check.
-3. 🧪 **eval** (`q lab trigger-eval`): checks the test files (per language 5 should-trigger and 3 should-not cases), then scores. 💡 Hard parts:
+3. 🧪 **eval** (`q lab trigger-eval`, `score-pair`): checks the test files (per language 5 should-trigger and 3 should-not cases), then scores. 💡 Hard parts:
    - **A stable 60 / 40 train / test split**: the group of a case comes from the SHA-256 hash of its id, with no random numbers, so splitting again gives the same result.
    - **Cost estimate before running**: `plan` prints the number of `claude -p` runs and the estimated tokens (25,000 per run); `run` is refused without `--yes`.
    - Each run starts in a **new empty folder**; each case is written as soon as it is done, so `--resume` can continue.
+   - **Two versions compared case by case**: `score-pair OLD.jsonl NEW.jsonl` lists the cases that went from pass to fail and back, then runs an exact test on the changed cases (McNemar) to say whether the difference is more than chance.
 4. 📥 **import** (`q lab import-source`): reads a zip or folder in place; extracts nothing, runs nothing. 💡 Hard parts:
    - **5 code checks** (secrets, network and installs, dangerous commands, binaries and obfuscation, instructions aimed at the agent) plus **licence detection**; the result is **PASS** / **REVIEW** (a person reads, then decides) / **FAIL** (not used; exit 0 / 3 / 1).
    - The report names the files read without a finding and the files not read; PASS means no known pattern, not "safe".
@@ -55,7 +56,7 @@ Technology: the `q lab …` commands of one Rust program; no extra packages, no 
 | ⌨️ Typed | skill `eval` | Trigger tests, scoring, description tuning | [SKILL.md](skills/eval/SKILL.md) · [trigger-format.md](skills/eval/references/trigger-format.md) |
 | ⌨️ Typed | skill `import` | Check the code and licence of an outside source, copy one skill | [SKILL.md](skills/import/SKILL.md) · [import-policy.md](skills/import/references/import-policy.md) |
 | ⌨️ Typed | skill `pack` | Pack and verify the zip of a plugin | [SKILL.md](skills/pack/SKILL.md) · [pack-checks.md](skills/pack/references/pack-checks.md) |
-| 📜 Command | `q lab new-skill`, `skill-lint`, `trigger-eval`, `import-source`, `pack-plugin` | One command per skill; `--json` for programs | `q lab <command> --help` |
+| 📜 Command | `q lab new-skill`, `skill-lint`, `trigger-eval`, `score-pair`, `import-source`, `pack-plugin` | One command per skill, two for `eval`; `--json` for programs | `q lab <command> --help` |
 
 ## 📦 Install, check, remove
 
@@ -65,7 +66,7 @@ Technology: the `q lab …` commands of one Rust program; no extra packages, no 
 
 ### ✅ Checks that were run
 
-- [x] In `rust/`: `cargo test --locked -p qopt` → 75 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 30/12/2026).
+- [x] In `rust/`: `cargo test --locked -p qopt` → 103 tests pass (shared by `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 31/12/2026).
 - [x] `claude plugin validate plugins/q-lab --strict` exits 0 (22/12/2026).
 - [ ] `eval run` was not tried with a real Claude (it costs tokens and needs your agreement).
 
@@ -93,4 +94,5 @@ Technology: the `q lab …` commands of one Rust program; no extra packages, no 
 - `lint` is a floor: it does not judge wording or whether the steps are right.
 - `import` scans only the first 1 MiB of each file, does not open nested zip files or Office files; documents about hooks or defences can raise REVIEW and need a person to read them.
 - The licence is recognised from characteristic text (MIT, Apache-2.0, BSD, ISC, CC0, CC BY, GPL, MPL, BUSL...); unfamiliar text is reported as "unknown" for a person to read.
+- `score-pair` counts cases, not runs: a case that runs several times is still one case. With fewer than 6 changed cases it always answers that there are not enough cases to tell. A case with only a status such as "ok", or with a score other than 1 and 0, is named as unclear and left out. It was not tried on a results file of `claude plugin eval`.
 - `eval` only measures whether a skill is called. To compare quality with and without the plugin: `claude plugin eval` of Claude Code (costs model calls).

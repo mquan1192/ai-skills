@@ -104,6 +104,47 @@ Năm lệnh, chạy từ gốc dự án: `q flow <lệnh>`. Kết quả mở đ�
 
 Danh sách từ riêng của `outscan` là file văn bản, mỗi dòng một từ, dòng bắt đầu bằng `#` là chú thích. Từ chỉ gồm ký tự ASCII khớp theo nguyên từ, từ khác khớp theo chuỗi con; không phân biệt hoa thường.
 
+## Kiểm kế hoạch và bảng vấn đề
+
+Hai lệnh của skill `q-flow:plan`, chỉ đọc file CSV (UTF-8, Shift_JIS; dấu phẩy, chấm phẩy hoặc tab). Tên cột tiếng Việt, Anh, Nhật thường gặp được nhận; cột khác chỉ ra bằng `--col task=Hạng mục`. Tối đa 40 dòng, `--all` in hết, `--json` cho chương trình. Mã thoát 0 không có FAIL, 1 có FAIL, 2 dùng sai hoặc không đọc được file.
+
+Thiếu một dấu nháy (`"`) thì các dòng sau bị nuốt vào một ô: lệnh dừng với mã 2 và nêu dòng có dấu nháy mở. Ô ngày là một ngày, có thể kèm thứ hoặc giờ; chữ khác đi sau (`2027-01-05 → 2027-01-30`) thì ô đó không phải ngày.
+
+`q flow plan-check KE-HOACH.csv [--holidays [AI=]FILE]… [--country "VN=An,Chi;JP=Sato"] [--capacity "An=0.5"] [--deadline NGÀY]`
+
+| Mã | FAIL | CHECK |
+|---|---|---|
+| PL01, PL02, PL03 | Mã trùng; việc cha hoặc việc trước không có; vòng lặp (in ra vòng) | |
+| PL04 | Bắt đầu trước khi việc trước xong | Bắt đầu đúng ngày việc trước xong, cả hai đều trọn ngày |
+| PL05, PL12 | Tổng khác tổng việc con; ngày của việc cha hẹp hơn việc con | Ngày của việc cha rộng hơn việc con |
+| PL06 | Không có người làm hoặc không có công | Không có sản phẩm giao |
+| PL07, PL08 | Xong trước khi bắt đầu; công không vừa số ngày | Chưa biết số người của một đội |
+| PL09 | Trong một khoảng ngày, việc của một người nhiều hơn số ngày họ có, xếp kiểu gì cũng không vừa | Vượt mức trong một tuần khi rải đều công |
+| PL10 | Bắt đầu hoặc xong vào ngày nghỉ trong file | Bắt đầu hoặc xong vào thứ bảy, chủ nhật |
+| PL11, PL13, PL17 | Ô không đọc được; xong sau `--deadline`; công nằm ngoài khoảng thấp, cao của chính nó | |
+| PL14, PL15, PL16 | | Phần chưa kiểm và lý do; mã mà Excel sẽ đổi; việc trễ so với `--today` |
+
+Đường găng và độ trễ cho phép tính theo lịch của từng người, mặc định coi một người làm lần lượt các việc của mình; `--links-only` chỉ theo liên kết. Đường găng dài hơn 25 việc chỉ in phần đầu và phần cuối; `--all` và `--json` có đủ.
+
+Ngày nghỉ không có sẵn trong chương trình: thiếu file thì có dòng PL14. Một dòng có thể gồm nhiều ngày: thêm cột ngày cuối (`Đến ngày`, `until`, `終了日`) hoặc ghi `2027-02-05 - 2027-02-11` trong một ô. Tên nước trong `--country` viết giống trong file; nước không có ngày nghỉ nào trong file được nêu ở PL14.
+
+Có cột mã cha thì ô trống nghĩa là việc cấp trên cùng; không có cột đó thì 1.2 nằm dưới 1. Công phải tính bằng ngày: cột ghi giờ, tháng hoặc điểm (`Effort (hrs)`, `工数[h]`) bị từ chối, mã thoát 2.
+
+`q flow raid-check TUAN-NAY.csv [--prev TUAN-TRUOC.csv] [--today NGÀY] [--stale-days 14]`
+
+| Mã | FAIL | CHECK |
+|---|---|---|
+| RC01 | Dòng đang mở biến mất hoặc đổi mã | Dòng đã đóng biến mất |
+| RC02, RC03, RC04, RC05 | | Hạn bị dời (từ, đến); quá hạn; lâu không cập nhật; mở lại |
+| RC06 | Đóng trong tuần này mà không có kết quả | Đóng từ trước mà không có kết quả |
+| RC07 | | Đang mở mà thiếu người hoặc hạn: hỏi, không tự điền |
+| RC08, RC09 | Mã trùng; ô hoặc dòng không đọc được | |
+| RC10, RC11, RC12, RC13 | | Trạng thái lạ; dòng đổi mà ngày cập nhật không đổi; phần chưa kiểm; nội dung mục bị đổi |
+
+Một mục chỉ được coi là đã đóng khi cả ô trạng thái là một từ đã biết (`đóng`, `đã xong`, `closed`, `完了`, `対応済`…). `連絡済` (đã báo) không phải: từ lạ tính là đang mở và được nêu ở RC10; `--closed 連絡済` nhận thêm từ. Ô hoặc dòng không đọc được trong file tuần trước được nêu ở RC12.
+
+Đã đối chiếu: đường găng và độ trễ của 400 kế hoạch ngẫu nhiên với một chương trình viết riêng, không lệch; 90 kế hoạch đúng (54 đến 147 dòng, ba thứ tiếng) không có dòng báo nhầm; 10 loại lỗi cài vào mỗi kế hoạch đều được tìm ra. Đây là dữ liệu tạo ra để thử, không phải kế hoạch thật.
+
 ## Chế độ solo / multi, dùng cùng gói khác
 
 - `solo` (mặc định): `/q-flow:card`; nhãn bước `SOLO`; review bằng sub-agent chỉ đọc; vùng làm tại chỗ.
@@ -121,7 +162,7 @@ Danh sách từ riêng của `outscan` là file văn bản, mỗi dòng một t�
 
 | Lớp | Luôn bật | Khi kích hoạt | Cách đo lại |
 |---|---|---|---|
-| Mô tả skill | Chỉ `q-flow:card` (296 ký tự); `q-flow:tasks` và `q-flow:require` chỉ gọi tay nên không nạp | Thân `SKILL.md` khi dùng: `q-flow:card` 6.158 · `q-flow:tasks` 6.555 · `q-flow:require` 6.491 byte; mục tiêu của kho là 6.144 byte | `qdev budget-check --plugin plugins/q-flow` (chạy trong repo) |
+| Mô tả skill | Chỉ `q-flow:card` (296 ký tự); `q-flow:tasks`, `q-flow:require`, `q-flow:plan` chỉ gọi tay nên không nạp | Thân `SKILL.md` khi dùng: `q-flow:card` 6.158 · `q-flow:tasks` 6.555 · `q-flow:require` 6.491 · `q-flow:plan` 6.141 byte; mục tiêu của kho là 6.144 byte | `qdev budget-check --plugin plugins/q-flow` (chạy trong repo) |
 | Tài liệu tham chiếu | Không | Chỉ khi skill chỉ tới: `q-flow:card` 4 file (1.320 đến 7.635 byte), `q-flow:tasks` 4 file (3.749 đến 8.191 byte) | Đếm byte file trong `skills/*/references/` |
 | Khối `CLAUDE.md` | 277 ký tự (trần của gói: 400); Compact instructions (khi `--with-compact`) thêm 431 ký tự (solo) hoặc 692 ký tự (`multi`), không tính vào mức 400 | Mỗi phiên | `q flow preload` (đo cả `CLAUDE.md`, `@import`, `.claude/rules/`) |
 | Hook | Không có chữ nào khi không vượt ngưỡng | Một dòng: ≤ 200 ký tự (router `q-core`), ≤ 160 ký tự (`flow-clearguard`) | Xem mục Hook |

@@ -69,7 +69,7 @@ flowchart TD
     write --> ok
 ```
 
-1. 🖥️ **`web`**: reads the project first, changes only what you asked. For a new screen it writes a short design plan and criticises it before any code. `q design ui-lint` scans 31 CSS / HTML / JSX rules (codes `QLnn`); `contrast-gate` computes the contrast of the colour pairs you name; `render-check` renders a local page at 375 / 768 / 1280 px and reports horizontal overflow (R01) and script errors (R02). `q design shot` takes a PNG of a page, slide or SVG for Claude to look at.
+1. 🖥️ **`web`**: reads the project first, changes only what you asked. For a new screen it writes a short design plan before any code. `q design ui-lint` scans 31 CSS / HTML / JSX rules (codes `QLnn`); `contrast-gate` computes the contrast of the colour pairs you name; `render-check` renders a local page at 375 / 768 / 1280 px and reports overflow (R01), script errors (R02), low contrast (R04) and unnamed controls (R05); `--full` adds the keyboard, text at 150 % and Firefox. `q design shot` takes a PNG of a page, slide or SVG for Claude to look at; `--before` compares before and after.
 2. 🖨️ **`print`**: one self-contained HTML file with print CSS. `q design html-to-pdf` finds the installed Edge / Chrome and never downloads a browser; HTML that loads from the network (H08) or has running code (H12) stops it, and the browser prints with its network blocked. The PDF gets clickable bookmarks from the headings. `q design report-check` checks the HTML (H01–H21) and the PDF (P01–P11): structure, leftover sample text, repeated ids, a wrong font for Japanese, soft images, text running off the page.
 3. 🎞️ **`deck`**: a slide is a `<section class="slide">` of 1280 × 720 px in one HTML file. `q design deck-check` applies D01–D16 and D21–D23 (title, leftover sample text, font size ≥ 15 px, word count, repeated ids, palette contrast). `q design deck-pdf` **measures every slide in the browser**: text or an element outside the frame is FAIL D20, plus the real text size inside figures (D24), contrast (D25), a block over text (D26) and a nearly empty slide (D27); it then prints the PDF without network, counts pages (D21) and measures the 16:9 ratio (D22). No browser: it hands over the HTML and says so.
 4. 📊 **`chart`**: takes numbers from the CSV file only, never fills them in; an empty or non-numeric cell stops it, and it lists every such cell with its row. For a number such as `1.240` it says how it was read. Long names wrap, or the bars turn horizontal. Reads UTF-8, Shift-JIS and a few other encodings (a note asks you to look at the labels). Numbers on the chart follow the language (vi `1.234,5`; ja, en `1,234.5`); pie percentages are computed from the file.
@@ -90,7 +90,7 @@ Details: [web skill README](skills/web/README.en.md), [print skill README](skill
 - [ ] In a new session, type `/q-design`; you see the seven skills of the table above.
 - [ ] `q design diagram --example flow` prints a sample JSON spec.
 - [x] The three templates of `print` and `deck` were printed with Chromium on Linux with Vietnamese, Japanese and English text and every page was looked at (22/12/2026).
-- [x] In `rust/`: `cargo test --locked -p qdesign` → 113 tests pass (Linux, 31/12/2026).
+- [x] In `rust/`: `cargo test --locked -p qdesign` → 145 tests pass (Linux, 31/12/2026).
 
 ### Remove
 
@@ -103,7 +103,7 @@ Renamed in 3.0.0: plugin `design` → `q-design`; `design:report` → `q-design:
 | Layer | Characters | How to measure again |
 |---|---|---|
 | Always loaded (skill descriptions) | 1,092 (`web` 235, `print` 237, `deck` 259, `chart` 172, `diagram` 189); `liquid-glass` comes from the router and `extract` is typed by hand, not counted | `qdev budget-check --plugin plugins/q-design` (in the repo; measured 31/12/2026) |
-| When called (`SKILL.md` file) | `web` 6,944 bytes · `print` 6,196 · `deck` 6,280 · `chart` 5,879 · `extract` 5,916 · `diagram` 6,525 · `liquid-glass` 8,538 | `wc -c` |
+| When called (`SKILL.md` file) | `web` 6,960 bytes · `print` 6,196 · `deck` 6,280 · `chart` 5,879 · `extract` 5,916 · `diagram` 6,525 · `liquid-glass` 8,538 | `wc -c` |
 | Hook | Prints nothing | as above |
 
 ## 🔒 Safety
@@ -116,7 +116,7 @@ Renamed in 3.0.0: plugin `design` → `q-design`; `design:report` → `q-design:
 ## ⚠️ Known limits
 
 - Starter tokens, hover / focus / pressed values and landing values are proposals (PROPOSED), not measurements; `q design ui-lint` uses regex, so it has false positives and misses, and `.vue` files are not scanned.
-- The checks see text that runs off a page or a frame (P08, D20) and a block over text on a slide (D26), not tables cut by a wrapper, low contrast of text on pictures or a wrong reading order: look at the pages.
+- The checks see text that runs off a page or a frame (P08, D20) and a block over text on a slide (D26), not tables cut by a wrapper or a wrong reading order: look at the pages.
 - `chart` reads CSV only and writes SVG only; save an Excel sheet as CSV UTF-8 first.
 - `diagram`: text width is only estimated, look at the picture (`q design shot`) before handing it over.
 - PDF was tried with Chromium on Linux (4.0) and with Edge on Windows (earlier version); not on macOS.

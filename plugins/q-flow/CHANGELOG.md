@@ -2,6 +2,19 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Added
+- Typed skill `plan`: a project plan for people (WBS, effort with a range, dates) and the weekly table of issues and risks, as CSV files, with two templates. Plugin install only: the folder install still copies `card` and `tasks`.
+- `q flow plan-check PLAN.csv` checks a plan (ids, loops, dates against links, totals, load of each person, holidays from a file with single days or ranges, deadline) and prints the critical path, the slack, the total effort and the end date.
+- `q flow raid-check NOW.csv --prev LAST.csv` compares this week's issue table with last week's: rows that are gone, due dates that moved, overdue, stale, open again, closed without a result, no owner or due date.
+- Both commands refuse a file in which a missing quote swallows rows, and name what they did not check or compare.
+
+### Not checked
+- Real project files, and Windows.
+- `.xlsx` files, WBS levels in separate columns, effort in hours or months, start-to-finish links: not supported.
+- Whether estimates are right, and which work is missing: the commands cannot know it.
+
 ## [4.3.0] - 2027-01-01
 
 ### Added

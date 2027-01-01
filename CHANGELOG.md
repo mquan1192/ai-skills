@@ -2,6 +2,28 @@
 
 Q Kit is the name of the set from 3.0.0; up to 2.4.0 it was called ai-skills. One section per release of the whole set, newest first; dates in ISO form (YYYY-MM-DD). The details of each plugin are in its own CHANGELOG: [`q-kb`](plugins/q-kb/CHANGELOG.md) · [`q-flow`](plugins/q-flow/CHANGELOG.md) · [`q-write`](plugins/q-write/CHANGELOG.md) · [`q-design`](plugins/q-design/CHANGELOG.md) · [`q-review`](plugins/q-review/CHANGELOG.md) · [`q-code`](plugins/q-code/CHANGELOG.md) · [`q-core`](plugins/q-core/CHANGELOG.md) · [`q-lab`](plugins/q-lab/CHANGELOG.md) · [`q-motion`](plugins/q-motion/CHANGELOG.md) · [`q-video`](plugins/q-video/CHANGELOG.md) · [`q-research`](plugins/q-research/CHANGELOG.md) · [`q-lang`](plugins/q-lang/CHANGELOG.md) · [`q-stack`](plugins/q-stack/CHANGELOG.md). Every plugin carries the bundle version (`.claude-plugin/marketplace.json`); `qdev version-check` checks that this file starts with it too. Sections up to 2.4.0 keep the names of their time.
 
+## [Unreleased]
+
+### Added
+
+| Where | Main points |
+|---|---|
+| `q-write` | **`/q-write:transcribe`**: from a recording or a video (Vietnamese, Japanese, English, also mixed) to a checked transcript, with a speech engine that is installed on your machine. The sound goes to no service. Whole folders, and a stopped run goes on where it was. The router brings it by word |
+| `q-write` | `q write transcript-check`: loops, text over silence, sound without text, wrong times, mixed speakers; `batch` lists the recordings that still need work, `quotes` looks up the quotes of a text in the transcript |
+| `q-flow` | **`/q-flow:plan`** (typed): a project plan (WBS, effort with a range, dates) and the weekly table of issues and risks (課題管理表), as CSV files |
+| `q-flow` | `q flow plan-check`: loops, dates against links, totals, load of each person, holidays from a file, deadline; prints the critical path and the end date. `q flow raid-check` compares the issue table with last week's |
+| `q-review` | `q review doc-scan` compares the numbers of a document with each other: one label with two numbers (DS13), a percentage or a product that does not follow (DS14), the same digits with another unit (DS15) |
+| `q-design` | **`render-check` measures the contrast of the shown text** in the light and the dark theme (R04) and finds controls without a name (R05): a page that passed may now exit 1. `--full` adds the Tab key (R06), text at 150 % (R07) and Firefox when it is installed |
+| `q-design` | `q design shot PAGE.html --before OLD.html` (or two `.png`) compares before and after: share of changed pixels, the regions, one picture |
+| `q-lab` | `q lab score-pair OLD.jsonl NEW.jsonl` compares two runs of one evaluation case by case, with an exact paired test and a plain verdict, also "not enough cases to tell" |
+
+### Fixed
+
+| Where | Main points |
+|---|---|
+| `q-write` | `q write report-lint` no longer reports `1.200 triệu` as English notation (R05) |
+| `q-stack`, `q-lang` | `backend` and `sql` say in which order a PostgreSQL constraint is added with `NOT VALID`, and from which step a rollback is not safe |
+
 ## [4.3.0] - 2027-01-01
 
 `q kb` now also reads your code: `q kb brief` says who uses a function, which tests cover it and what the KB decided about it, and the code skills ask it before and after an edit. All skills were reviewed: diagrams, charts, slides and printed reports are easier to read, the checks find more real faults and fewer false ones, and there is a skill for writing and judging tests. Web pages, slides and print templates tell dark-mode extensions to leave their colours alone.

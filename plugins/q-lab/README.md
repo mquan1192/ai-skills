@@ -12,7 +12,7 @@ Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 | 👍 Hợp khi | Bạn viết hoặc sửa skill và plugin của nhóm; bạn muốn dùng một skill tải từ GitHub mà phải biết nó có an toàn và có được chép không |
 | 🚫 Không hợp khi | Bạn chỉ dùng skill (không làm skill): gói này không cần. Muốn đánh giá chất lượng nội dung của skill thì cần người đọc; gói chỉ kiểm phần máy kiểm được |
 | ⌨️ Tự chạy khi | Không tự chạy. Cả 5 skill chỉ chạy khi bạn gõ lệnh, nên không tốn ngữ cảnh khi bạn không dùng |
-| 💾 Ghi vào đâu | `new` ghi thư mục skill khi có `--apply`; `import copy` ghi thư mục đích và một file `NOTICES-<mã>.md` khi có `--apply`; `pack` ghi zip và `SHA256SUMS.txt` khi có `--apply`; `lint`, `eval validate`, `eval plan`, `import scan` không ghi gì (trừ file báo cáo bạn chỉ định bằng `--out`) |
+| 💾 Ghi vào đâu | `new` ghi thư mục skill khi có `--apply`; `import copy` ghi thư mục đích và một file `NOTICES-<mã>.md` khi có `--apply`; `pack` ghi zip và `SHA256SUMS.txt` khi có `--apply`; `lint`, `eval validate`, `eval plan`, `score-pair`, `import scan` không ghi gì (trừ file báo cáo bạn chỉ định bằng `--out`) |
 | 🔧 Cần gì | Claude Code và lệnh `q` của gói q-core (Windows x64, Linux x64); thiếu `q` thì skill nêu cách kiểm tay và nói rõ kiểm nào chưa chạy. `eval run` cần lệnh `claude` đã đăng nhập |
 
 ## ⌨️ Bạn gõ gì, nhận được gì
@@ -27,14 +27,15 @@ Phiên bản 4.3.0 · Apache License 2.0 · Một trong 13 gói của bộ Q Kit
 
 ## 🔬 Bên trong chạy thế nào
 
-Công nghệ: các lệnh `q lab …` trong một chương trình Rust duy nhất, không cài thêm gói, không gọi mạng. Vòng làm skill: `new` → `lint` → `eval` → `import` → `pack`; mỗi skill một lệnh.
+Công nghệ: các lệnh `q lab …` trong một chương trình Rust duy nhất, không cài thêm gói, không gọi mạng. Vòng làm skill: `new` → `lint` → `eval` → `import` → `pack`; mỗi skill một lệnh, riêng `eval` có thêm lệnh so hai bản.
 
 1. 🧱 **new** (`q lab new-skill`): kiểm tên (chữ thường, số, gạch nối), dựng danh sách file, từ chối nếu thư mục hoặc file đã có, chỉ ghi khi có `--apply`. 💡 Khung ca thử cố ý chứa câu hỏi giữ chỗ để `eval validate` không cho qua đến khi bạn viết câu thật. Lỗi gặp phải khi làm thử việc ấy lúc chưa có skill được lưu thành ca thử (`evals/<ca>/`); skill giữ kỷ luật có thêm ca áp lực: gấp giờ, đã làm dở, người có quyền bảo bỏ qua. Skill cá nhân trong `.claude/skills` thì gọn hơn: chỉ thư mục skill và `lint`, ca thử là tùy chọn. Bước không hoàn tác được (gửi, xóa, đăng) đứng sau một lời đồng ý trong cùng lượt, nên Claude vẫn tự mở được skill.
 2. 🩺 **lint** (`q lab skill-lint`): đọc SKILL.md (frontmatter, mô tả, cỡ), từng file con (file được nhắc tên có thật không, bí mật, kết thúc dòng, cú pháp script Python) và plugin.json. 💡 Kỹ thuật khó: **mỗi luật một mã, từ `QL01` đến `QL34`**; lỗi nặng in trước, mỗi lỗi kèm mã và cách sửa (bảng luật: [lint-rules.md](skills/lint/references/lint-rules.md)). Có lệnh `claude` thì chạy thêm `claude plugin validate`, bộ kiểm của chính nền tảng.
-3. 🧪 **eval** (`q lab trigger-eval`): kiểm file ca thử (mỗi ngôn ngữ đủ 5 ca nên gọi, 3 ca không nên gọi), rồi chấm điểm. 💡 Kỹ thuật khó:
+3. 🧪 **eval** (`q lab trigger-eval`, `score-pair`): kiểm file ca thử (mỗi ngôn ngữ đủ 5 ca nên gọi, 3 ca không nên gọi), rồi chấm điểm. 💡 Kỹ thuật khó:
    - **Chia train / test 60 / 40 ổn định**: ca vào nhóm nào do băm SHA-256 của mã ca, không dùng số ngẫu nhiên, nên chia lại vẫn ra đúng như cũ.
    - **Ước chi phí trước khi chạy**: `plan` in số lần chạy `claude -p` và số token ước tính (25.000 mỗi lần); `run` bị từ chối nếu thiếu `--yes`.
    - Mỗi lần chạy trong **thư mục rỗng mới**; kết quả mỗi ca ghi ngay khi xong nên `--resume` chạy tiếp được.
+   - **So hai bản theo từng ca**: `score-pair CU.jsonl MOI.jsonl` nêu ca từ đạt thành hỏng và ngược lại, rồi kiểm định chính xác trên các ca đổi (McNemar) để biết khác biệt có hơn ngẫu nhiên không.
 4. 📥 **import** (`q lab import-source`): đọc zip hoặc thư mục tại chỗ, không giải nén, không chạy. 💡 Kỹ thuật khó:
    - **5 kiểm code** (bí mật, mạng và cài đặt, lệnh nguy hiểm, nhị phân và mã bị làm rối, chỉ dẫn nhắm vào agent) cộng **nhận dạng giấy phép**; kết quả **PASS** / **REVIEW** (người đọc rồi quyết) / **FAIL** (không dùng; thoát mã 0 / 3 / 1).
    - Báo cáo nêu tên file đã đọc mà không thấy gì và file không đọc; PASS nghĩa là không thấy mẫu đã biết, không phải "an toàn".
@@ -55,7 +56,7 @@ Công nghệ: các lệnh `q lab …` trong một chương trình Rust duy nhấ
 | ⌨️ Gọi tay | skill `eval` | Thử kích hoạt, chấm điểm, chỉnh mô tả | [SKILL.md](skills/eval/SKILL.md) · [trigger-format.md](skills/eval/references/trigger-format.md) |
 | ⌨️ Gọi tay | skill `import` | Kiểm code và giấy phép nguồn ngoài, chép một skill | [SKILL.md](skills/import/SKILL.md) · [import-policy.md](skills/import/references/import-policy.md) |
 | ⌨️ Gọi tay | skill `pack` | Đóng và kiểm zip của plugin | [SKILL.md](skills/pack/SKILL.md) · [pack-checks.md](skills/pack/references/pack-checks.md) |
-| 📜 Lệnh | `q lab new-skill`, `skill-lint`, `trigger-eval`, `import-source`, `pack-plugin` | Mỗi skill một lệnh; thêm `--json` cho máy đọc | `q lab <lệnh> --help` |
+| 📜 Lệnh | `q lab new-skill`, `skill-lint`, `trigger-eval`, `score-pair`, `import-source`, `pack-plugin` | Mỗi skill một lệnh, `eval` có hai; thêm `--json` cho máy đọc | `q lab <lệnh> --help` |
 
 ## 📦 Cài, kiểm, gỡ
 
@@ -65,7 +66,7 @@ Công nghệ: các lệnh `q lab …` trong một chương trình Rust duy nhấ
 
 ### ✅ Kiểm đã chạy
 
-- [x] Trong `rust/`: `cargo test --locked -p qopt` → 75 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 30/12/2026).
+- [x] Trong `rust/`: `cargo test --locked -p qopt` → 103 test đạt (chung cho `q-lab`, `q-motion`, `q-research`, `q-video`; Linux, 31/12/2026).
 - [x] `claude plugin validate plugins/q-lab --strict` thoát với mã 0 (22/12/2026).
 - [ ] Chưa thử `eval run` với Claude thật (tốn token, cần bạn đồng ý).
 
@@ -93,4 +94,5 @@ Công nghệ: các lệnh `q lab …` trong một chương trình Rust duy nhấ
 - `lint` chỉ là ngưỡng sàn: không đánh giá lời văn hay độ đúng của các bước.
 - `import` quét tối đa 1 MiB đầu của mỗi file, không mở file zip lồng nhau và file Office; các tài liệu nói về hook hoặc phòng thủ có thể gây REVIEW và cần người đọc.
 - Giấy phép nhận dạng theo đoạn chữ đặc trưng (MIT, Apache-2.0, BSD, ISC, CC0, CC BY, GPL, MPL, BUSL...); văn bản lạ được báo "unknown" để người đọc.
+- `score-pair` tính theo ca, không theo lượt: ca chạy nhiều lần vẫn là một ca. Dưới 6 ca đổi kết quả thì nó luôn trả lời chưa đủ ca để kết luận. Ca chỉ có trạng thái như "ok", hoặc có điểm khác 1 và 0, được nêu tên là chưa rõ và không tính. Nó chưa thử với file kết quả của `claude plugin eval`.
 - `eval` chỉ đo skill có được gọi hay không. So chất lượng khi có và không có plugin: `claude plugin eval` của Claude Code (tốn lượt gọi model).

@@ -99,7 +99,7 @@ pub(crate) fn has_class(a: &[(&str, &str)], name: &str) -> bool {
 }
 
 /// URL text as a browser reads it: tabs and line breaks removed, outer spaces and control characters cut.
-fn clean_url(value: &str) -> String {
+pub(crate) fn clean_url(value: &str) -> String {
     let s: String = value.chars().filter(|c| !matches!(c, '\t' | '\n' | '\r')).collect();
     s.trim_matches(|c: char| c <= ' ').to_owned()
 }
@@ -109,6 +109,9 @@ fn is_network(value: &str) -> bool {
     let url = clean_url(value).to_lowercase();
     let slash = |c: char| c == '/' || c == '\\';
     let slashes = |s: &str| s.chars().take_while(|c| slash(*c)).count();
+    if slashes(&url) > 3 {
+        return true; // ////host/... is file:////host/..., again a UNC path
+    }
     if slashes(&url) == 2 && url.chars().nth(2).is_some_and(|c| !text::is_space(c)) {
         return true; // //host/... (scheme-relative) or a UNC path (two backslashes, opened through SMB)
     }
@@ -823,7 +826,7 @@ mod tests {
 
     #[test]
     fn network_urls() {
-        for u in ["http://a", "//host/x", r"\\srv\s", "file://srv/a", "file:////srv/a", "\tht\ntp://a", "x-y:z"] {
+        for u in ["http://a", "//host/x", r"\\srv\s", "////srv/a", r"\\/\srv\a", "file://srv/a", "file:////srv/a", "\tht\ntp://a", "x-y:z"] {
             assert!(is_network(u), "{u}");
         }
         for u in ["a/b.png", "C:/x", "data:,x", "file:///C:/x", "file://localhost/x", "file://c:/x", "#a", "", "///x"] {

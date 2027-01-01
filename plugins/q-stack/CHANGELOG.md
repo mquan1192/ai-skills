@@ -2,6 +2,11 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Fixed
+- `backend`: the order for a new constraint on a PostgreSQL table in use. `NOT VALID` skips the scan of the old rows, but a later update of any column of a row that breaks the check fails, and so does an insert by the old code. So the old code stops writing such rows, the old rows are filled, then `NOT VALID`, then `VALIDATE`; from `NOT VALID` on, going back to the old code is not safe. Run on PostgreSQL 16.16.
+
 ## [4.3.0] - 2027-01-01
 
 ### Added

@@ -5,8 +5,7 @@ use qlib::proc::{Opts, run};
 use qlib::text;
 use std::path::Path;
 
-/// Objects per process. `proc::run` writes the whole input before it reads the output, so the input stays well
-/// below the size of a pipe.
+/// Objects per process: the input stays well below the size of a pipe.
 const BATCH: usize = 64;
 /// Content per process (one bigger object is still read alone).
 const BATCH_BYTES: u64 = 64 << 20;

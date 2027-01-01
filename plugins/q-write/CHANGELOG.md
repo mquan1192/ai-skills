@@ -2,6 +2,18 @@
 
 Format: one section per release, newest first; dates in ISO form (YYYY-MM-DD).
 
+## [Unreleased]
+
+### Added
+- **`transcribe`**: from a recording (Vietnamese, Japanese, English, also mixed) to a checked transcript, with a speech engine that is already installed on the machine; the sound goes to no service, and the skill installs and downloads nothing. Speakers, places heard again, names confirmed by the user, whole folders that go on after a stop. The router points to it; Claude does not open it by itself.
+- `q write transcript-check FILE` reads the output of five engines, SRT, VTT, the TSV of Whisper and `[mm:ss] Name: text`. A text whose time cannot be read is a FAIL and stays at its place in the compact transcript. Rules TC01 to TC11: loops, text over silence, closing phrases that engines invent, sound without text, impossible pace, low confidence, times, letters of another language, speakers, engine errors, broken letters. It lists the numbers, dates and names to hear again, gives each segment its speaker from a diarization file, and writes a compact transcript with `--out`. A checksum in the first line of that file tells a transcript that was corrected by hand: it is replaced only with `--force`, and a recording never.
+- `transcribe`: Vietnamese voices get a model that knows only Vietnamese. On 5 minutes of real voices, run on Windows, 6.5 % of the Vietnamese words were wrong instead of 30 %. `q write transcript-check --second FILE --second-for VOICES` takes these voices from the second engine, leaves turns in another language alone, and lists the numbers on which the two engines differ.
+- `q write transcript-check` names Vietnamese that an engine wrote in Chinese characters also when Japanese is declared, says which voice speaks which language (`VOICES`), and turns a transcript in capitals only into small letters.
+- `q write transcript-check batch RECORDINGS TRANSCRIPTS` lists the recordings that still need work, and names what it left out (other kinds of files, linked folders); `quotes TEXT TRANSCRIPT` finds quotes that are not in the transcript (TQ01) or stand at another time (TQ02). Words and numbers count only whole: 1.5 is not 15, and 1.500 for 1,500 is a hint. It reads quotes over several lines, `>` blocks and the marks of three languages.
+
+### Fixed
+- `report`: rule R05 no longer reports `1.200 triệu` as English notation. Up to three digits, a point and exactly three digits are Vietnamese thousands; `1,200.5` and `3.5 %` in a Vietnamese text are still reported.
+
 ## [4.3.0] - 2027-01-01
 
 ### Added
